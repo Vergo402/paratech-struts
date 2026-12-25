@@ -59,8 +59,9 @@ describe('RequireDepartment (the dept-scoped tab gate)', () => {
     expect(screen.queryByText('TAB BODY')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(mockNavigate).toHaveBeenCalledWith({ to: '/auth' });
-    await user.click(screen.getByRole('button', { name: 'Create an account' }));
-    expect(mockNavigate).toHaveBeenCalledWith({ to: '/auth' });
+    // self sign-up is closed (ADR-025 addendum): no create button, point to the User Manager
+    expect(screen.queryByRole('button', { name: /create/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/Ask your department.s User Manager/)).toBeInTheDocument();
   });
 
   it('Create / Join route to their setup screens', async () => {

@@ -30,9 +30,6 @@ function GuestSignInGate() {
           <Button variant="primary" fullWidth onPress={() => navigate({ to: '/auth' })}>
             Sign in
           </Button>
-          <Button variant="secondary" fullWidth onPress={() => navigate({ to: '/auth' })}>
-            Create an account
-          </Button>
           <p
             className="text-ink-tertiary"
             style={{
@@ -40,6 +37,9 @@ function GuestSignInGate() {
               marginTop: 'var(--space-3)',
             }}
           >
+            Need a login? Ask your department&rsquo;s User Manager.
+          </p>
+          <p className="text-ink-tertiary" style={{ font: 'var(--type-caption)' }}>
             New here?{' '}
             <a
               href="/welcome.html"
