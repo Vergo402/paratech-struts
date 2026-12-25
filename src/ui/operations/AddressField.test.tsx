@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { Modal } from '@ui/primitives';
 import { AddressField } from './AddressField';
 import type { AddressPick, AddressSuggestion } from '@ui/hooks';
 
@@ -75,6 +76,24 @@ describe('AddressField', () => {
     await waitFor(() => expect(onPick).toHaveBeenCalledWith(PICK));
     // the picked address is written back into the field
     expect(screen.getByLabelText('Location / address')).toHaveValue(PICK.address);
+  });
+
+  // A modal sets `pointer-events: none` on <body>; the portaled list inherits it, so a
+  // tap used to fall through to the Start Operation button behind the list.
+  it('inside the form modal: a suggestion takes the tap', async () => {
+    suggest.mockResolvedValue([suggestion('123 Cascade Avenue')]);
+    const onPick = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <Modal open onClose={() => {}} title="Start Operation" variant="form">
+        <Field onPick={onPick} />
+      </Modal>,
+    );
+    expect(document.body.style.pointerEvents).toBe('none'); // the condition under test
+    await user.type(screen.getByLabelText('Location / address'), '123 Cascade');
+    const [opt] = await screen.findAllByRole('option');
+    await user.click(opt!); // throws when the option cannot receive pointer events
+    await waitFor(() => expect(onPick).toHaveBeenCalledWith(PICK));
   });
 
   it('keyboard: ArrowDown then Enter selects the active suggestion', async () => {

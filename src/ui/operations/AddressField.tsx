@@ -204,7 +204,8 @@ export function AddressField({ label, value, onChange, onPick, placeholder }: Ad
               className="fs-addr-list"
               id={listId}
               role="listbox"
-              style={{ top: anchor.top, left: anchor.left, width: anchor.width }}
+              // the open Modal sets pointer-events: none on <body>, which this list inherits
+              style={{ top: anchor.top, left: anchor.left, width: anchor.width, pointerEvents: 'auto' }}
             >
             {suggestions.map((s, i) => (
               <li
