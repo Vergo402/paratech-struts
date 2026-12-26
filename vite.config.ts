@@ -73,6 +73,8 @@ export default defineConfig({
         // navigations to /welcome.html get the app shell instead, and the app
         // router 404s a page that is sitting right there in the precache.
         navigateFallbackDenylist: [/^\/welcome\.html/],
+        // Network first for that page only, so an update shows on the first open.
+        importScripts: ['welcome-sw.js'],
         runtimeCaching: [
           {
             urlPattern: ({ url }) =>
