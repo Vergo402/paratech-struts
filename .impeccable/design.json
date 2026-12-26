@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-26T02:36:47Z",
+  "generatedAt": "2026-12-26T03:18:34Z",
   "title": "Design System: FieldShore",
   "extensions": {
     "colorMeta": {
@@ -565,7 +565,7 @@
     ],
     "dos": [
       "Do use the tokens in `src/app/tokens.css`. Add a token there before you use a new value.",
-      "Do give each primary action in an operation a 56px target.",
+      "Do give each primary action in an operation a 56px target. The 52px Add Shore Point button is the one accepted exception (#517).",
       "Do show a status as a color and a text label together.",
       "Do put each value that a person acts on in the value font with `tabular-nums`.",
       "Do use the gold focus ring (2px solid) on each interactive element.",
@@ -586,6 +586,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "331f8a2592dc94be70164385c9fcf1b1928a1156e4ae881674ff383115d280fc"
+    "digest": "c0a415c2be7e8bd25978119c1a4e1cf3c2f3ad4c46dce55023402aa363a3a21d"
   }
 }

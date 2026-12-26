@@ -280,7 +280,7 @@ Each status has a text color and a background color. The badge uses the pair.
 - 768px: the side drawer docks, the picker becomes a popover, the Operations board shows 7 status lanes (minimum 160px each), and Settings has a 640px maximum width.
 - 1024px: the bottom navigation becomes a left rail (220px, or 72px slim). The Command deck becomes a grid of 340px and 1fr.
 - Container widths: sheet 568px, modal 480px, phone drawer 420px, docked drawer `clamp(360px, 32%, 420px)`, inventory 760px, help text 72ch.
-- Touch targets: 56px for each primary action, card, list row, and navigation link in an operation. 48px for the standard size. 44px minimum for close buttons. The Sunlight advance slide is 60px. A 32px chip extends its hit area to 44px with a pseudo-element.
+- Touch targets: 56px for each primary action, card, list row, and navigation link in an operation. One accepted exception: the Add Shore Point button on the Operations board is 52px (ruling on #517). 48px for the standard size. 44px minimum for close buttons. The Sunlight advance slide is 60px. A 32px chip extends its hit area to 44px with a pseudo-element.
 - A fine pointer with hover gets a button in place of the slide (ADR-035).
 
 ## Elevation & Depth
@@ -356,7 +356,7 @@ A full-width bar below the header with 44px controls. The warning state uses the
 
 ### Do:
 - **Do** use the tokens in `src/app/tokens.css`. Add a token there before you use a new value.
-- **Do** give each primary action in an operation a 56px target.
+- **Do** give each primary action in an operation a 56px target. The 52px Add Shore Point button is the one accepted exception (#517).
 - **Do** show a status as a color and a text label together.
 - **Do** put each value that a person acts on in the value font with `tabular-nums`.
 - **Do** use the gold focus ring (2px solid) on each interactive element.
