@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { countAt, initFilm, wordAt } from './welcome-film';
 import { pauseVideo, playVideo } from './welcome-video';
-import { inchText, initTool, sizeOpening, toolText } from './welcome-tool';
+import { inchText, initTool, PARTS, partsFor, sizeOpening, toolText } from './welcome-tool';
 
 const html = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'welcome.html'), 'utf8');
 const parse = () => new DOMParser().parseFromString(html, 'text/html');
@@ -55,9 +55,84 @@ describe('sizing tool', () => {
     document.querySelector<HTMLButtonElement>('[data-step="0.125"]')!.click();
     expect([out('opening'), out('cut')]).toEqual(['54⅛″', '45⅝″']);
   });
+
+  it('shows the strut that the engine picks, at the length of the opening', () => {
+    const range = document.querySelector<HTMLInputElement>('#tool-range')!;
+    const seen = (opening: number) => {
+      range.value = String(opening);
+      range.dispatchEvent(new Event('input'));
+      const parts = [...document.querySelectorAll<SVGElement>('[data-part]')].filter((p) => p.style.visibility === 'visible');
+      const up = document.querySelector('[data-up]')!.getAttribute('transform')!.match(/-[\d.]+/)![0];
+      return [parts.map((p) => p.dataset.part).join(' '), Math.round(-Number(up) / Math.cos(Math.PI / 30))];
+    };
+    expect(seen(48)).toEqual(['back-6x6 sole-6x6 shaft tube-203 head-6x6', 37]);
+    expect(seen(54)).toEqual(['back-6x6 sole-6x6 shaft tube-304 head-6x6', 43]);
+    document.querySelector<HTMLButtonElement>('[data-wood="4x4"]')!.click();
+    expect(seen(120)).toEqual(['back-4x4 sole-4x4 shaft tube-610 head-4x4', 113]);
+    expect(document.querySelector('#tool-dia svg')!.getAttribute('aria-label')).toContain('LS 610 strut at 110⅛″');
+  });
+});
+
+describe('footage', () => {
+  const open = async (saveData: boolean) => {
+    vi.resetModules();
+    document.body.innerHTML = parse().body.innerHTML;
+    const see: ((e: object[]) => void)[] = [];
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduced-motion') })); // Reduce Motion is on
+    vi.stubGlobal('navigator', { connection: { saveData } });
+    vi.stubGlobal('fetch', () => Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob()) }));
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: (e: object[]) => void) {
+          see.push(cb);
+        }
+        observe() {}
+      },
+    );
+    URL.createObjectURL = () => 'blob:copy';
+    const played: string[] = [];
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (this: HTMLMediaElement) {
+      played.push(this.closest('.hero') ? 'hero' : 'close');
+      return Promise.resolve();
+    });
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+    await import('./welcome');
+    see.at(-1)!([...document.querySelectorAll('.hero video, .close video')].map((target) => ({ target, isIntersecting: true })));
+    await new Promise((r) => setTimeout(r));
+    return { played, button: document.querySelector<HTMLButtonElement>('.hero .video-btn')! };
+  };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('starts by itself with Reduce Motion on, and the hero has a pause button', async () => {
+    const { played, button } = await open(false);
+    expect([played, button.hidden]).toEqual([['hero', 'close'], false]);
+  });
+
+  it('stays a still picture for Save-Data', async () => {
+    expect((await open(true)).played).toEqual([]);
+  });
 });
 
 describe('welcome page media', () => {
+  it('has a rendered part for every slider stop and both woods', () => {
+    const used = new Set<string>();
+    for (const wood of ['4x4', '6x6'] as const)
+      for (let o = 48; o <= 120; o += 0.125) {
+        const r = sizeOpening(o, wood);
+        partsFor(wood, r).forEach((p) => used.add(p));
+        const { collapsed, extended } = r.best!.strut;
+        // The picture has no extension tubes, and the shaft must reach the tube, which ends 6.4 in short.
+        expect([o, r.best!.extensions, r.required <= extended, r.exact + 1 - (collapsed - 6.4) < -PARTS.shaft![1]]).toEqual([o, [], true, true]);
+      }
+    expect([...used].sort()).toEqual(Object.keys(PARTS).sort());
+    const dir = resolve(dirname(fileURLToPath(import.meta.url)), '../../public/media/welcome/tool');
+    expect([...used].filter((p) => !existsSync(`${dir}/${p}.webp`))).toEqual([]);
+  });
+
   it('has every picture and clip that the page names', () => {
     const files = new Set(html.match(/\/media\/welcome\/[\w.-]+/g));
     expect(files.size).toBeGreaterThanOrEqual(15);
@@ -120,7 +195,7 @@ describe('strut film', () => {
     expect(play).not.toHaveBeenCalled(); // not far enough into view
     scroll(0.5);
     expect(s.button.ariaLabel).toBe('Pause video');
-    expect([0.5, 2.3, 4.5, 9, 13, 21.5].map(s.at)).toEqual([
+    expect([0.5, 2.3, 4.5, 9, 16, 27.2].map(s.at)).toEqual([
       ['Rescue 2 carries six LS 304', '6 of 6 on hand'],
       ['Rescue 2 carries six LS 304', '4 of 6 on hand'],
       ['Enter the opening', '54″'],
@@ -166,7 +241,14 @@ describe('strut film', () => {
   it('names the wood shore before the collar moves', () => {
     const s = start(false);
     scroll(0.5);
-    expect(s.at(13.65)[0]).toBe('Record the wood shore first'); // the collar starts to back off at 13.7 s
+    expect(s.at(18.8)[0]).toBe('Cut the wood post'); // the post still comes in
+    expect(s.at(19.15)[0]).toBe('Record the wood shore first'); // the collar starts to back off at 19.2 s
+  });
+
+  it('shows the cut length for the whole saw scene', () => {
+    const s = start(false);
+    scroll(0.5);
+    for (let t = 12.6; t < 18.3; t += 0.1) expect([t, ...s.at(t)]).toEqual([t, 'Cut the wood post', '41½″']);
   });
 
   it('prints the same strut and cut length as the engine', () => {

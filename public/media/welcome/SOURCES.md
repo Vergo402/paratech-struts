@@ -64,20 +64,34 @@ ffmpeg -v error -y -ss 0.45 -i tr/blurred.mp4 -frames:v 1 -vf "$C,$G" -q:v 4 out
 
 ## Strut film (2026-12-26)
 
-Our own 3D models of an LS 304, a rig compartment and a wood post, made in Blender 5.3 for
-this page. No third-party pictures or models are in them. The strut stands shaft down with
+Our own 3D models of an LS 304, a rig compartment, a miter saw and a wood post, made in Blender
+5.3 for this page. No third-party pictures or models are in them. The strut stands shaft down with
 both bases attached, and the collar follows the tube in steps, as in Paratech's LongShore
 application manual (2-3, vertical shores). The bases follow Paratech's product pictures,
 with a blank label. The wood post is in place before the collar moves on the way out: keep
 it, because the film must not show a strut that leaves an opening with no support.
 
+The saw is a 15 inch miter saw with no brand. That size cuts a 6x6 in one pass (a trade review
+measured 5 3/4 inches square: proremodeler.com, "Pro's Picks: Hitachi 15 inch Miter Saw", 2019). A 12 inch saw
+must flip the post. The blade stays square to the post, with its guard on (Alex).
+
 | File | Content |
 |---|---|
-| `film.mp4` | Three struts leave the rig, one is measured for, set and locked, wood takes over, all three return |
+| `film.mp4` | Three struts leave the rig, one is measured for, set and locked, the saw cuts the post, wood takes over, all three return |
 | `film.jpg` | The frame with the collar seated, shown until the film plays |
 
-Source and full recipe: `scripts/welcome-scenes/render.sh` (about 70 minutes on an M2).
+Source and full recipe: `scripts/welcome-scenes/render.sh` (about 100 minutes on an M2).
 The seconds in `data-at` and `data-count` in `welcome.html` follow this film. Change both together.
+
+## Sizing tool pictures (2026-12-26)
+
+`tool/*.webp` are parts from the same Blender file (`scene.py`, shot `tool`): two backgrounds, two
+footers, two headers with the slab, one threaded shaft on its base, and one tube for each
+of LS 203, 304, 406 and 610. The camera has no perspective, so `welcome-tool.ts` moves the parts
+and each 1/8 inch stays true to scale. `src/app/welcome-tool-parts.json` holds the size and place of each part
+in inches, and `scene.py` writes it. The tube (3.5 in), the shaft (3 in) and the place of
+the labels follow Paratech's "Struts and Extensions" brochure. `welcome.test.ts` fails if the engine
+picks a strut that has no part here.
 
 ## App pictures
 

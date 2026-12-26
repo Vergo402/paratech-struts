@@ -54,7 +54,7 @@ Words in **bold** are buttons or labels you see on the screen. Steps are numbere
 
 ### The Welcome Page
 
-The welcome page shows what FieldShore does. Move the slider to change the opening, and the page shows the strut and the wood cut length. Below it, a short film follows one strut from the rig, into the opening, and back to the rig. Tap the pause button to stop the film.
+The welcome page shows what FieldShore does. Move the slider to change the opening. A picture to scale shows the strut that fits, and the page shows its length and the wood cut length. Below it, a short film follows one strut from the rig, into the opening, and back to the rig. The film also shows the saw that cuts the wood post. The videos start by themselves. Tap the pause button to stop the top video or the film.
 
 - Your first visit in a web browser opens the welcome page. Tap **Open FieldShore** to go into the app.
 - Every visit after that opens the app on Quick Find.

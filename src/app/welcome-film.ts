@@ -7,9 +7,13 @@ import { pauseVideo, playVideo } from './welcome-video';
 export function wordAt(t: number, cues: number[], end: number): { i: number; e: number } {
   let i = cues.length - 1;
   while (i > 0 && t < cues[i]!) i--;
-  const u = Math.min(1, Math.max(0, (t - cues[i]!) / ((cues[i + 1] ?? end) - cues[i]!)));
-  // Slow while a block is read, quicker between two blocks, never still.
-  return { i, e: 0.35 * u + 0.65 * u * u * u * (u * (6 * u - 15) + 10) };
+  const next = cues[i + 1] ?? end;
+  const gap = next - cues[i]!;
+  const part = (from: number) => Math.min(1, Math.max(0, (t - from) / (next - from)));
+  // Slow while a block is read, quicker between two blocks, never still. The quick part takes
+  // 3.8 s at most, so the words of a long scene (the saw) stay in the middle.
+  const q = part(next - Math.min(gap, 3.8));
+  return { i, e: 0.35 * part(cues[i]!) + 0.65 * q * q * q * (q * (6 * q - 15) + 10) };
 }
 
 /** `steps` is "second:value" pairs, such as "0:6 1.7:5". */

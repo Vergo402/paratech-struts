@@ -31,7 +31,6 @@ steps.forEach((b) =>
 
 const saveData =
   (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
-const still = saveData || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const film = document.querySelector<HTMLElement>('.film');
 if (film) initFilm(film, saveData);
@@ -42,7 +41,9 @@ videos.forEach((v) => v.addEventListener('playing', () => v.classList.add('on'))
 
 const hero = document.querySelector<HTMLVideoElement>('.hero video');
 const button = document.querySelector<HTMLButtonElement>('.hero .video-btn');
-let stopped = still; // the visitor's choice wins over autoplay on scroll
+// Reduce Motion does not stop the footage (Alex, 2026-12-26). The pause button is the way to
+// stop the hero, so do not remove it. The close plays one time only.
+let stopped = saveData; // the visitor's choice wins over autoplay on scroll
 
 if (hero && button) {
   const label = () => {
@@ -64,7 +65,7 @@ const io = new IntersectionObserver(
     entries.forEach((e) => {
       const v = e.target as HTMLVideoElement;
       if (!e.isIntersecting) pauseVideo(v);
-      else if (!(v === hero ? stopped : still) && !v.ended) void playVideo(v).catch(() => undefined);
+      else if (!(v === hero ? stopped : saveData) && !v.ended) void playVideo(v).catch(() => undefined);
     });
   },
   { threshold: 0.3 },
