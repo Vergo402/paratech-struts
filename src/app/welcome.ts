@@ -1,68 +1,71 @@
-// Welcome page entry (#442) — static fallback by default; capability-gated
-// cinematic experience on top (round 3). Order matters: classes go on <html>
-// before first paint-dependent JS so CSS modes apply cleanly.
-import '@fontsource-variable/fraunces';
-import '@fontsource-variable/public-sans';
+// Welcome page entry (#442). The HTML is complete without this file; this adds the
+// live sizing tool, the strut film, the app tour, and the footage.
+import '@fontsource-variable/geist';
+import '@fontsource-variable/inter';
 import './welcome.css';
+import { initFilm } from './welcome-film';
+import { initTool } from './welcome-tool';
 
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.documentElement.classList.add('js');
+
+const size = document.querySelector<HTMLElement>('#size');
+if (size) initTool(size);
+
+/* ---- App tour: one open step, one screen ---- */
+
+const shot = document.querySelector<HTMLImageElement>('#tour-shot');
+const steps = document.querySelectorAll<HTMLButtonElement>('.tour-btn');
+steps.forEach((b) =>
+  b.addEventListener('click', () => {
+    steps.forEach((x) => x.setAttribute('aria-expanded', String(x === b)));
+    if (!shot) return;
+    shot.width = Number(b.dataset.w);
+    shot.height = Number(b.dataset.h);
+    shot.alt = b.dataset.alt ?? '';
+    shot.src = b.dataset.src ?? '';
+  }),
+);
+
+/* ---- Footage ---- */
+
 const saveData =
   (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
-const hasWebGL = (() => {
-  try {
-    const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') ?? c.getContext('webgl'));
-  } catch {
-    return false;
-  }
-})();
+const still = saveData || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Reduced motion: CSS hides the videos; removing them also stops the downloads.
-if (reduced) {
-  document.querySelectorAll<HTMLVideoElement>('video').forEach((v) => v.remove());
-} else {
-  document.documentElement.classList.add('show-lite');
+const film = document.querySelector<HTMLElement>('.film');
+if (film) initFilm(film, saveData);
+
+const videos = document.querySelectorAll<HTMLVideoElement>('.hero video, .close video');
+// The still stays underneath, so a video that never plays leaves a complete picture.
+videos.forEach((v) => v.addEventListener('playing', () => v.classList.add('on')));
+
+const hero = document.querySelector<HTMLVideoElement>('.hero video');
+const button = document.querySelector<HTMLButtonElement>('.hero .video-btn');
+let stopped = still; // the visitor's choice wins over autoplay on scroll
+
+if (hero && button) {
+  const label = () => {
+    button.textContent = hero.paused ? 'Play video' : 'Pause video';
+  };
+  button.hidden = false;
+  label();
+  hero.addEventListener('play', label);
+  hero.addEventListener('pause', label);
+  button.addEventListener('click', () => {
+    stopped = !hero.paused;
+    if (stopped) hero.pause();
+    else void hero.play().catch(() => undefined);
+  });
 }
 
-// Never show a broken-image glyph if the poster asset is missing.
-document.querySelectorAll<HTMLImageElement>('.hero-fallback').forEach((img) => {
-  if (img.complete && img.naturalWidth === 0) img.remove();
-  else img.addEventListener('error', () => img.remove());
-});
-
-// Videos play only while on screen (the closing loop has no autoplay — it
-// starts here the first time it scrolls into view). Save-Data users keep the
-// poster stills — the loop is the heaviest asset on the page.
-if (!reduced && !saveData) {
-  const io = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((e) => {
-        const v = e.target as HTMLVideoElement;
-        if (e.isIntersecting) void v.play().catch(() => undefined);
-        else v.pause();
-      });
-    },
-    { threshold: 0.15 },
-  );
-  document.querySelectorAll<HTMLVideoElement>('video').forEach((v) => io.observe(v));
-}
-
-// The cinematic experience runs on ANY size with motion + WebGL + no data-saver
-// (phones included — portrait re-blocking via gsap.matchMedia). `cine-phone`
-// scopes the portrait CSS and tracks the breakpoint live.
-if (!reduced && !saveData && hasWebGL) {
-  const root = document.documentElement;
-  root.classList.add('show-full');
-  // 1100, not 900: the desktop blocking (absolute-docked phone, filament rail)
-  // doesn't actually fit until ~1100px — the 900–1100 band overlapped badly.
-  // Must match the gsap.matchMedia boundary in welcome-show.ts.
-  const bp = matchMedia('(min-width: 1100px)');
-  root.classList.toggle('cine-phone', !bp.matches);
-  bp.addEventListener('change', (e) => root.classList.toggle('cine-phone', !e.matches));
-  import('./welcome-show')
-    .then((m) => m.init())
-    .catch(() => {
-      // Any load/runtime failure degrades to the lite page, never a broken one.
-      root.classList.remove('show-full', 'cine-phone');
+const io = new IntersectionObserver(
+  (entries) => {
+    entries.forEach((e) => {
+      const v = e.target as HTMLVideoElement;
+      if (!e.isIntersecting) v.pause();
+      else if (!(v === hero ? stopped : still) && !v.ended) void v.play().catch(() => undefined);
     });
-}
+  },
+  { threshold: 0.3 },
+);
+videos.forEach((v) => io.observe(v));

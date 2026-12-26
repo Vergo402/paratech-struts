@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta
       name="description"
-      content="Strut selection, shore point tracking, and inventory accountability for USAR structural collapse operations. Free, offline-first, works on any phone."
+      content="Find the Paratech struts that fit an opening, get the cut length for the wood, and track shore points and rig inventory at a structural collapse. Shore point work continues with no signal."
     />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#0b0d0f" />
@@ -13,19 +13,19 @@
     <!-- Link unfurls (iMessage/Slack/X) need absolute URLs on og:image/og:url. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="FieldShore" />
-    <meta property="og:title" content="FieldShore — Rescue shoring, tracked end to end" />
+    <meta property="og:title" content="FieldShore: Paratech strut selection and shore point tracking" />
     <meta
       property="og:description"
-      content="Strut selection, shore point tracking, and inventory accountability for USAR structural collapse operations. Free, offline-first, works on any phone."
+      content="Find the Paratech struts that fit an opening, get the cut length for the wood, and track shore points and rig inventory at a structural collapse. Shore point work continues with no signal."
     />
     <meta property="og:url" content="https://fieldshore-database.web.app/welcome.html" />
-    <meta property="og:image" content="https://fieldshore-database.web.app/media/welcome/poster.jpg" />
+    <meta property="og:image" content="https://fieldshore-database.web.app/media/welcome/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <!-- Safari doesn't take SVG favicons; PNG fallback + home-screen icon. -->
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <title>FieldShore — Rescue shoring, tracked end to end</title>
+    <title>FieldShore: Paratech strut selection and shore point tracking</title>
   </head>
   <body>
     <script>
@@ -43,336 +43,218 @@
         }
       });
     </script>
-    <div class="grain" aria-hidden="true"></div>
-
-    <div class="filament" aria-hidden="true">
-      <span class="filament-track"></span>
-      <span class="filament-progress"></span>
-      <span class="filament-stage" data-act="1">Pending</span>
-      <span class="filament-stage" data-act="2">Assigned</span>
-      <span class="filament-stage" data-act="3">Strut set</span>
-      <span class="filament-stage" data-act="4">Cutting</span>
-      <span class="filament-stage filament-stage-end" data-act="5"><i class="filament-dot"></i>Secured</span>
-    </div>
-
-    <header class="hero act" id="act1">
-      <img class="hero-media hero-fallback" src="/media/welcome/poster.jpg" alt="" aria-hidden="true" />
-      <!-- No autoplay/preload: welcome.ts starts it when visible, so reduced-motion
-           visitors never download a byte of video. Poster + img cover no-JS. -->
-      <video
-        class="hero-media hero-video"
-        muted
-        loop
-        playsinline
-        preload="none"
-        poster="/media/welcome/poster.jpg"
-        aria-hidden="true"
-      >
-        <source src="/media/welcome/ops-loop.mp4" type="video/mp4" />
+    <header class="hero">
+      <picture>
+        <source media="(max-width: 900px)" srcset="/media/welcome/hero-void-portrait.jpg" />
+        <img class="hero-media" src="/media/welcome/hero-void.jpg" alt="" />
+      </picture>
+      <!-- Sits over the still and fades in on play. welcome.ts starts it, so Reduce
+           Motion and Save-Data visitors download no video unless they press Play. -->
+      <video class="hero-media" muted loop playsinline preload="none" aria-hidden="true">
+        <source media="(max-width: 900px)" src="/media/welcome/hero-void-portrait.mp4" type="video/mp4" />
+        <source src="/media/welcome/hero-void.mp4" type="video/mp4" />
       </video>
-      <div class="hero-scrim" aria-hidden="true"></div>
-
-      <nav class="topbar" aria-label="Primary">
-        <span class="brand">
-          <img class="brand-mark" src="/favicon.svg" alt="" width="24" height="24" />
-          <span class="brand-name">FieldShore</span>
-        </span>
-        <a class="topbar-link" href="/">Open app &rarr;</a>
+      <nav class="wrap topbar" aria-label="Primary">
+        <span class="brand"><img src="/favicon.svg" alt="" width="26" height="26" />FieldShore</span>
+        <a class="topbar-link" href="/">Open app</a>
       </nav>
-
-      <div class="hero-content">
-        <p class="hero-eyebrow">Structural collapse &middot; Shore point&nbsp;#1</p>
-        <h1 class="display">
-          <span class="hero-void"
-            ><span class="hero-void-num">54</span><span class="hero-void-unit">&Prime;</span></span
-          >
-          of void. This is where every shore starts.
-        </h1>
-        <p class="hero-sub">
-          FieldShore sizes the strut and tracks every piece back to the rig it came off. The whole
-          operation runs on any phone, signal or no signal.
+      <div class="wrap hero-text">
+        <h1><span class="hero-num">54<i>&Prime;</i></span> <span class="hero-line">opening. Find the strut that fits.</span></h1>
+        <p>
+          FieldShore matches Paratech struts to your opening, gives the saw crew the cut length, and
+          tracks every piece back to its rig.
         </p>
-        <div class="cta-row">
-          <a class="cta" href="/">Open FieldShore</a>
-          <span class="cta-note">Free &middot; offline &middot; any phone</span>
-        </div>
-        <p class="scroll-hint">Scroll to size it<span class="scroll-hint-line" aria-hidden="true"></span></p>
+        <a class="cta" href="/">Open FieldShore</a>
+        <p class="cta-note">Quick Find is free and needs no account.</p>
       </div>
-
-      <p class="hero-credit">
-        Footage: USAR operations — Port-au-Prince 2010 &middot; La Guaira 2026 &middot; U.S.
-        government, public domain
-      </p>
+      <div class="wrap hero-foot">
+        <p class="credit">Footage: La Guaira, Venezuela, 2026. U.S. Department of State, public domain. No endorsement implied.</p>
+        <button type="button" class="video-btn" hidden>Pause video</button>
+      </div>
     </header>
 
-    <div class="rail" role="group" aria-label="Shore point lifecycle">
-      <span class="rail-stage">Pending</span>
-      <span class="rail-line" aria-hidden="true"></span>
-      <span class="rail-stage">Assigned</span>
-      <span class="rail-line" aria-hidden="true"></span>
-      <span class="rail-stage">Strut set</span>
-      <span class="rail-line" aria-hidden="true"></span>
-      <span class="rail-stage">Cutting</span>
-      <span class="rail-line rail-line-gold" aria-hidden="true"></span>
-      <span class="rail-stage rail-stage-secured"
-        ><span class="rail-dot" aria-hidden="true"></span>Secured</span
-      >
-    </div>
-
     <main>
-      <section class="act act-measure" id="act2" aria-labelledby="measure-heading">
-        <div class="slab slab-top" aria-hidden="true"></div>
-        <div class="slab slab-bottom" aria-hidden="true"></div>
-        <div class="measure-inner reveal">
-          <h2 class="kicker" id="measure-heading">The opening</h2>
-          <p class="measure-num"><span class="counter" data-to="54">54</span><span class="measure-unit">&Prime;</span></p>
-          <!-- 6″ Swivel Base is 1.8″ in the O&M table; shown here as 1⅞″ (its
-               ⅛″-grid neighbor) so the column reads in clean fractions AND foots
-               exactly: 5½ + 1⅞ + 1 + 5½ = 13⅞ → 54 − 13⅞ = 40⅛″. Matches the real
-               Quick Find capture in shot-strutfit.png beside it. Every row stays
-               on the ⅛″ grid — never introduce a decimal or the sum stops footing. -->
-          <ul class="ledger">
-            <li class="ledger-line"><span>Raw opening</span><b>54&Prime;</b></li>
-            <li class="ledger-line"><span>Header &middot; 6&times;6</span><b>&minus;5&frac12;&Prime;</b></li>
-            <li class="ledger-line"><span>Top connector &middot; 6&Prime; Swivel Base</span><b>&minus;1&#8542;&Prime;</b></li>
-            <li class="ledger-line"><span>Bottom connector &middot; 6&Prime; Rigid Base</span><b>&minus;1&Prime;</b></li>
-            <li class="ledger-line"><span>Footer &middot; 6&times;6</span><b>&minus;5&frac12;&Prime;</b></li>
-            <li class="ledger-line ledger-req"><span>Required strut</span><b>40&#8539;&Prime;</b></li>
-            <li class="ledger-foot">Every deduction on the &#8539;&Prime; grid &middot; sums exactly</li>
-          </ul>
-        </div>
-        <!-- Act 2's second beat: the app's ANSWER. A real Quick Find capture staged
-             with this exact ledger (54″ − the same four deductions → 40⅛″): 12 fit,
-             LS 304 first — the strut Act 3 pulls off the rig. Full mode glides the
-             ledger left and fades this in; fallback stacks it below. -->
-        <div class="measure-phone reveal">
-          <div class="phone">
-            <img
-              src="/media/welcome/shot-strutfit.png"
-              alt="FieldShore Quick Find results: 12 struts fit the 40⅛″ required length, led by the LS 304 rated 22,000 lb"
-              width="804"
-              height="1720"
-              decoding="async"
-            />
+      <!-- The numbers below are the 54-inch default, for visitors without JS.
+           welcome-tool.ts replaces them from the app's own engine, and
+           welcome.test.ts fails if this copy drifts from that engine. -->
+      <section class="size" id="size" aria-labelledby="size-heading">
+        <div class="wrap">
+          <h2 id="size-heading">Change the opening. Watch the strut.</h2>
+          <p class="lead">This is the same math that runs in the app.</p>
+          <div class="tool">
+            <div class="tool-dia" id="tool-dia"></div>
+            <div>
+              <div class="tool-ctl">
+                <label for="tool-range">Opening</label>
+                <div class="tool-open">
+                  <button type="button" class="tool-step" data-step="-0.125" aria-label="Subtract one eighth inch">&minus;&#8539;</button>
+                  <output class="num" id="tool-opening" for="tool-range">54&Prime;</output>
+                  <button type="button" class="tool-step" data-step="0.125" aria-label="Add one eighth inch">+&#8539;</button>
+                </div>
+                <input id="tool-range" type="range" min="48" max="120" step="0.125" value="54" />
+                <span class="tool-label" id="tool-wood">Header and footer wood</span>
+                <div class="seg" role="group" aria-labelledby="tool-wood">
+                  <button type="button" data-wood="4x4" aria-pressed="false">4&times;4</button>
+                  <button type="button" data-wood="6x6" aria-pressed="true">6&times;6</button>
+                </div>
+              </div>
+              <dl class="ledger">
+                <div><dt>Raw opening</dt><dd data-out="opening">54&Prime;</dd></div>
+                <div><dt>Header, <span data-out="wood">6&times;6</span></dt><dd data-out="header">&minus;5&frac12;&Prime;</dd></div>
+                <div><dt>Top plate, 6&Prime; Swivel Base</dt><dd data-out="top">&minus;1.8&Prime;</dd></div>
+                <div><dt>Bottom plate, 6&Prime; Rigid Base</dt><dd data-out="bottom">&minus;1&Prime;</dd></div>
+                <div><dt>Footer, <span data-out="wood">6&times;6</span></dt><dd data-out="footer">&minus;5&frac12;&Prime;</dd></div>
+                <div><dt>Exact</dt><dd data-out="exact">40.2&Prime;</dd></div>
+                <div class="ledger-req"><dt>Required strut, rounded down</dt><dd data-out="required">40&#8539;&Prime;</dd></div>
+              </dl>
+              <div class="answer" aria-live="polite">
+                <p><b data-out="model">LS 304</b><span data-out="detail">LongShore. Rated 22,000 lb at this length. 12 struts fit.</span></p>
+                <p><b data-out="cut">41&frac12;&Prime;</b><span>Cut length for the wood post, with a 1&frac12;&Prime; wedge.</span></p>
+              </div>
+              <p class="fine">
+                4:1 working load. Paratech publishes no LongShore rating under 6 ft, so shorter lengths
+                show the 6 ft figure. Planning aid, not an engineering certification.
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      <div class="breather" aria-hidden="true"></div>
-
-      <section class="act act-rig" id="act3" aria-labelledby="rig-heading">
-        <h2 class="kicker reveal" id="rig-heading">Off the rig</h2>
-        <div class="rig-stage">
-          <canvas class="rig-canvas" aria-hidden="true"></canvas>
-          <svg class="rig-2d" viewBox="0 0 320 150" aria-hidden="true">
-            <rect x="8" y="118" width="304" height="3" fill="#1d2126"></rect>
-            <rect x="16" y="38" width="196" height="76" rx="4" fill="#e8e5de"></rect>
-            <rect x="16" y="38" width="196" height="14" rx="4" fill="#b03228"></rect>
-            <rect x="150" y="56" width="54" height="50" rx="2" fill="#14171a" stroke="#33383e"></rect>
-            <rect x="150" y="56" width="54" height="8" fill="#2a2f35"></rect>
-            <text x="30" y="106" fill="#b03228" font-size="13" font-weight="700">RESCUE 2</text>
-            <rect x="212" y="58" width="52" height="56" rx="4" fill="#b03228"></rect>
-            <rect x="222" y="66" width="30" height="20" rx="2" fill="#9fb4c8"></rect>
-            <circle cx="52" cy="120" r="14" fill="#14171a" stroke="#3a4048" stroke-width="3"></circle>
-            <circle cx="240" cy="120" r="14" fill="#14171a" stroke="#3a4048" stroke-width="3"></circle>
-            <rect x="160" y="66" width="10" height="34" rx="3" fill="#8b9096" transform="rotate(18 165 83)"></rect>
-            <rect x="185" y="40" width="10" height="34" rx="3" fill="#8b9096" transform="rotate(32 190 57)"></rect>
-            <rect x="216" y="14" width="10" height="34" rx="3" fill="#d4a017" transform="rotate(42 221 31)"></rect>
-          </svg>
-          <aside class="inv-card" aria-label="Rescue 2 inventory">
-            <p class="inv-kicker">Rescue 2 &middot; Inventory</p>
-            <p class="inv-item">LS 304 <span class="inv-sys">LongShore</span></p>
-            <p class="inv-count"><span class="inv-count-n">3</span><span class="inv-of">of 6 on the rig</span></p>
-            <div class="inv-bar"><div class="inv-bar-fill"></div></div>
-            <p class="inv-note">3 tracked to Shore Point #1 &middot; Div 1</p>
-          </aside>
-        </div>
-        <p class="rig-caption reveal">
-          Every strut, plate, and extension checked out of its rig and checked back in.
-        </p>
-      </section>
-
-      <div class="breather" aria-hidden="true"></div>
-
-      <section class="act act-strut" id="act4" aria-labelledby="strut-heading">
-        <h2 class="kicker reveal" id="strut-heading">The strut</h2>
-        <div class="strut-stage">
-          <canvas class="strut-canvas" aria-hidden="true"></canvas>
-          <svg class="strut-2d" viewBox="0 0 240 360" aria-hidden="true">
-            <rect x="0" y="0" width="240" height="34" fill="#1d2126"></rect>
-            <rect x="0" y="326" width="240" height="34" fill="#1d2126"></rect>
-            <rect x="88" y="34" width="64" height="8" rx="2" fill="#8b9096"></rect>
-            <circle cx="120" cy="48" r="7" fill="#8b9096"></circle>
-            <rect x="108" y="52" width="24" height="120" rx="5" fill="#3a4048"></rect>
-            <rect x="98" y="160" width="44" height="30" rx="6" fill="#d4a017"></rect>
-            <rect x="140" y="168" width="18" height="9" rx="3" fill="#e9c34c"></rect>
-            <rect x="104" y="184" width="32" height="134" rx="5" fill="#4a5058"></rect>
-            <rect x="84" y="318" width="72" height="8" rx="2" fill="#8b9096"></rect>
-          </svg>
-        </div>
-        <p class="strut-load reveal">
-          Rated <span class="counter strut-load-num" data-to="22000">22,000</span> lb at this length
-        </p>
-        <p class="strut-caption reveal">LongShore LS 304 &middot; set at 40&#8539;&Prime;. Extended, pinned, seated.</p>
-      </section>
-
-      <div class="breather" aria-hidden="true"></div>
-
-      <section class="act act-cut" id="actcut" aria-labelledby="cut-heading">
-        <h2 class="kicker reveal" id="cut-heading">The cut</h2>
-        <div class="cut-stage">
-          <canvas class="cut-canvas" aria-hidden="true"></canvas>
-          <!-- Static/no-WebGL fallback: a 3/4 miter saw crosscutting the 4x4,
-               matching the 3D scene's orientation (blade across the width). -->
-          <svg class="cut-2d" viewBox="0 0 340 210" aria-hidden="true">
-            <ellipse cx="170" cy="196" rx="150" ry="7" fill="#000" opacity="0.4"></ellipse>
-            <polygon points="70,150 260,150 296,178 52,178" fill="#1a1e22"></polygon>
-            <polygon points="52,178 296,178 296,186 52,186" fill="#14171a"></polygon>
-            <polygon points="86,178 98,206 108,206 100,178" fill="#14171a"></polygon>
-            <polygon points="260,178 248,206 258,206 272,178" fill="#14171a"></polygon>
-            <polygon points="40,142 165,142 172,124 47,124" fill="#dcb27a"></polygon>
-            <polygon points="40,142 165,142 165,160 40,160" fill="#c79a63"></polygon>
-            <polygon points="40,124 47,124 40,142 40,160" fill="#a87e4e"></polygon>
-            <polygon points="165,142 172,124 172,146 165,160" fill="#e6c489"></polygon>
-            <polygon points="178,142 300,142 307,124 185,124" fill="#dcb27a"></polygon>
-            <polygon points="178,142 300,142 300,160 178,160" fill="#c79a63"></polygon>
-            <polygon points="178,124 185,124 178,142 178,160" fill="#e6c489"></polygon>
-            <rect x="272" y="92" width="20" height="80" rx="3" fill="#22262b"></rect>
-            <g transform="rotate(-8 172 128)">
-              <rect x="172" y="86" width="118" height="16" rx="8" fill="#3a4048"></rect>
-              <ellipse cx="172" cy="128" rx="26" ry="52" fill="#b7bcc2" transform="rotate(-12 172 128)"></ellipse>
-              <ellipse cx="172" cy="128" rx="26" ry="52" fill="none" stroke="#7a8085" stroke-width="2.5" stroke-dasharray="5 6" transform="rotate(-12 172 128)"></ellipse>
-              <ellipse cx="172" cy="128" rx="7" ry="14" fill="#3a4048" transform="rotate(-12 172 128)"></ellipse>
-              <circle cx="172" cy="128" r="3.5" fill="#d4a017"></circle>
-              <rect x="150" y="78" width="44" height="8" rx="4" fill="#596068"></rect>
-              <rect x="150" y="78" width="44" height="2.5" rx="1.25" fill="#d4a017"></rect>
-            </g>
-            <line x1="40" y1="112" x2="165" y2="112" stroke="#d4a017" stroke-width="1"></line>
-            <line x1="40" y1="107" x2="40" y2="117" stroke="#d4a017" stroke-width="1"></line>
-            <line x1="165" y1="107" x2="165" y2="117" stroke="#d4a017" stroke-width="1"></line>
-            <text x="102" y="104" fill="#e9c34c" font-size="13" text-anchor="middle">45&#189;&Prime;</text>
-          </svg>
-          <div class="cut-dim" aria-hidden="true">
-            <span class="cut-dim-label">45&frac12;&Prime;</span>
-            <span class="cut-dim-line"></span>
+      <!-- Without JS this shows one picture and all the words. welcome-film.ts plays the film
+           on scroll and moves the words in time with it. data-at: second in the film. -->
+      <section class="alt" aria-labelledby="film-heading">
+        <h2 class="film-heading" id="film-heading">One strut, from the rig and back</h2>
+        <div class="wrap film" data-end="21.83">
+          <div class="film-pic">
+            <img src="/media/welcome/film.jpg" width="1000" height="1000" alt="LS 304 strut on its rigid base, with the locking collar seated against the tube" loading="lazy" decoding="async" />
+            <video src="/media/welcome/film.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
+            <button type="button" class="video-btn" data-state="paused" aria-label="Play video" hidden><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path class="icon-play" d="M3 1.5v13l11-6.5z" /><path class="icon-pause" d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z" /></svg></button>
           </div>
-          <!-- Mirrors the in-app Cutting Station hero (CuttingStation.tsx): the
-               "Cut this now" pill, the big cut-length number over a "Cut length"
-               label, and the app's own math phrasing — plus the value prop the
-               app leaves implicit: the length is figured automatically. -->
-          <aside class="cut-card" aria-label="Cutting station — cut this now">
-            <span class="cut-badge">Cut this now</span>
-            <p class="cut-num">45&#189;&Prime;</p>
-            <p class="cut-lbl">Cut length</p>
-            <p class="cut-math">Opening 54&Prime; &minus; 4&times;4 header + footer &minus; 1&frac12;&Prime; wedge</p>
-            <p class="cut-auto">
-              <svg class="cut-auto-mark" viewBox="0 0 16 16" aria-hidden="true" width="15" height="15">
-                <path d="M8 1.5l1.6 3.5 3.8.4-2.8 2.6.8 3.7L8 9.9 4.6 12.2l.8-3.7L2.6 5.9l3.8-.4z" fill="currentColor"></path>
-              </svg>
-              No math required at the cutting station
+          <div class="film-words">
+            <ol>
+              <li data-at="0">
+                <h3>Rescue 2 carries six LS 304</h3>
+                <p>Inventory shows how many are on hand and how many are deployed.</p>
+                <p class="film-num"><span data-count="0:6 1.5:5 1.95:4 2.7:3 19:6">6</span> of 6 on hand</p>
+              </li>
+              <li data-at="3.8">
+                <h3>Enter the opening</h3>
+                <p>The crew enters 54 inches and picks the header and footer wood.</p>
+                <p class="film-num">54&Prime;</p>
+              </li>
+              <li data-at="6.2">
+                <h3>Assign it from the rig</h3>
+                <p>Assign Equipment lists the struts on your rigs that fit and names each rig.</p>
+              </li>
+              <li data-at="8.4">
+                <h3>Read the required strut length</h3>
+                <p>The app subtracts the wood and the plates, then rounds down.</p>
+                <p class="film-num">40&#8539;&Prime;</p>
+              </li>
+              <li data-at="10.7">
+                <h3>The crew marks Strut Set</h3>
+                <p>One slide moves the shore point, and the board shows its new status.</p>
+              </li>
+              <li data-at="12.4">
+                <h3>Cut the wood post</h3>
+                <p>The Cutting Station shows the saw crew the cut length.</p>
+                <p class="film-num">41&frac12;&Prime;</p>
+              </li>
+              <li data-at="14.1">
+                <h3>Record the wood shore first</h3>
+                <p>The app accepts the return only after a person marks Wood Shore Secured.</p>
+              </li>
+              <li data-at="19.6">
+                <h3>Six of six on Rescue 2</h3>
+                <p>Confirm each return, and the app adds each strut to its rig&rsquo;s count.</p>
+                <p class="film-num"><span data-count="0:6 3.5:3 19.8:4 20.3:5 20.9:6">6</span> of 6 on hand</p>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="cut-heading">
+        <div class="wrap two">
+          <div>
+            <h2 id="cut-heading">The saw crew reads one number.</h2>
+            <p>
+              Opening 54&Prime;, minus the 6&times;6 header and footer, minus a 1&frac12;&Prime; wedge.
+              FieldShore does it and sends <span data-cut>41&frac12;&Prime;</span> to the saw.
             </p>
-            <p class="cut-where">Shore Point #1 &middot; Division 1</p>
-          </aside>
-        </div>
-        <p class="cut-caption reveal">
-          FieldShore works out the cut length itself &mdash; the opening, minus the shore&rsquo;s lumber
-          and the wedge. The saw crew reads one number and cuts, to the eighth.
-        </p>
-      </section>
-
-      <div class="breather" aria-hidden="true"></div>
-
-      <section class="act act-app" id="act5" aria-label="The app">
-        <div class="pan-ticks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
-        <div class="pan-track">
-          <article class="pan-item">
-            <div class="phone phone-morph-target">
-              <img src="/media/welcome/shot-operations.png" alt="FieldShore Operations board on a phone" width="390" height="844" decoding="async" />
-            </div>
-            <div class="pan-text reveal">
-              <p class="kicker">Operations</p>
-              <h2 class="row-heading">One board for the whole job</h2>
-              <p class="row-body">Shore points go pending to secured. Crew, cuts, and equipment all accounted for.</p>
-            </div>
-          </article>
-          <article class="pan-item">
-            <div class="phone">
-              <img src="/media/welcome/shot-shorepoint.png" alt="FieldShore shore point detail with the deduction ledger, every piece on the shore, and a timeline" width="390" height="844" loading="lazy" decoding="async" />
-            </div>
-            <div class="pan-text reveal">
-              <p class="kicker">Shore point tracking</p>
-              <h2 class="row-heading">Who did what, and when</h2>
-              <p class="row-body">Required length, the deduction math, and the full build, down to the last plate.</p>
-            </div>
-          </article>
-          <article class="pan-item">
-            <div class="phone">
-              <img src="/media/welcome/shot-location.png" alt="FieldShore shore point card showing its what3words three-word location address" width="804" height="1720" loading="lazy" decoding="async" />
-            </div>
-            <div class="pan-text reveal">
-              <p class="kicker">Location &middot; what3words</p>
-              <h2 class="row-heading">Each shore point gets an address</h2>
-              <p class="row-body">There are no street addresses on a pile. Each shore point carries a what3words address: three words for a 10-foot square, easier to say over the radio than a lat-long.</p>
-            </div>
-          </article>
-          <article class="pan-item">
-            <div class="phone">
-              <img src="/media/welcome/shot-quickfind.png" alt="FieldShore Quick Find strut results on a phone" width="390" height="844" loading="lazy" decoding="async" />
-            </div>
-            <div class="pan-text reveal">
-              <p class="kicker">Quick Find</p>
-              <h2 class="row-heading">Measurement in, struts out</h2>
-              <p class="row-body">Punch in the opening and the load. Get the combinations that fit, off your own rigs.</p>
-            </div>
-          </article>
-          <article class="pan-item">
-            <div class="phone">
-              <img src="/media/welcome/shot-command.png" alt="FieldShore Command screen with incident roles and shore points counted by status" width="390" height="844" loading="lazy" decoding="async" />
-            </div>
-            <div class="pan-text reveal">
-              <p class="kicker">ICS command</p>
-              <h2 class="row-heading">Command structure, by the book</h2>
-              <p class="row-body">Command, Operations, Safety on the chart. Shore points counted by status.</p>
-            </div>
-          </article>
+            <p class="strong">No math required at the cutting station.</p>
+          </div>
+          <img src="/media/welcome/app-cut.jpg" width="750" height="680" alt="Cutting Station card: Cut this now, 41½ inches, opening 54 inches minus 6×6 header and footer minus 1½ inch wedge" loading="lazy" decoding="async" />
         </div>
       </section>
 
-      <div class="breather" aria-hidden="true"></div>
-
-      <section class="act act-secured" id="act6" aria-labelledby="secured-heading">
-        <img class="secured-media secured-fallback" src="/media/welcome/poster.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async" />
-        <video
-          class="secured-media secured-video"
-          muted
-          loop
-          playsinline
-          preload="none"
-          poster="/media/welcome/poster.jpg"
-          aria-hidden="true"
-        >
-          <source src="/media/welcome/ops-loop.mp4" type="video/mp4" />
-        </video>
-        <div class="secured-scrim" aria-hidden="true"></div>
-        <div class="secured-inner reveal">
-          <p class="secured-mark" aria-hidden="true"><span class="rail-dot"></span>Secured</p>
-          <h2 class="band-line" id="secured-heading">Built by a firefighter who works structural collapse.</h2>
-          <div class="cta-row">
-            <a class="cta" href="/">Open FieldShore</a>
-            <span class="cta-note">Free &middot; offline &middot; any phone</span>
+      <section class="alt" aria-labelledby="tour-heading">
+        <div class="wrap">
+          <h2 id="tour-heading">One shore point, start to finish.</h2>
+          <div class="tour">
+            <div class="tour-list">
+            <div class="tour-item">
+              <h3><button type="button" class="tour-btn" aria-expanded="true" aria-controls="tour-find" data-src="/media/welcome/app-find.jpg" data-w="780" data-h="1144" data-alt="Quick Find: 12 struts fit a 54 inch opening, required strut 40⅛ inches">Find the strut</button></h3>
+              <p id="tour-find">Enter the opening. Quick Find lists every Paratech strut that fits, with its rated load. No account.</p>
+            </div>
+            <div class="tour-item">
+              <h3><button type="button" class="tour-btn" aria-expanded="false" aria-controls="tour-assign" data-src="/media/welcome/app-assign.jpg" data-w="716" data-h="1432" data-alt="Assign Equipment: LS 304 located on Rescue 2, with the deduction math">Assign it from the rig</button></h3>
+              <p id="tour-assign">FieldShore picks from the struts on your rigs and names the rig to pull from.</p>
+            </div>
+            <div class="tour-item">
+              <h3><button type="button" class="tour-btn" aria-expanded="false" aria-controls="tour-board" data-src="/media/welcome/app-board.jpg" data-w="780" data-h="1568" data-alt="Operations board with shore points grouped by status">Move it on the board</button></h3>
+              <p id="tour-board">Every shore point by status, from Pending to Returned.</p>
+            </div>
+            <div class="tour-item">
+              <h3><button type="button" class="tour-btn" aria-expanded="false" aria-controls="tour-inventory" data-src="/media/welcome/app-inventory.jpg" data-w="780" data-h="1500" data-alt="Inventory for Rescue 2: 2 of 6 LS 304 struts on hand, running low">Count the gear</button></h3>
+              <p id="tour-inventory">See what is on hand and what is deployed. A low count shows before you run out.</p>
+            </div>
+            <div class="tour-item">
+              <h3><button type="button" class="tour-btn" aria-expanded="false" aria-controls="tour-command" data-src="/media/welcome/app-command.jpg" data-w="780" data-h="1568" data-alt="Command screen with three positions filled and shore points by status">See who holds each position</button></h3>
+              <p id="tour-command">Incident Commander, Operations Section Chief, and Safety Officer, with shore points counted by status.</p>
+            </div>
+            </div>
+            <div class="phone"><img src="/media/welcome/app-find.jpg" width="780" height="1144" alt="Quick Find: 12 struts fit a 54 inch opening, required strut 40⅛ inches" loading="lazy" decoding="async" id="tour-shot" /></div>
           </div>
         </div>
       </section>
 
-      <section class="strip ghost" aria-label="Offline operation">
-        <h3>Offline operation</h3>
-        <p>Everything works with no signal. Syncs when comms come back.</p>
+      <section aria-labelledby="offline-heading">
+        <div class="wrap two">
+          <div>
+            <h2 id="offline-heading">No signal. Still working.</h2>
+            <p>
+              Size struts, move shore points, cut, log hazards, and count gear. The phone saves it all
+              and syncs when signal returns.
+            </p>
+            <p>Sign in once with signal first.</p>
+          </div>
+          <img src="/media/welcome/app-offline.jpg" width="780" height="560" alt="Operations screen with the banner: Offline, 3 changes saved on this device, will sync when you reconnect" loading="lazy" decoding="async" />
+        </div>
+      </section>
+
+      <section class="close" aria-labelledby="close-heading">
+        <img class="close-media" src="/media/welcome/close-handler.jpg" alt="" loading="lazy" decoding="async" />
+        <!-- Plays once and holds its last frame, so it needs no pause control. -->
+        <video class="close-media" muted playsinline preload="none" aria-hidden="true">
+          <source src="/media/welcome/close-handler.mp4" type="video/mp4" />
+        </video>
+        <div class="wrap">
+          <div class="close-text">
+            <h2 id="close-heading">Built by a firefighter who works structural collapse.</h2>
+            <p>
+              Quick Find opens now. Operations, Inventory, and Command need a department login from your
+              User Manager.
+            </p>
+            <a class="cta" href="/">Open FieldShore</a>
+          </div>
+        </div>
       </section>
     </main>
 
-    <footer class="band">
-      <span class="band-note">Built for USAR &amp; structural collapse teams &middot; works on any phone &middot; installable</span>
-      <span class="band-note">Footage: U.S. government, public domain (DVIDS) &middot; Port-au-Prince 2010 &middot; La Guaira 2026</span>
+    <footer class="wrap">
+      <p>Planning aid, not an engineering certification.</p>
+      <p>Footage: La Guaira, Venezuela, 2026. U.S. Department of State, public domain. No endorsement implied.</p>
     </footer>
 
     <script type="module" src="./welcome.ts"></script>

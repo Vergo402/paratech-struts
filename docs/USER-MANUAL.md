@@ -1,7 +1,7 @@
 # FieldShore User Manual
 
 **Version:** 4.0  
-**Last updated:** 2026-10-17  
+**Last updated:** 2026-12-26  
 **App:** Your Admin will give you the web address when FieldShore 4.0 goes live.
 
 ---
@@ -54,14 +54,14 @@ Words in **bold** are buttons or labels you see on the screen. Steps are numbere
 
 ### The Welcome Page
 
-The welcome page is a short scroll-through of what FieldShore does. It follows one shore point from a 54-inch opening to a piece of wood cut to length.
+The welcome page shows what FieldShore does. Move the slider to change the opening, and the page shows the strut and the wood cut length. Below it, a short film follows one strut from the rig, into the opening, and back to the rig. Tap the pause button to stop the film.
 
 - Your first visit in a web browser opens the welcome page. Tap **Open FieldShore** to go into the app.
 - Every visit after that opens the app on Quick Find.
 - A direct link, such as the sign-in link from your email, goes straight to the app.
 - The app on your home screen never shows the welcome page.
 - To see it again, tap **Settings**, then **About**, then **See what FieldShore does**. The sign-in screen has the same link.
-- With no signal the page still opens. The video does not play.
+- With no signal the page still opens. The videos and pictures do not show.
 
 ### Installing FieldShore on Your Home Screen
 

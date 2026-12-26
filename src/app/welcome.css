@@ -1,9 +1,6 @@
-/* Welcome page (#442), round 3 — competition showpiece per accepted storyboard
-   (fieldshore_welcome_showpiece_storyboard, 2026-07-12). Fallback-first: with no
-   JS (or reduced motion / old browsers) this renders as a complete static dark
-   editorial page. `html.show-lite` adds native CSS scroll-driven reveals;
-   `html.show-full` (desktop + WebGL + motion-ok) hands choreography to GSAP.
-   Standalone surface — outside the app's theme pipeline and Tailwind build. */
+/* Welcome page (#442). Standalone surface: it uses the app's two typefaces, but it
+   stays outside the theme pipeline and the Tailwind build. The page is complete
+   without JS; `html.js` only closes the tour steps that are not open. */
 
 * {
   box-sizing: border-box;
@@ -11,320 +8,106 @@
 }
 
 :root {
-  --ink: #f2f1ee;
-  --ink-2: #aeb3b8;
-  --ink-3: #7a8085;
-  /* 4.6:1 on --bg — the old #565c61 measured ~2.9:1, an AA failure at the
-     10–11px sizes this token styles (credit, hints, filament stages). */
-  --ink-4: #8a9096;
   --bg: #0b0d0f;
-  --bg-2: #101315;
-  --bg-3: #14171a;
-  --line: #1d2126;
+  --bg-2: #121518;
+  --line: #2a2f35;
+  --edge: #6b7078;
+  --ink: #f2efe8;
+  --ink-2: #c3c0b8;
+  --ink-3: #a09d95;
+  --on-photo: #dedbd3;
   --gold: #d4a017;
   --gold-hi: #e9c34c;
-  --serif: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
-  --sans: 'Public Sans Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --words: 'Geist Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --numbers: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 html {
   background: var(--bg);
-}
-
-body {
-  background: var(--bg);
   color: var(--ink);
-  font-family: var(--sans);
+  color-scheme: dark;
+  font-family: var(--words);
   -webkit-font-smoothing: antialiased;
 }
 
+::selection {
+  background: var(--gold);
+  color: #111;
+}
+
+a,
+button,
+input {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
 h1,
-h2,
-h3 {
+h2 {
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
   text-wrap: balance;
 }
 
-/* ---- Film grain ---------------------------------------------------------- */
-
-.grain {
-  position: fixed;
-  inset: -100px;
-  z-index: 9;
-  pointer-events: none;
-  opacity: 0.055;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+h2 {
+  font-size: clamp(30px, 3.6vw, 50px);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .grain {
-    animation: grain-jitter 0.9s steps(3) infinite;
-  }
+p {
+  max-width: 58ch;
+  color: var(--ink-2);
+  font-size: 17px;
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
-@keyframes grain-jitter {
-  0% {
-    transform: translate(0, 0);
-  }
-  33% {
-    transform: translate(-40px, 25px);
-  }
-  66% {
-    transform: translate(30px, -35px);
-  }
-  100% {
-    transform: translate(0, 0);
-  }
-}
-
-/* ---- Lifecycle filament (full mode, wide screens) ------------------------- */
-
-.filament {
-  display: none;
-}
-
-.show-full .filament {
+img,
+video {
   display: block;
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  left: 26px;
-  width: 2px;
-  z-index: 8;
 }
 
-.filament-track,
-.filament-progress {
-  position: absolute;
-  top: 8vh;
-  bottom: 8vh;
-  left: 0;
-  width: 2px;
-  background: #2a2f35;
+section {
+  padding: clamp(72px, 9vw, 128px) 0;
 }
 
-.filament-progress {
-  background: var(--gold);
-  transform-origin: top;
-  transform: scaleY(0);
+.wrap {
+  width: min(1180px, 100% - 48px);
+  margin-inline: auto;
 }
 
-@supports (animation-timeline: scroll()) {
-  .show-full .filament-progress {
-    animation: filament-grow linear both;
-    animation-timeline: scroll(root);
-  }
-}
-
-/* No scroll()-timeline support (Safari, Firefox): hide the dead progress line
-   rather than pinning it at zero; the stage labels still work via JS. */
-@supports not (animation-timeline: scroll()) {
-  .show-full .filament-progress {
-    display: none;
-  }
-}
-
-@keyframes filament-grow {
-  from {
-    transform: scaleY(0);
-  }
-  to {
-    transform: scaleY(1);
-  }
-}
-
-.filament-stage {
-  position: absolute;
-  left: -4px;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  color: var(--ink-4);
-  font-size: 9px;
-  font-weight: 500;
-  letter-spacing: 1.6px;
-  text-transform: uppercase;
-  white-space: nowrap;
-  transition: color 0.4s;
-  background: var(--bg);
-  padding: 6px 0;
-}
-
-.filament-stage[data-act='1'] {
-  top: 8vh;
-}
-.filament-stage[data-act='2'] {
-  top: 28vh;
-}
-.filament-stage[data-act='3'] {
-  top: 48vh;
-}
-.filament-stage[data-act='4'] {
-  top: 68vh;
-}
-.filament-stage[data-act='5'] {
-  top: 88vh;
-}
-
-.filament-stage.active {
-  color: var(--gold-hi);
-}
-
-.filament-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-  margin-right: 6px;
-}
-
-/* ---- Act 1 — hero ---------------------------------------------------------- */
-
-.hero {
-  position: relative;
-  overflow: hidden;
+.alt {
   background: var(--bg-2);
-  display: flex;
-  flex-direction: column;
-  /* Fill the first viewport — the 92svh/900px cap left a dead black band under
-     the fold on common window sizes. vh line first = fallback for pre-svh
-     browsers. */
-  min-height: 100vh;
-  min-height: 100svh;
 }
 
-.hero-media {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  /* charcoal-and-gold grade */
-  filter: brightness(0.52) saturate(0.25) sepia(0.32) hue-rotate(-14deg) contrast(1.06);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  /* Videos only — .secured-fallback shares .secured-media and must stay. */
-  .hero-video,
-  .secured-video {
-    display: none;
-  }
-}
-
-.hero-scrim {
-  position: absolute;
-  inset: 0;
-  /* Left-weighted text protection: a bright video frame (sky, work lights)
-     could out-luminance the body text under a flat 50% scrim. */
-  background: linear-gradient(90deg, rgba(11, 13, 15, 0.82), rgba(11, 13, 15, 0.45) 55%, rgba(11, 13, 15, 0.28));
-}
-
-.topbar {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px 28px;
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.brand-mark {
-  width: 24px;
-  height: 24px;
-  border-radius: 5px;
-}
-
-.brand-name {
-  color: var(--ink);
-  font-weight: 700;
-  font-size: 15px;
-}
-
-.topbar-link {
-  color: #b9bdc1;
-  font-size: 13px;
-  text-decoration: none;
-}
-
-.topbar-link:hover {
-  color: var(--ink);
-}
-
-.hero-content {
-  position: relative;
-  z-index: 2;
-  padding: 40px 28px;
-  max-width: 860px;
-  margin-block: auto;
-}
-
-.show-full .hero-content {
-  padding-left: 72px;
-}
-
-.hero-eyebrow {
-  color: var(--gold);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 2.4px;
-  text-transform: uppercase;
-  margin-bottom: 22px;
-}
-
-.display {
-  font-family: var(--serif);
-  font-weight: 500;
-  font-size: clamp(26px, 3.4vw, 40px);
-  line-height: 1.14;
-  letter-spacing: -0.3px;
-  max-width: 17ch;
-}
-
-/* The measured void is the hero beat — a still, oversized numeral, not a
-   scrubbed video. It leads the heading; the sentence settles beneath it. */
-.hero-void {
-  display: block;
-  font-weight: 500;
-  font-size: clamp(56px, 12vw, 150px);
-  line-height: 0.86;
-  letter-spacing: -2px;
-  margin-bottom: 12px;
+.num,
+.hero-num,
+dd,
+.answer b {
+  font-family: var(--numbers);
   font-variant-numeric: tabular-nums;
 }
 
-.hero-void-unit {
-  color: var(--gold);
-}
-
-.hero-sub {
-  color: var(--ink-2);
-  font-size: clamp(15px, 1.6vw, 17px);
-  line-height: 1.6;
-  max-width: 470px;
-  margin: 18px 0 28px;
-}
-
-.cta-row {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  flex-wrap: wrap;
-}
-
 .cta {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 56px;
+  padding: 0 28px;
+  border-radius: 12px;
   background: var(--gold);
   color: #14110a;
-  font-weight: 700;
-  font-size: 15px;
-  padding: 13px 28px;
-  border-radius: 6px;
+  font-size: 17px;
+  font-weight: 650;
   text-decoration: none;
 }
 
@@ -332,1143 +115,732 @@ h3 {
   background: var(--gold-hi);
 }
 
-.cta:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 3px;
-}
+/* ---- Hero ---- */
 
-.cta-note {
-  color: var(--ink-3);
-  font-size: 13px;
-}
-
-.scroll-hint {
-  display: none;
-  color: var(--ink-4);
-  font-size: 10.5px;
-  letter-spacing: 2.5px;
-  text-transform: uppercase;
-  margin-top: 44px;
-}
-
-.show-full .scroll-hint {
+.hero {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  min-height: min(900px, 100svh);
+  overflow: hidden;
 }
 
-.scroll-hint-line {
-  display: inline-block;
-  width: 54px;
-  height: 1px;
-  background: var(--ink-4);
-  transform-origin: left;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .scroll-hint-line {
-    animation: hint-sweep 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  }
-}
-
-@keyframes hint-sweep {
-  0% {
-    transform: scaleX(0);
-  }
-  55% {
-    transform: scaleX(1);
-  }
-  100% {
-    transform: scaleX(0);
-    transform-origin: right;
-  }
-}
-
-.hero-credit {
+.hero > :not(picture, video) {
   position: relative;
   z-index: 2;
-  color: var(--ink-4);
-  font-size: 10.5px;
-  padding: 0 28px 14px;
 }
 
-.show-full .hero-credit {
-  padding-left: 72px;
-}
-
-/* Load-in: one staggered reveal (hero only). */
-.topbar,
-.hero-content > *,
-.hero-credit {
-  animation: rise 0.7s cubic-bezier(0.2, 0.6, 0.2, 1) both;
-}
-
-.hero-content > .hero-eyebrow {
-  animation-delay: 0.04s;
-}
-.hero-content > .display {
-  animation-delay: 0.14s;
-}
-.hero-content > .hero-sub {
-  animation-delay: 0.26s;
-}
-.hero-content > .cta-row {
-  animation-delay: 0.36s;
-}
-.hero-content > .scroll-hint {
-  animation-delay: 0.48s;
-}
-.hero-credit {
-  animation-delay: 0.36s;
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .topbar,
-  .hero-content > *,
-  .hero-credit {
-    animation: none;
-  }
-}
-
-/* ---- Lifecycle rail (fallback + phones; full mode uses the filament) ------- */
-
-.rail {
-  background: var(--bg-3);
-  border-top: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  padding: 13px 28px;
-  overflow: hidden;
-}
-
-.show-full .rail {
-  display: none;
-}
-
-.rail-stage {
-  color: var(--ink-3);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.rail-line {
-  flex: 1;
-  height: 1px;
-  background: #33383e;
-  margin: 0 8px;
-  min-width: 8px;
-}
-
-.rail-line-gold {
-  background: var(--gold);
-}
-
-.rail-stage-secured {
-  color: var(--gold-hi);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.rail-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--gold);
-}
-
-/* ---- Breathers — the pause between acts (pacing pass) ----------------------- */
-
-/* A short stretch of plain dark between chapters, so scroll momentum dies
-   before the next act pins. Full mode only — the fallback/lite page reads as a
-   continuous editorial document and must keep its acts adjacent. */
-.breather {
-  display: none;
-}
-
-.show-full .breather {
-  display: block;
-  height: 30vh;
-  background: var(--bg);
-}
-
-/* ---- Act 2 — the measurement ------------------------------------------------ */
-
-.act-measure {
-  position: relative;
-  overflow: hidden;
-  background: #000;
-  padding: clamp(70px, 14vh, 130px) 28px;
-  text-align: center;
-}
-
-.slab {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 46px;
-  background: var(--line);
-}
-
-.slab::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(90deg, transparent 0 34px, rgba(255, 255, 255, 0.04) 34px 36px);
-}
-
-.slab-top {
-  top: 0;
-}
-
-.slab-bottom {
-  bottom: 0;
-}
-
-.kicker {
-  color: var(--gold);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  margin-bottom: 10px;
-}
-
-.measure-num {
-  font-family: var(--serif);
-  font-weight: 500;
-  font-size: clamp(90px, 17vw, 210px);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.measure-unit {
-  font-size: 0.45em;
-  color: var(--ink-2);
-}
-
-.ledger {
-  list-style: none;
-  padding: 0;
-  max-width: 380px;
-  margin: 28px auto 0;
-}
-
-.ledger-line {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 9px 2px;
-  border-bottom: 1px solid var(--line);
-  color: var(--ink-3);
-  font-size: 13.5px;
-}
-
-.ledger-line b {
-  color: var(--ink-2);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-.ledger-req {
-  border-bottom: none;
-  color: var(--ink);
-  font-weight: 700;
-}
-
-.ledger-req b {
-  color: var(--gold-hi);
-  font-weight: 700;
-  font-size: 16px;
-}
-
-/* The floor-rounding step under the total — the column visibly foots. */
-.ledger-foot {
-  list-style: none;
-  text-align: right;
-  color: var(--ink-3);
-  font-size: 11.5px;
-  padding: 4px 2px 0;
-}
-
-/* Act 2's second beat — the app's strut-selector answer. Fallback/lite: stacked
-   below the ledger. Full mode: docked right of center, hidden until the GSAP
-   timeline glides the ledger left and fades this in. */
-.measure-phone {
-  margin-top: 34px;
-}
-
-.measure-phone .phone {
-  margin: 0 auto;
-}
-
-.show-full .measure-phone {
-  position: absolute;
-  right: 16%;
-  top: 50%;
-  transform: translateY(-50%);
-  margin: 0;
-  opacity: 0;
-  visibility: hidden;
-}
-
-/* ---- Act 3 — the strut ------------------------------------------------------ */
-
-.act-strut {
-  position: relative;
-  overflow: hidden;
-  background: radial-gradient(ellipse at center, #121518 0%, var(--bg) 70%);
-  padding: clamp(70px, 12vh, 120px) 28px;
-  text-align: center;
-}
-
-.strut-stage {
-  position: relative;
-  max-width: 900px;
-  margin: 26px auto;
-}
-
-.strut-canvas {
-  display: none;
-  width: 100%;
-  height: min(62vh, 540px);
-}
-
-.show-full .strut-canvas {
-  display: block;
-  /* Fade the canvas edges so the 3D stage has no hard rectangle boundary. */
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
-}
-
-.strut-2d {
-  display: block;
-  width: min(46vw, 220px);
-  margin: 0 auto;
-}
-
-.show-full .strut-2d {
-  display: none;
-}
-
-/* ---- Rig / inventory act ---------------------------------------------------- */
-
-.act-rig {
-  position: relative;
-  overflow: hidden;
-  background: var(--bg-2);
-  border-top: 1px solid var(--line);
-  padding: clamp(70px, 12vh, 120px) 28px;
-  text-align: center;
-}
-
-.rig-stage {
-  position: relative;
-  max-width: 980px;
-  margin: 26px auto 0;
-}
-
-.rig-canvas {
-  display: none;
-  width: 100%;
-  height: min(58vh, 500px);
-}
-
-.show-full .rig-canvas {
-  display: block;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
-}
-
-.rig-2d {
-  display: block;
-  width: min(84vw, 420px);
-  margin: 0 auto;
-}
-
-.show-full .rig-2d {
-  display: none;
-}
-
-.inv-card {
-  background: var(--bg-3);
-  border: 1px solid #23272c;
-  border-radius: 10px;
-  padding: 14px 16px;
-  max-width: 270px;
-  margin: 20px auto 0;
-  text-align: left;
-}
-
-.show-full .inv-card {
-  position: absolute;
-  right: 3%;
-  top: 6%;
-  margin: 0;
-  width: 250px;
-}
-
-.inv-kicker {
-  color: var(--ink-3);
-  font-size: 10px;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  margin-bottom: 2px;
-}
-
-.inv-item {
-  color: var(--ink);
-  font-weight: 700;
-  font-size: 14px;
-  margin-bottom: 10px;
-}
-
-.inv-sys {
-  color: var(--gold);
-  font-weight: 500;
-  font-size: 11px;
-}
-
-.inv-count {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.inv-count-n {
-  color: var(--ink);
-  font-weight: 700;
-  font-size: 26px;
-  font-variant-numeric: tabular-nums;
-}
-
-.inv-of {
-  color: var(--ink-4);
-  font-size: 11px;
-}
-
-.inv-bar {
-  margin-top: 8px;
-  height: 5px;
-  border-radius: 3px;
-  background: #23272c;
-  overflow: hidden;
-}
-
-.inv-bar-fill {
-  width: 50%;
-  height: 100%;
-  background: var(--gold);
-}
-
-.inv-note {
-  margin-top: 10px;
-  color: var(--ink-4);
-  font-size: 10.5px;
-}
-
-.rig-caption {
-  color: var(--ink-3);
-  font-size: 13px;
-  margin-top: 18px;
-}
-
-.strut-load {
-  color: var(--ink);
-  font-size: clamp(17px, 2.2vw, 22px);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.strut-load-num {
-  color: var(--gold-hi);
-}
-
-.strut-caption {
-  color: var(--ink-3);
-  font-size: 13px;
-  margin-top: 8px;
-}
-
-/* ---- Cutting station act ------------------------------------------------------ */
-
-.act-cut {
-  position: relative;
-  overflow: hidden;
-  background: radial-gradient(ellipse at center, #121518 0%, var(--bg) 70%);
-  border-top: 1px solid var(--line);
-  padding: clamp(70px, 12vh, 120px) 28px;
-  text-align: center;
-}
-
-.cut-stage {
-  position: relative;
-  max-width: 980px;
-  margin: 26px auto 0;
-}
-
-.cut-canvas {
-  display: none;
-  width: 100%;
-  height: min(58vh, 500px);
-}
-
-.show-full .cut-canvas {
-  display: block;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
-}
-
-.cut-2d {
-  display: block;
-  width: min(84vw, 420px);
-  margin: 0 auto;
-}
-
-.show-full .cut-2d {
-  display: none;
-}
-
-/* The gold dimension callout floats over the canvas (full mode only) — the
-   label the saw is working to. GSAP drives its fade at the mark beat. */
-.cut-dim {
-  display: none;
-}
-
-.show-full .cut-dim {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  position: absolute;
-  left: 24%;
-  top: 33%;
-  width: 26%;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.cut-dim-label {
-  font-family: var(--serif);
-  color: var(--gold-hi);
-  font-size: clamp(17px, 2vw, 22px);
-}
-
-.cut-dim-line {
-  display: block;
-  width: 100%;
-  height: 9px;
-  border-left: 1px solid var(--gold);
-  border-right: 1px solid var(--gold);
-  background:
-    linear-gradient(var(--gold), var(--gold)) center / 100% 1px no-repeat;
-}
-
-/* The cut card mirrors the in-app Cutting Station hero: gold 2px border,
-   "cut this now" pill, the big cut-length number, "Cut length" label, the
-   spelled-out cut math, the auto-figured line, and the location. */
-.cut-card {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  background: var(--bg-3);
-  border: 2px solid var(--gold);
-  border-radius: 12px;
-  padding: 15px 17px;
-  max-width: 300px;
-  margin: 22px auto 0;
-  text-align: left;
-}
-
-.show-full .cut-card {
-  position: absolute;
-  right: 3%;
-  top: 50%;
-  transform: translateY(-50%);
-  margin: 0;
-  width: 264px;
-}
-
-.cut-badge {
-  align-self: flex-start;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--gold-hi);
-  background: rgba(212, 160, 23, 0.15);
-  padding: 3px 11px;
-  border-radius: 999px;
-}
-
-.cut-num {
-  font-family: var(--serif);
-  color: var(--gold-hi);
-  font-size: 44px;
-  line-height: 1;
-  margin: 2px 0 0;
-}
-
-.cut-lbl {
-  font-size: 10.5px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  margin: -3px 0 0;
-}
-
-.cut-math {
-  color: var(--ink-4);
-  font-size: 11px;
-  line-height: 1.45;
-  margin: 2px 0 0;
-}
-
-.cut-auto {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  border-top: 1px solid #23272c;
-  padding-top: 9px;
-  margin: 1px 0 0;
-  font-size: 11.5px;
-  color: var(--ink-2);
-}
-
-.cut-auto-mark {
-  flex: none;
-  color: var(--gold);
-}
-
-.cut-where {
-  color: var(--ink-2);
-  font-size: 12px;
-  margin: 0;
-}
-
-.cut-caption {
-  color: var(--ink-3);
-  font-size: 13px;
-  margin-top: 18px;
-}
-
-/* ---- Act 4 — the app -------------------------------------------------------- */
-
-.act-app {
-  background: var(--bg-2);
-  border-top: 1px solid var(--line);
-}
-
-.pan-item {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(26px, 5vw, 70px);
-  padding: clamp(48px, 9vh, 90px) 28px;
-}
-
-.pan-item:nth-child(even) {
-  flex-direction: row-reverse;
-}
-
-.pan-text {
-  max-width: 420px;
-}
-
-.row-heading {
-  font-family: var(--serif);
-  font-weight: 600;
-  font-size: clamp(23px, 3vw, 30px);
-  line-height: 1.15;
-  letter-spacing: -0.2px;
-}
-
-.row-body {
-  color: var(--ink-3);
-  font-size: 14.5px;
-  line-height: 1.65;
-  margin-top: 12px;
-}
-
-.phone {
-  width: clamp(190px, 22vw, 240px);
-  flex-shrink: 0;
-}
-
-.phone img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 20px;
-  border: 6px solid #23272c;
-  background: var(--bg);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
-}
-
-/* Full mode: the four panels become one pinned horizontal pan. */
-.show-full .act-app {
-  overflow: hidden;
-}
-
-.show-full .pan-track {
-  display: flex;
-  width: 500%;
-}
-
-.show-full .pan-item {
-  flex: 0 0 20%;
-  /* svh, not vh — with the iOS toolbar expanded, 100vh overflows the visible
-     viewport and clips the bottom of each panel. vh line = fallback. */
-  min-height: 100vh;
-  min-height: 100svh;
-}
-
-/* ---- Act 5 — secured --------------------------------------------------------- */
-
-.act-secured {
-  position: relative;
-  overflow: hidden;
-  background: var(--bg-3);
-  display: grid;
-  place-items: center;
-  min-height: min(78vh, 760px);
-  min-height: min(78svh, 760px);
-  padding: 60px 28px;
-  text-align: center;
-}
-
-.secured-media {
+.hero-media,
+.close-media {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: brightness(0.4) saturate(0.25) sepia(0.32) hue-rotate(-14deg);
 }
 
-.secured-scrim {
+video.hero-media,
+video.close-media {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+video.on {
+  opacity: 1;
+}
+
+.hero::after,
+.close::after {
+  content: '';
   position: absolute;
   inset: 0;
-  background: rgba(11, 13, 15, 0.55);
-}
-
-.secured-inner {
-  position: relative;
-}
-
-.secured-mark {
-  color: var(--gold-hi);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 2.5px;
-  text-transform: uppercase;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 18px;
-}
-
-.band-line {
-  font-family: var(--serif);
-  font-weight: 500;
-  font-size: clamp(24px, 3.6vw, 38px);
-  line-height: 1.2;
-  max-width: 640px;
-  margin: 0 auto 30px;
-}
-
-.act-secured .cta-row {
-  justify-content: center;
-}
-
-/* ---- Offline strip + footer --------------------------------------------------- */
-
-.strip {
-  border-top: 1px solid var(--line);
-  background: var(--bg);
-  padding: 30px 28px 40px;
-  text-align: center;
-  position: relative;
-}
-
-.strip.ghost::before {
-  content: attr(data-n);
-  position: absolute;
-  top: 4px;
-  left: 50%;
-  transform: translateX(-140px);
-  color: rgba(242, 241, 238, 0.05);
-  font-family: var(--serif);
-  font-weight: 600;
-  font-size: 56px;
-  line-height: 1;
+  z-index: 1;
   pointer-events: none;
 }
 
-.strip h3 {
-  font-size: 14.5px;
-  font-weight: 700;
-  margin-bottom: 5px;
+.hero::after {
+  background:
+    linear-gradient(90deg, rgb(8 10 12 / 0.92) 0%, rgb(8 10 12 / 0.84) 38%, rgb(8 10 12 / 0.1) 62%),
+    linear-gradient(0deg, rgb(8 10 12 / 0.8), transparent 22%),
+    linear-gradient(180deg, rgb(8 10 12 / 0.8), transparent 16%);
 }
 
-.strip p {
-  color: var(--ink-3);
-  font-size: 13px;
-  line-height: 1.55;
-}
-
-.band {
-  background: #000;
-  border-top: 1px solid var(--line);
-  padding: 18px 28px;
+.topbar {
   display: flex;
   justify-content: space-between;
-  flex-wrap: wrap;
+  align-items: center;
+  padding: 18px 0;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.topbar-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.topbar-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.hero-text {
+  margin-block: auto;
+  padding: 32px 0 48px;
+}
+
+.hero-num {
+  display: block;
+  font-size: clamp(112px, 15vw, 216px);
+  letter-spacing: -0.04em;
+  line-height: 0.88;
+}
+
+.hero-num i {
+  color: var(--gold);
+  font-style: normal;
+}
+
+.hero h1 {
+  font-size: clamp(34px, 4.2vw, 60px);
+}
+
+.hero-line {
+  display: block;
+  max-width: 13ch;
+  margin-top: 18px;
+}
+
+.hero-text p {
+  max-width: 42ch;
+  margin: 20px 0 28px;
+  color: var(--on-photo);
+  font-size: 18px;
+}
+
+.hero-text .cta-note {
+  margin: 14px 0 0;
+  font-size: 15px;
+}
+
+.hero-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding-bottom: 16px;
+}
+
+.credit {
+  max-width: none;
+  color: var(--on-photo);
+  font-size: 12px;
+}
+
+.video-btn {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: rgb(8 10 12 / 0.72);
+  font-size: 15px;
+}
+
+.video-btn:hover {
+  border-color: var(--ink);
+}
+
+/* ---- Live sizing tool ---- */
+
+.lead {
+  margin-top: 16px;
+}
+
+.tool {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  gap: clamp(32px, 6vw, 96px);
+  align-items: start;
+  margin-top: 48px;
+}
+
+.tool-dia {
+  position: sticky;
+  top: 32px;
+}
+
+.tool-dia svg {
+  display: block;
+  width: 100%;
+  font-weight: 650;
+}
+
+/* The tool needs JS: without it the 54-inch worked example stands alone. */
+html:not(.js) :is(.tool-ctl, .tool-dia) {
+  display: none;
+}
+
+.tool-ctl label,
+.tool-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.tool-open {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.tool-open output {
+  min-width: 3.6ch;
+  font-size: 64px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.tool-step,
+.seg button {
+  border: 1px solid var(--edge);
+  background: var(--bg-2);
+}
+
+.tool-step {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  font-size: 17px;
+  touch-action: manipulation;
+}
+
+.tool-step:hover,
+.seg button:hover {
+  border-color: var(--ink);
+}
+
+input[type='range'] {
+  width: 100%;
+  height: 44px;
+  margin: 8px 0 16px;
+  accent-color: var(--ink);
+}
+
+.seg {
+  display: flex;
   gap: 8px;
+  margin-bottom: 28px;
 }
 
-.band-note {
-  color: var(--ink-4);
-  font-size: 11px;
+.seg button {
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 10px;
 }
 
-/* ---- Lite reveals (phones + any browser with scroll timelines) ---------------- */
+.seg button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #111;
+}
 
-@supports (animation-timeline: view()) {
-  .show-lite:not(.show-full) .reveal {
-    animation: reveal-rise 1ms linear both;
-    animation-timeline: view();
-    animation-range: entry 5% entry 45%;
+.ledger {
+  border-top: 1px solid var(--line);
+}
+
+.ledger div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+dt {
+  color: var(--ink-2);
+}
+
+dd {
+  font-weight: 550;
+}
+
+.ledger .ledger-req {
+  border: 0;
+  font-size: 20px;
+}
+
+.ledger-req dt {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.ledger-req dd {
+  color: var(--gold-hi);
+  font-weight: 700;
+}
+
+.answer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 20px;
+  padding-top: 24px;
+  border-top: 1px solid var(--edge);
+}
+
+.answer b {
+  display: block;
+  color: var(--ink);
+  font-size: 30px;
+  font-weight: 650;
+  line-height: 1.15;
+}
+
+.answer span {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.fine {
+  max-width: 70ch;
+  margin-top: 20px;
+  color: var(--ink-3);
+  font-size: 14px;
+}
+
+/* ---- The strut film, with words that move in time with it ---- */
+
+.film-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.film {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: center;
+}
+
+/* Never taller than the screen, so the film and its words are in view together. */
+.film-pic {
+  position: relative;
+  width: 100%;
+  max-width: 84svh;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.film-pic :is(img, video) {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.film-pic video {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+}
+
+.film-pic video.on {
+  opacity: 1;
+}
+
+.film-pic .video-btn {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 44px;
+  padding: 0;
+}
+
+.film-pic .video-btn svg {
+  display: block;
+  margin: auto;
+}
+
+.video-btn[data-state='playing'] .icon-play,
+.video-btn:not([data-state='playing']) .icon-pause {
+  display: none;
+}
+
+.film-words ol {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.film-words li {
+  padding-block: 28px;
+}
+
+.film-words h3 {
+  font-size: 30px;
+}
+
+.film-words p {
+  margin-top: 10px;
+  font-size: 18px;
+}
+
+.film-words .film-num {
+  margin-top: 14px;
+  color: var(--ink);
+  font-family: var(--numbers);
+  font-size: 44px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.film-words [aria-hidden] {
+  display: none;
+}
+
+.film.moving .film-words {
+  height: min(560px, 70vh);
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+}
+
+.film.moving .film-words [aria-hidden] {
+  display: block;
+}
+
+.film.moving .film-words li {
+  opacity: 0.38;
+  transition: opacity 0.35s;
+}
+
+.film.moving .film-words li.on {
+  opacity: 1;
+}
+
+/* ---- Words beside a real app screen ---- */
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(32px, 6vw, 96px);
+  align-items: center;
+}
+
+.two p {
+  margin-top: 20px;
+}
+
+.two .strong {
+  color: var(--ink);
+}
+
+.two > img {
+  justify-self: end;
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  border-radius: 14px;
+}
+
+.tour {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 372px;
+  gap: clamp(32px, 8vw, 120px);
+  align-items: start;
+  margin-top: 44px;
+}
+
+.tour-item h3 {
+  font: inherit;
+}
+
+.tour-btn {
+  width: 100%;
+  padding: 18px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  font-size: 22px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.tour-item p {
+  padding-bottom: 20px;
+}
+
+.js .tour-btn[aria-expanded='false'] {
+  color: var(--ink-3);
+}
+
+.js .tour-btn[aria-expanded='false']:hover {
+  color: var(--ink);
+}
+
+.js .tour-item:has([aria-expanded='false']) p {
+  display: none;
+}
+
+.phone {
+  max-height: 720px;
+  overflow: hidden;
+  border: 8px solid #23272c;
+  border-radius: 34px;
+  background: #101214;
+}
+
+.phone img {
+  width: 100%;
+  height: auto;
+}
+
+/* ---- Close ---- */
+
+.close {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 640px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.close-media {
+  object-position: 35% 50%;
+}
+
+.close::after {
+  background: linear-gradient(270deg, rgb(8 10 12 / 0.92), rgb(8 10 12 / 0.76) 44%, rgb(8 10 12 / 0.1) 72%);
+}
+
+.close .wrap {
+  position: relative;
+  z-index: 2;
+}
+
+.close-text {
+  max-width: min(520px, 40vw);
+  margin-left: auto;
+}
+
+.close-text p {
+  margin: 18px 0 28px;
+  color: var(--on-photo);
+}
+
+footer {
+  padding: 28px 0 40px;
+}
+
+footer p {
+  max-width: none;
+  color: var(--ink-3);
+  font-size: 14px;
+}
+
+/* ---- Phone ---- */
+
+@media (max-width: 900px) {
+  .wrap {
+    width: calc(100% - 40px);
+  }
+
+  .tool,
+  .two,
+  .film,
+  .tour,
+  .answer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* One fixed scale in a reserved box: the strut grows and the slider stays put. */
+  .tool-dia {
+    position: static;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: 330px;
+  }
+
+  .tool-dia svg {
+    width: 160px;
+    overflow: visible;
+  }
+
+  .tool-dia .wood-label {
+    display: none;
+  }
+
+  .tool-dia .num {
+    font-size: 40px;
+  }
+
+  .tool-open output {
+    font-size: 52px;
+  }
+
+  .hero {
+    min-height: 100svh;
+  }
+
+  .hero-media {
+    height: 66%;
+  }
+
+  .hero::after {
+    background: linear-gradient(
+      0deg,
+      rgb(8 10 12 / 0.96) 0%,
+      rgb(8 10 12 / 0.94) 46%,
+      rgb(8 10 12 / 0.1) 66%,
+      rgb(8 10 12 / 0.1) 84%,
+      rgb(8 10 12 / 0.8)
+    );
+  }
+
+  .hero-text {
+    margin-block: auto 0;
+    padding: min(260px, 30svh) 0 20px;
+  }
+
+  .hero-num {
+    font-size: 108px;
+  }
+
+  .hero-line {
+    margin-top: 10px;
+  }
+
+  .film {
+    gap: 20px;
+  }
+
+  .film-words h3 {
+    font-size: 24px;
+  }
+
+  .film-words p {
+    font-size: 16px;
+  }
+
+  .film-words li {
+    padding-block: 17px;
+  }
+
+  .film-words .film-num {
+    margin-top: 8px;
+    font-size: 34px;
+  }
+
+  .film.moving .film-words {
+    height: 270px;
+  }
+
+  .phone {
+    order: -1;
+    max-height: 560px;
+  }
+
+  .two > img {
+    justify-self: stretch;
+    max-width: none;
+  }
+
+  .close {
+    align-items: flex-end;
+    min-height: 760px;
+  }
+
+  .close .wrap {
+    margin-bottom: 40px;
+  }
+
+  .close-text {
+    max-width: 520px;
+    margin-left: 0;
+  }
+
+  .close-media {
+    height: 62%;
+    object-position: 37% 50%;
+  }
+
+  .close::after {
+    background: linear-gradient(0deg, rgb(8 10 12 / 0.97) 44%, transparent 66%);
   }
 }
 
-@keyframes reveal-rise {
-  from {
-    opacity: 0;
-    transform: translateY(26px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+/* A phone on its side: film and words next to each other. */
+@media (max-width: 900px) and (orientation: landscape) {
+  .film {
+    grid-template-columns: min(84svh, 48%) minmax(0, 1fr);
+    gap: 28px;
   }
 }
 
-/* ---- View transition into the app --------------------------------------------- */
+/* ---- View transition into the app (the app's styles.css opts in too) ---- */
 
 @view-transition {
   navigation: auto;
 }
 
-/* The scale+fade only when motion is welcome — everything else on the page is
-   reduced-motion-gated; this was the one slip. */
-@media (prefers-reduced-motion: no-preference) {
-  ::view-transition-old(root) {
-    animation: vt-out 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
   }
 
-  ::view-transition-new(root) {
-    animation: vt-in 0.45s cubic-bezier(0.2, 0.6, 0.2, 1) both;
-  }
-}
-
-@keyframes vt-out {
-  to {
-    opacity: 0;
-    transform: scale(0.985);
+  video.hero-media,
+  video.close-media {
+    transition: none;
   }
 }
-
-@keyframes vt-in {
-  from {
-    opacity: 0;
-    transform: scale(1.015);
-  }
-}
-
-/* ---- Print ---------------------------------------------------------------------- */
 
 @media print {
-  :root {
-    --ink: #111;
-    --ink-2: #333;
-    --ink-3: #555;
-    --ink-4: #666;
-    --bg: #fff;
-    --bg-2: #fff;
-    --bg-3: #fff;
-    --line: #ccc;
+  .hero-media,
+  .close-media,
+  .tool-ctl,
+  .video-btn {
+    display: none;
   }
 
   html,
-  body,
-  .band,
-  .act-measure {
-    background: #fff !important;
+  .alt {
+    background: #fff;
   }
 
-  .grain,
-  .filament,
-  .hero-media,
-  .hero-scrim,
-  .secured-media,
-  .secured-scrim,
-  video {
-    display: none !important;
-  }
-}
-
-/* ---- Portrait cinematic (cine-phone) --------------------------------------------
-   The full experience on phones (<900px, gate in welcome.ts): same acts, same
-   beats, portrait blocking per the accepted storyboard (2026-07-12). Scoped to
-   .show-full.cine-phone so the lite/static page is untouched. */
-
-.show-full.cine-phone .filament {
-  display: none; /* the left rail is a wide-screen instrument */
-}
-
-/* Static grain reads identically at 5.5% — don't force whole-page compositing
-   on phones that are already driving the WebGL scenes. */
-.show-full.cine-phone .grain {
-  animation: none;
-}
-
-.show-full.cine-phone .hero-content,
-.show-full.cine-phone .hero-credit {
-  padding-left: 28px;
-}
-
-/* Pinned acts are full-viewport stages on phones — without this the section is
-   content-height, "bottom"-anchored pieces land mid-screen, and dead black
-   trails under the composition while pinned. */
-.show-full.cine-phone .act-measure,
-.show-full.cine-phone .act-rig,
-.show-full.cine-phone .act-strut,
-.show-full.cine-phone .act-cut {
-  min-height: 100vh;
-  min-height: 100svh;
-}
-
-.show-full.cine-phone .act-rig,
-.show-full.cine-phone .act-strut,
-.show-full.cine-phone .act-cut {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-/* Act 2 — compact ledger up top; the selector RISES from the bottom edge and
-   owns the lower half (GSAP drives y/opacity). */
-.show-full.cine-phone .act-measure {
-  padding-top: 9vh;
-  padding-bottom: 0;
-}
-
-.show-full.cine-phone .measure-num {
-  font-size: clamp(64px, 20vw, 84px);
-}
-
-.show-full.cine-phone .measure-inner .ledger {
-  margin-top: 12px;
-  max-width: 330px;
-}
-
-.show-full.cine-phone .ledger-line {
-  font-size: 12px;
-  padding: 6px 2px;
-}
-
-.show-full.cine-phone .measure-phone {
-  position: absolute;
-  top: auto;
-  bottom: 2vh;
-  bottom: calc(2svh + env(safe-area-inset-bottom, 0px));
-  left: 0;
-  right: 0;
-  transform: none;
-  display: flex;
-  justify-content: center;
-  margin: 0;
-}
-
-.show-full.cine-phone .measure-phone .phone {
-  width: min(46vw, 172px);
-  margin: 0;
-}
-
-/* Act 3 — full-bleed rig; the inventory card becomes a compact bottom strip. */
-.show-full.cine-phone .rig-canvas {
-  height: min(46vh, 420px);
-}
-
-.show-full.cine-phone .inv-card {
-  position: absolute;
-  top: auto;
-  bottom: calc(2% + env(safe-area-inset-bottom, 0px));
-  left: 4%;
-  right: 4%;
-  transform: none;
-  width: auto;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  margin: 0;
-}
-
-.show-full.cine-phone .inv-kicker,
-.show-full.cine-phone .inv-note {
-  display: none;
-}
-
-.show-full.cine-phone .inv-item {
-  margin: 0;
-  flex: none;
-  font-size: 13px;
-}
-
-.show-full.cine-phone .inv-count {
-  gap: 6px;
-}
-
-.show-full.cine-phone .inv-count-n {
-  font-size: 20px;
-}
-
-.show-full.cine-phone .inv-bar {
-  flex: 1;
-  margin: 0;
-}
-
-.show-full.cine-phone .strut-canvas {
-  height: min(56vh, 500px);
-}
-
-/* Cutting station — full-bleed saw; the cut card becomes a compact bottom
-   strip like the rig act's inventory card. */
-.show-full.cine-phone .cut-canvas {
-  height: min(48vh, 440px);
-}
-
-/* Phone: the hero card collapses to a compact bottom strip — badge + big
-   number + "Cut length" label on one row, the auto-figured line beneath. The
-   spelled-out math and location drop (the caption below carries the story). */
-.show-full.cine-phone .cut-card {
-  position: absolute;
-  top: auto;
-  bottom: calc(2% + env(safe-area-inset-bottom, 0px));
-  left: 4%;
-  right: 4%;
-  transform: none;
-  width: auto;
-  max-width: none;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 4px 12px;
-  padding: 11px 14px;
-  margin: 0;
-}
-
-.show-full.cine-phone .cut-badge {
-  grid-row: 1;
-}
-
-.show-full.cine-phone .cut-num {
-  grid-row: 1;
-  justify-self: end;
-  font-size: 26px;
-  margin: 0;
-}
-
-.show-full.cine-phone .cut-lbl {
-  display: none;
-}
-
-.show-full.cine-phone .cut-math,
-.show-full.cine-phone .cut-where {
-  display: none;
-}
-
-.show-full.cine-phone .cut-auto {
-  grid-column: 1 / -1;
-  border-top: 0;
-  padding: 0;
-  margin: 0;
-  font-size: 11px;
-}
-
-.show-full.cine-phone .cut-dim {
-  left: 8%;
-  top: 20%;
-  width: 38%;
-}
-
-/* Act 5 — panels stack (phone above caption) and gold ticks track the pan. */
-.show-full .act-app {
-  position: relative;
-}
-
-.show-full.cine-phone .pan-item {
-  flex-direction: column;
-}
-
-.pan-ticks {
-  display: none;
-}
-
-.show-full.cine-phone .pan-ticks {
-  display: flex;
-  position: absolute;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  left: 0;
-  right: 0;
-  justify-content: center;
-  gap: 6px;
-  z-index: 3;
-}
-
-.pan-ticks span {
-  width: 6px;
-  height: 3px;
-  border-radius: 2px;
-  background: #33383e;
-  transition: width 0.3s, background 0.3s;
-}
-
-.pan-ticks span.active {
-  width: 16px;
-  background: var(--gold);
-}
-
-/* ---- Narrow screens ------------------------------------------------------------ */
-
-@media (max-width: 719px) {
-  .pan-item,
-  .pan-item:nth-child(even) {
-    flex-direction: column;
-    padding: 40px 24px;
+  .hero::after,
+  .close::after {
+    display: none;
   }
 
-  .rail {
-    padding: 12px 16px;
+  * {
+    color: #111 !important;
   }
 
-  .rail-line {
-    margin: 0 5px;
+  .hero,
+  .close {
+    min-height: 0;
   }
 }
