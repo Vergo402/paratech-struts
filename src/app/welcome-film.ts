@@ -1,6 +1,8 @@
 // The strut film on the welcome page. The words beside it move up in time with the
 // picture, and both loop while the film is on the screen.
 
+import { pauseVideo, playVideo } from './welcome-video';
+
 /** Block i sits in the middle of the window at cues[i]. `e` is how far the move to the next block is. */
 export function wordAt(t: number, cues: number[], end: number): { i: number; e: number } {
   let i = cues.length - 1;
@@ -74,7 +76,7 @@ export function initFilm(root: HTMLElement, saveData: boolean) {
   };
   const play = () => {
     setMoving(true);
-    video.play().catch((e: unknown) => {
+    playVideo(video).catch((e: unknown) => {
       // AbortError is our own pause. Anything else, such as iPhone Low Power Mode: show all the
       // words, and wait for a tap. A new try on each scroll would make the page jump.
       if ((e as DOMException).name === 'AbortError') return;
@@ -93,7 +95,7 @@ export function initFilm(root: HTMLElement, saveData: boolean) {
   label();
   button.addEventListener('click', () => {
     stopped = !video.paused;
-    if (stopped) video.pause();
+    if (stopped) pauseVideo(video);
     else play();
   });
   if (!saveData) setMoving(true);
@@ -102,7 +104,7 @@ export function initFilm(root: HTMLElement, saveData: boolean) {
   new IntersectionObserver(
     (entries) => {
       const e = entries.at(-1)!;
-      if (!e.isIntersecting) video.pause();
+      if (!e.isIntersecting) pauseVideo(video);
       else if (e.intersectionRatio >= 0.35 && !stopped && video.paused) play();
     },
     { threshold: [0, 0.35] },

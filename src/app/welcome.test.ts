@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { countAt, initFilm, wordAt } from './welcome-film';
+import { pauseVideo, playVideo } from './welcome-video';
 import { inchText, initTool, sizeOpening, toolText } from './welcome-tool';
 
 const html = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'welcome.html'), 'utf8');
@@ -73,6 +74,7 @@ describe('strut film', () => {
     document.body.innerHTML = parse().body.innerHTML;
     const root = document.querySelector<HTMLElement>('.film')!;
     const video = root.querySelector('video')!;
+    video.src = 'blob:film'; // already loaded; the load has its own tests below
     let paused = true;
     Object.defineProperty(video, 'paused', { get: () => paused });
     Object.defineProperty(video, 'currentTime', { value: 0, writable: true });
@@ -178,5 +180,41 @@ describe('strut film', () => {
     expect(wordAt(3.999, [0, 4], 10).e).toBeCloseTo(1, 2);
     expect(wordAt(10, [0, 4], 10)).toEqual({ i: 1, e: 1 });
     expect([0, 1.7, 5].map((t) => countAt(t, '0:6 1.7:5 2.2:4'))).toEqual(['6', '5', '4']);
+  });
+});
+
+describe('clip loading', () => {
+  const setup = (ok = true) => {
+    const v = document.createElement('video');
+    v.src = '/media/welcome/film.mp4';
+    v.play = vi.fn(() => Promise.resolve());
+    v.pause = vi.fn();
+    const fetched = vi.fn(() => Promise.resolve({ ok, status: ok ? 200 : 404, blob: () => Promise.resolve(new Blob()) }));
+    vi.stubGlobal('fetch', fetched);
+    URL.createObjectURL = () => 'blob:copy';
+    return { v, fetched };
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('fetches the clip whole, one time, and plays the copy (iPhone Safari)', async () => {
+    const { v, fetched } = setup();
+    await Promise.all([playVideo(v), playVideo(v)]);
+    await playVideo(v);
+    expect([v.src, fetched.mock.calls.length]).toEqual(['blob:copy', 1]);
+    expect(v.play).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not start when the visitor scrolls away during the load', async () => {
+    const { v } = setup();
+    const p = playVideo(v);
+    pauseVideo(v);
+    await expect(p).rejects.toMatchObject({ name: 'AbortError' });
+    expect(v.play).not.toHaveBeenCalled();
+  });
+
+  it('reports a missing clip, and leaves the video paused', async () => {
+    const { v } = setup(false);
+    await expect(playVideo(v)).rejects.toThrow('clip 404');
+    expect(v.pause).toHaveBeenCalled();
   });
 });

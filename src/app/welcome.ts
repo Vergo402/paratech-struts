@@ -5,6 +5,7 @@ import '@fontsource-variable/inter';
 import './welcome.css';
 import { initFilm } from './welcome-film';
 import { initTool } from './welcome-tool';
+import { pauseVideo, playVideo } from './welcome-video';
 
 document.documentElement.classList.add('js');
 
@@ -53,8 +54,8 @@ if (hero && button) {
   hero.addEventListener('pause', label);
   button.addEventListener('click', () => {
     stopped = !hero.paused;
-    if (stopped) hero.pause();
-    else void hero.play().catch(() => undefined);
+    if (stopped) pauseVideo(hero);
+    else void playVideo(hero).catch(() => undefined);
   });
 }
 
@@ -62,8 +63,8 @@ const io = new IntersectionObserver(
   (entries) => {
     entries.forEach((e) => {
       const v = e.target as HTMLVideoElement;
-      if (!e.isIntersecting) v.pause();
-      else if (!(v === hero ? stopped : still) && !v.ended) void v.play().catch(() => undefined);
+      if (!e.isIntersecting) pauseVideo(v);
+      else if (!(v === hero ? stopped : still) && !v.ended) void playVideo(v).catch(() => undefined);
     });
   },
   { threshold: 0.3 },
