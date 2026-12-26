@@ -1,0 +1,591 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-26T02:36:47Z",
+  "title": "Design System: FieldShore",
+  "extensions": {
+    "colorMeta": {
+      "command-gold": {
+        "role": "primary",
+        "displayName": "Command Gold",
+        "canonical": "#D4A017",
+        "cssVariable": "--accent",
+        "light": "#8C6700",
+        "sunlight": "#6E5000",
+        "tonalRamp": [
+          "oklch(20% 0.04 85)",
+          "oklch(32% 0.07 85)",
+          "oklch(44% 0.10 85)",
+          "oklch(56% 0.12 85)",
+          "oklch(68% 0.13 85)",
+          "oklch(78% 0.13 85)",
+          "oklch(88% 0.08 85)",
+          "oklch(95% 0.04 85)"
+        ]
+      },
+      "command-gold-subtle": {
+        "role": "primary",
+        "displayName": "Command Gold Subtle",
+        "canonical": "#2A2310",
+        "cssVariable": "--accent-subtle",
+        "light": "#FFF8E7",
+        "sunlight": "#FFF3D6"
+      },
+      "on-command-gold": {
+        "role": "primary",
+        "displayName": "On Command Gold",
+        "canonical": "#1C1F23",
+        "cssVariable": "--on-accent",
+        "light": "#FFFFFF",
+        "sunlight": "#FFFFFF"
+      },
+      "warm-slate-page": {
+        "role": "neutral",
+        "displayName": "Warm Slate Page",
+        "canonical": "#101214",
+        "cssVariable": "--surface-bg",
+        "light": "#F7F6F3",
+        "sunlight": "#FFFFFF"
+      },
+      "warm-slate-card": {
+        "role": "neutral",
+        "displayName": "Warm Slate Card",
+        "canonical": "#252930",
+        "cssVariable": "--surface-card",
+        "light": "#FFFFFF",
+        "sunlight": "#FFFFFF",
+        "tonalRamp": [
+          "oklch(15% 0.008 260)",
+          "oklch(22% 0.010 260)",
+          "oklch(28% 0.012 260)",
+          "oklch(36% 0.012 260)",
+          "oklch(50% 0.010 260)",
+          "oklch(65% 0.008 260)",
+          "oklch(82% 0.006 260)",
+          "oklch(95% 0.004 260)"
+        ]
+      },
+      "warm-slate-card-pressed": {
+        "role": "neutral",
+        "displayName": "Warm Slate Card Pressed",
+        "canonical": "#2A2E36",
+        "cssVariable": "--surface-card-hover",
+        "light": "#FAFAF9",
+        "sunlight": "#F4F4F4"
+      },
+      "warm-slate-raised": {
+        "role": "neutral",
+        "displayName": "Warm Slate Raised",
+        "canonical": "#2E333B",
+        "cssVariable": "--surface-elevated",
+        "light": "#FFFFFF",
+        "sunlight": "#FFFFFF"
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "rgba(255, 255, 255, 0.07)",
+        "cssVariable": "--surface-stroke",
+        "light": "rgba(0, 0, 0, 0.08)",
+        "sunlight": "rgba(0, 0, 0, 0.25)"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#F0EFEC",
+        "cssVariable": "--text-primary",
+        "light": "#1A1A1A",
+        "sunlight": "#000000",
+        "tonalRamp": [
+          "oklch(15% 0.003 90)",
+          "oklch(28% 0.003 90)",
+          "oklch(42% 0.003 90)",
+          "oklch(56% 0.004 90)",
+          "oklch(68% 0.004 90)",
+          "oklch(80% 0.004 90)",
+          "oklch(90% 0.004 90)",
+          "oklch(95% 0.004 90)"
+        ]
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Ink Secondary",
+        "canonical": "#9B9A97",
+        "cssVariable": "--text-secondary",
+        "light": "#5C5C5C",
+        "sunlight": "#000000"
+      },
+      "ink-tertiary": {
+        "role": "neutral",
+        "displayName": "Ink Tertiary",
+        "canonical": "#8A8A86",
+        "cssVariable": "--text-tertiary",
+        "light": "#8A8A8A",
+        "sunlight": "#000000"
+      },
+      "status-pending-text": {
+        "role": "status",
+        "displayName": "Status Pending Text",
+        "canonical": "#9CA3AF",
+        "cssVariable": "--status-pending-text",
+        "light": "#4B5563",
+        "sunlight": "#FFFFFF"
+      },
+      "status-pending-bg": {
+        "role": "status",
+        "displayName": "Status Pending Bg",
+        "canonical": "#2A2D31",
+        "cssVariable": "--status-pending-bg",
+        "light": "#F3F4F6",
+        "sunlight": "#374151"
+      },
+      "status-process-text": {
+        "role": "status",
+        "displayName": "Status Process Text",
+        "canonical": "#60A5FA",
+        "cssVariable": "--status-process-text",
+        "light": "#1D4ED8",
+        "sunlight": "#FFFFFF"
+      },
+      "status-process-bg": {
+        "role": "status",
+        "displayName": "Status Process Bg",
+        "canonical": "#172033",
+        "cssVariable": "--status-process-bg",
+        "light": "#EFF6FF",
+        "sunlight": "#1D4ED8"
+      },
+      "status-strutset-text": {
+        "role": "status",
+        "displayName": "Status Strutset Text",
+        "canonical": "#A78BFA",
+        "cssVariable": "--status-strutset-text",
+        "light": "#5B21B6",
+        "sunlight": "#FFFFFF"
+      },
+      "status-strutset-bg": {
+        "role": "status",
+        "displayName": "Status Strutset Bg",
+        "canonical": "#221A38",
+        "cssVariable": "--status-strutset-bg",
+        "light": "#F5F3FF",
+        "sunlight": "#5B21B6"
+      },
+      "status-cutting-text": {
+        "role": "status",
+        "displayName": "Status Cutting Text",
+        "canonical": "#FBBF24",
+        "cssVariable": "--status-cutting-text",
+        "light": "#92400E",
+        "sunlight": "#FFFFFF"
+      },
+      "status-cutting-bg": {
+        "role": "status",
+        "displayName": "Status Cutting Bg",
+        "canonical": "#2A2410",
+        "cssVariable": "--status-cutting-bg",
+        "light": "#FEF3C7",
+        "sunlight": "#92400E"
+      },
+      "status-runner-text": {
+        "role": "status",
+        "displayName": "Status Runner Text",
+        "canonical": "#FB923C",
+        "cssVariable": "--status-runner-text",
+        "light": "#9A3412",
+        "sunlight": "#FFFFFF"
+      },
+      "status-runner-bg": {
+        "role": "status",
+        "displayName": "Status Runner Bg",
+        "canonical": "#2A1B0F",
+        "cssVariable": "--status-runner-bg",
+        "light": "#FFEDD5",
+        "sunlight": "#9A3412"
+      },
+      "status-secured-text": {
+        "role": "status",
+        "displayName": "Status Secured Text",
+        "canonical": "#34D399",
+        "cssVariable": "--status-secured-text",
+        "light": "#065F46",
+        "sunlight": "#FFFFFF"
+      },
+      "status-secured-bg": {
+        "role": "status",
+        "displayName": "Status Secured Bg",
+        "canonical": "#0F2620",
+        "cssVariable": "--status-secured-bg",
+        "light": "#ECFDF5",
+        "sunlight": "#065F46"
+      },
+      "status-returned-text": {
+        "role": "status",
+        "displayName": "Status Returned Text",
+        "canonical": "#A8A29E",
+        "cssVariable": "--status-returned-text",
+        "light": "#57534E",
+        "sunlight": "#FFFFFF"
+      },
+      "status-returned-bg": {
+        "role": "status",
+        "displayName": "Status Returned Bg",
+        "canonical": "#26231F",
+        "cssVariable": "--status-returned-bg",
+        "light": "#F5F5F4",
+        "sunlight": "#44403C"
+      },
+      "status-waiting-text": {
+        "role": "status",
+        "displayName": "Status Waiting Text",
+        "canonical": "#E6BE55",
+        "cssVariable": "--status-waiting-text",
+        "light": "#7A5A00",
+        "sunlight": "#5C4300"
+      },
+      "status-waiting-bg": {
+        "role": "status",
+        "displayName": "Status Waiting Bg",
+        "canonical": "#2A2410",
+        "cssVariable": "--status-waiting-bg",
+        "light": "#FBEFC4",
+        "sunlight": "#FAE9B8"
+      },
+      "danger-text": {
+        "role": "danger",
+        "displayName": "Danger Text",
+        "canonical": "#F87171",
+        "cssVariable": "--danger-text",
+        "light": "#B91C1C",
+        "sunlight": "#FFFFFF",
+        "tonalRamp": [
+          "oklch(18% 0.05 25)",
+          "oklch(30% 0.10 25)",
+          "oklch(42% 0.15 25)",
+          "oklch(52% 0.19 25)",
+          "oklch(62% 0.20 25)",
+          "oklch(72% 0.17 25)",
+          "oklch(85% 0.09 25)",
+          "oklch(95% 0.03 25)"
+        ]
+      },
+      "danger-bg": {
+        "role": "danger",
+        "displayName": "Danger Bg",
+        "canonical": "#2A1416",
+        "cssVariable": "--danger-bg",
+        "light": "#FEF2F2",
+        "sunlight": "#B91C1C"
+      },
+      "lockstroke-teal": {
+        "role": "identity",
+        "displayName": "LockStroke Teal",
+        "canonical": "#06B6D4",
+        "cssVariable": "--sys-lockstroke",
+        "light": "#0E7490",
+        "sunlight": "#155E75"
+      },
+      "lockstroke-teal-bg": {
+        "role": "identity",
+        "displayName": "Lockstroke Teal Bg",
+        "canonical": "#0E262D",
+        "cssVariable": "--sys-lockstroke-bg",
+        "light": "#ECFEFF",
+        "sunlight": "#ECFEFF"
+      }
+    },
+    "typographyMeta": {
+      "display-2": {
+        "displayName": "display-2",
+        "purpose": "Rare page-level titles."
+      },
+      "headline-1": {
+        "displayName": "headline-1",
+        "purpose": "The app header title."
+      },
+      "headline-2": {
+        "displayName": "headline-2",
+        "purpose": "Sheet, modal, and drawer titles."
+      },
+      "body-lg": {
+        "displayName": "body-lg",
+        "purpose": "Input text and empty-state headlines."
+      },
+      "body": {
+        "displayName": "body",
+        "purpose": "Card text."
+      },
+      "body-medium": {
+        "displayName": "body-medium",
+        "purpose": "Labels on controls."
+      },
+      "caption": {
+        "displayName": "caption",
+        "purpose": "Helper text, reasons, the disclaimer."
+      },
+      "label": {
+        "displayName": "label",
+        "purpose": "Badges and navigation labels."
+      },
+      "mono": {
+        "displayName": "mono",
+        "purpose": "Inline values."
+      },
+      "mono-stat": {
+        "displayName": "mono-stat",
+        "purpose": "Supporting figures."
+      },
+      "mono-hero": {
+        "displayName": "mono-hero",
+        "purpose": "The primary value of a screen."
+      },
+      "mono-subdisplay": {
+        "displayName": "mono-subdisplay",
+        "purpose": "Measurement input and the shore point hero."
+      },
+      "mono-display": {
+        "displayName": "mono-display",
+        "purpose": "The cut length at the Cutting Station."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-sheet",
+        "value": "0 -4px 24px rgba(0, 0, 0, 0.18)",
+        "purpose": "Bottom sheet and popover."
+      },
+      {
+        "name": "shadow-modal",
+        "value": "0 8px 32px rgba(0, 0, 0, 0.32)",
+        "purpose": "Modal."
+      },
+      {
+        "name": "shadow-drawer",
+        "value": "-4px 0 24px rgba(0, 0, 0, 0.18)",
+        "purpose": "Side drawer and checklist tab."
+      },
+      {
+        "name": "card-top-highlight",
+        "value": "inset 0 1px 0 rgba(255, 255, 255, 0.06)",
+        "purpose": "Each card, Light and Dark."
+      },
+      {
+        "name": "card-shadow",
+        "value": "none",
+        "purpose": "Sunlight only: 0 2px 8px rgba(0, 0, 0, 0.08)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "motion-micro",
+        "value": "100ms",
+        "purpose": "Press and color feedback."
+      },
+      {
+        "name": "motion-transition",
+        "value": "200ms",
+        "purpose": "Overlay open."
+      },
+      {
+        "name": "motion-status",
+        "value": "250ms",
+        "purpose": "Status badge change."
+      },
+      {
+        "name": "motion-nav",
+        "value": "300ms",
+        "purpose": "Navigation level change."
+      },
+      {
+        "name": "motion-exit",
+        "value": "180ms",
+        "purpose": "Overlay close."
+      },
+      {
+        "name": "motion-stagger",
+        "value": "45ms",
+        "purpose": "List entrance stagger."
+      },
+      {
+        "name": "ease-micro",
+        "value": "ease-out",
+        "purpose": "Micro feedback."
+      },
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.25, 0.1, 0.25, 1)",
+        "purpose": "Overlay open."
+      },
+      {
+        "name": "ease-nav",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Navigation."
+      },
+      {
+        "name": "ease-status",
+        "value": "ease-in-out",
+        "purpose": "Status change."
+      },
+      {
+        "name": "ease-exit",
+        "value": "ease-in",
+        "purpose": "Overlay close."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "desktop",
+        "value": "768px"
+      },
+      {
+        "name": "rail",
+        "value": "1024px"
+      },
+      {
+        "name": "wide-board",
+        "value": "1200px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one primary action on a screen.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Add Shore Point</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 16px;border-radius:12px;border:none;background:none;font-family:'Geist Variable',Geist,system-ui,sans-serif;font-size:14px;font-weight:500;line-height:1.45;cursor:pointer}.ds-btn:focus-visible{outline:2px solid #D4A017;outline-offset:2px}.ds-btn-primary{background:#D4A017;color:#1C1F23}.ds-btn-primary:active{background:color-mix(in srgb,#D4A017 86%,black)}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "A supporting action beside the primary.",
+      "html": "<button class=\"ds-btn ds-btn-secondary\">Cancel</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 16px;border-radius:12px;border:none;background:none;font-family:'Geist Variable',Geist,system-ui,sans-serif;font-size:14px;font-weight:500;line-height:1.45;cursor:pointer}.ds-btn:focus-visible{outline:2px solid #D4A017;outline-offset:2px}.ds-btn-secondary{border:1px solid color-mix(in srgb,#8A8A86 55%,transparent);color:#9B9A97}.ds-btn-secondary:active{background:#2A2E36;color:#F0EFEC}"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "An action that removes data, behind a confirm.",
+      "html": "<button class=\"ds-btn ds-btn-destructive\">Remove rig</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 16px;border-radius:12px;border:none;background:none;font-family:'Geist Variable',Geist,system-ui,sans-serif;font-size:14px;font-weight:500;line-height:1.45;cursor:pointer}.ds-btn:focus-visible{outline:2px solid #D4A017;outline-offset:2px}.ds-btn-destructive{background:#2A1416;color:#F87171;border:1px solid color-mix(in srgb,#F87171 30%,transparent)}.ds-btn-destructive:active{background:color-mix(in srgb,#2A1416 85%,#F87171)}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The basic flat container for a shore point or a row.",
+      "html": "<div class=\"ds-card\" tabindex=\"0\">Division 2, Side A, Shore Point 4</div>",
+      "css": ".ds-card{min-height:56px;box-sizing:border-box;background:#252930;border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:12px 16px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.06);color:#F0EFEC;font-family:'Geist Variable',Geist,system-ui,sans-serif;font-size:14px;line-height:1.45}.ds-card:active{background:#2A2E36}.ds-card:focus-visible{outline:2px solid #D4A017;outline-offset:2px}"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "badge-status",
+      "description": "A shore point status as a color and a label.",
+      "html": "<span class=\"ds-badge ds-badge-process\">Equipment Assigned</span> <span class=\"ds-badge ds-badge-secured\">Wood Shore Secured</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-family:'Geist Variable',Geist,system-ui,sans-serif;font-size:11px;font-weight:500;letter-spacing:0.02em;white-space:nowrap;font-variant-numeric:tabular-nums}.ds-badge-process{background:#172033;color:#60A5FA;border:1px solid color-mix(in srgb,#60A5FA 22%,transparent)}.ds-badge-secured{background:#0F2620;color:#34D399;border:1px solid color-mix(in srgb,#34D399 22%,transparent)}"
+    },
+    {
+      "name": "Slide to Advance",
+      "kind": "custom",
+      "refersTo": "slide-advance",
+      "description": "The touch control that commits a status change.",
+      "html": "<div class=\"ds-slide\"><span class=\"ds-slide-thumb\">&rsaquo;</span><span class=\"ds-slide-label\">Slide to Strut Set</span></div>",
+      "css": ".ds-slide{position:relative;display:flex;align-items:center;min-height:56px;box-sizing:border-box;padding:4px;border-radius:999px;background:color-mix(in srgb,#D4A017 16%,#252930);border:1px solid color-mix(in srgb,#D4A017 45%,transparent)}.ds-slide-thumb{width:44px;height:44px;border-radius:50%;background:#D4A017;color:#1C1F23;display:flex;align-items:center;justify-content:center;font:600 22px/1 'Geist Variable',Geist,sans-serif}.ds-slide-label{position:absolute;left:0;right:0;padding-left:52px;text-align:center;color:#F0EFEC;font-family:'Geist Variable',Geist,system-ui,sans-serif;font-size:14px;font-weight:600}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "A text field at the operational size.",
+      "html": "<input class=\"ds-input\" placeholder=\"Operation address\">",
+      "css": ".ds-input{width:100%;box-sizing:border-box;min-height:56px;padding:0 16px;background:#252930;border:1px solid rgba(255,255,255,0.07);border-radius:8px;color:#F0EFEC;font-family:'Geist Variable',Geist,system-ui,sans-serif;font-size:16px}.ds-input::placeholder{color:#8A8A86}.ds-input:focus{border-color:#D4A017;outline:none}.ds-input:focus-visible{outline:2px solid #D4A017;outline-offset:-1px}"
+    },
+    {
+      "name": "Bottom Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "The fixed tab bar below 1024px. The active tab is gold text only.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-link\" href=\"#\">Quick Find</a><a class=\"ds-nav-link ds-nav-link-active\" href=\"#\">Operations</a><a class=\"ds-nav-link\" href=\"#\">Command</a><a class=\"ds-nav-link\" href=\"#\">Inventory</a></nav>",
+      "css": ".ds-nav{display:flex;background:#252930;border-top:1px solid rgba(255,255,255,0.07)}.ds-nav-link{flex:1 1 0;min-height:56px;display:flex;align-items:center;justify-content:center;font-family:'Geist Variable',Geist,system-ui,sans-serif;font-size:11px;font-weight:500;color:#9B9A97;text-decoration:none}.ds-nav-link-active{color:#D4A017}.ds-nav-link:focus-visible{outline:2px solid #D4A017;outline-offset:-2px}"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "An active filter on the Operations board.",
+      "html": "<button class=\"ds-chip\">Division 2</button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;min-height:32px;padding:0 8px 0 12px;background:#252930;border:1px solid rgba(255,255,255,0.07);border-radius:999px;font-family:'Geist Variable',Geist,system-ui,sans-serif;font-size:14px;color:#9B9A97;cursor:pointer}.ds-chip:hover{background:#2A2E36;color:#F0EFEC}.ds-chip:focus-visible{outline:2px solid #D4A017;outline-offset:1px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Quiet Instrument",
+    "overview": "FieldShore looks like a gauge on a pump panel. It is calm, exact, and readable at a glance. The frame stays out of the way, and the reading is the only thing that asks for attention. The app earns its place quietly: it shows a number, a status, and one action, and then it stops.\n\nThe system is flat. Cards sit on a darker page and separate by tone, not by shadow. One gold accent marks the one action and the active place. Seven status colors carry the shore point lifecycle, and no other color competes with them. Values use a different typeface from words, so a number reads as a number.\n\nConfirmed rejections: a button twin beside the slide (ADR-026), celebration and mascot copy (`voice-and-tone.md`), exclamation marks, emoji, and gold on the org chart IC node (the IC mark is an underline).",
+    "keyCharacteristics": [
+      "Flat cards on a darker page. Shadows are for overlays only.",
+      "One gold accent. It marks the primary action and the active tab.",
+      "Status is a color with a text label. Color alone is not sufficient.",
+      "Values are in Inter with tabular figures. Words are in Geist.",
+      "56px controls during an operation.",
+      "Three themes: Light, Dark (default), Sunlight."
+    ],
+    "rules": [
+      {
+        "name": "The One Gold Rule",
+        "body": "Gold marks one primary action on a screen, the active place, and the IC. Do not use gold for decoration (ADR-011).",
+        "section": "colors"
+      },
+      {
+        "name": "The Fixed Status Rule",
+        "body": "A status color has one meaning. Do not use a status hue for a different purpose, apart from the two documented reuses (sync bar, warning dot).",
+        "section": "colors"
+      },
+      {
+        "name": "The Sunlight Rule",
+        "body": "In Sunlight, all text is `#000000`, status badges are solid fills with white text, strokes are 2px, and text targets 7:1. Sunlight is a manual selection only.",
+        "section": "colors"
+      },
+      {
+        "name": "The Numeral Rule",
+        "body": "A value that a person reads to act on is in the value font with `tabular-nums`. Fractions use `diagonal-fractions`. The `font` shorthand resets numeral features, so each rule states `tabular-nums` again.",
+        "section": "typography"
+      },
+      {
+        "name": "The Weight Bump Rule",
+        "body": "Sunlight adds 100 to the weight of labels, titles, buttons, and navigation through `--type-weight-bump`. Only rules that write `calc(N + var(--type-weight-bump))` change. Body text does not change.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Card Rule",
+        "body": "Do not add a drop shadow to a card in Light or Dark. Sunlight is the one exception: cards get `0 2px 8px rgba(0, 0, 0, 0.08)` and lose the top highlight, because glare removes tonal contrast.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use the tokens in `src/app/tokens.css`. Add a token there before you use a new value.",
+      "Do give each primary action in an operation a 56px target.",
+      "Do show a status as a color and a text label together.",
+      "Do put each value that a person acts on in the value font with `tabular-nums`.",
+      "Do use the gold focus ring (2px solid) on each interactive element.",
+      "Do check each new color pair for WCAG 2.1 AA, and for 7:1 in Sunlight, with `docs/v4-design/07-design-system/wcag-contrast.mjs`.",
+      "Do set all durations through the motion tokens, so that reduced motion sets them to 0ms."
+    ],
+    "donts": [
+      "Don't add a second accent color. Gold is the only accent.",
+      "Don't add a drop shadow to a card in Light or Dark.",
+      "Don't add a button beside a slide on touch (ADR-026).",
+      "Don't use Tailwind spacing utilities. They are not generated.",
+      "Don't use grey text in Sunlight. All Sunlight text is `#000000`.",
+      "Don't animate the bottom navigation or the rail.",
+      "Don't use exclamation marks, emoji, or celebration copy.",
+      "Don't design for the Broadcast theme. Its tokens remain in the code, but v4.0 does not offer it."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "331f8a2592dc94be70164385c9fcf1b1928a1156e4ae881674ff383115d280fc"
+  }
+}
