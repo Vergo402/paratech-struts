@@ -848,12 +848,38 @@ describe('the same strut on the other posts (#578 A1-12)', () => {
   });
 
   // The #571 fault: one assembly is stocked, but not enough for every post.
+  const ext = (available: number): StockRow => ({
+    id: 'inv-x', type: 'extension', system: 'LongShore', length: 12, apparatus: 'Rescue 2', apparatusId: 'app-r2', quantity: 9, held: 0, available,
+  });
+  const EXT_COMBO = { ...COMBO, extensions: [12], extTotal: 12, extensionSources: [{ length: 12, inventoryId: 'inv-x' }] };
   it.each([
-    ['struts', [strut(2), plate(6)]],
-    ['plates', [strut(3), plate(5)]],
+    ['struts', [strut(2), plate(6), ext(3)]],
+    ['plates', [strut(3), plate(5), ext(3)]],
+    ['extensions', [strut(3), plate(6), ext(2)]],
   ])('makes no offer when %s run one short, and closes as before', async (_what, stock) => {
-    const t = await deployFirst([post(1), post(2), post(3)], stock);
-    expect(t.onDeployed).toHaveBeenCalledWith(expect.objectContaining({ id: 'sp-1' }), 'LS 406');
+    const t = await deployFirst([post(1), post(2), post(3)], stock, EXT_COMBO);
+    expect(t.onDeployed).toHaveBeenCalledWith(expect.objectContaining({ id: 'sp-1' }), 'LS 406 + 12″');
+    expect(screen.queryByText(/Deploy the same/)).not.toBeInTheDocument();
+  });
+
+  it('the same kit with one more of each DOES get the offer (control for the test above)', async () => {
+    await deployFirst([post(1), post(2), post(3)], [strut(3), plate(6), ext(3)], EXT_COMBO);
+    expect(screen.getAllByText('LS 406 + 12″ · 2 × 6" Rigid Base')).toHaveLength(2);
+  });
+
+  it('a Double-T gets the offer for its one other post', async () => {
+    const two = { shoreType: 'double-t', groupTotal: 2 } as const;
+    const t = await deployFirst([post(1, two), post(2, two)], [strut(2), plate(4)]);
+    now += 1000;
+    await t.user.click(screen.getByRole('button', { name: 'Deploy Post 2' }));
+    expect(deployedIds()).toEqual(['sp-1', 'sp-2']);
+  });
+
+  it('makes no offer after an over-capacity acknowledgment', async () => {
+    const load = { estimatedLoad: 70_000 }; // 23,333 lb per post against 22,000 lb
+    const t = await deployFirst([post(1, load), post(2, load), post(3, load)], [strut(3), plate(6)]);
+    expect(mockCommit).toHaveBeenCalledWith(expect.objectContaining({ spId: 'sp-1', overCapacityAcknowledged: true }));
+    expect(t.onDeployed).toHaveBeenCalled();
     expect(screen.queryByText(/Deploy the same/)).not.toBeInTheDocument();
   });
 
