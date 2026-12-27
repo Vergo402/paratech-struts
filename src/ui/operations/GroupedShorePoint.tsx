@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from
 import type { ShorePoint } from '@core/schema';
 import { ShorePointCard, SHORE_TYPE_LABELS, statusClasses, type ShorePointCardProps } from './ShorePointCard';
 import type { CapacityFlagValue } from './CapacityFlag';
+import { useIsDesktop } from '@ui/primitives/useMediaQuery';
 
 const TAB_W = 30; // px of visible tab sticking out per fallen card (handoff §2)
 
@@ -10,7 +11,10 @@ const TAB_W = 30; // px of visible tab sticking out per fallen card (handoff §2
  * handoff `components/GroupedShorePoint.jsx`). A 3-Post writes three points
  * sharing a groupId (KB-7); rather than three loose cards cluttering a lane, the
  * board collapses them into one stack: the active member's full
- * ShorePointCard up front, the others fallen LEFT as status-striped tabs.
+ * ShorePointCard up front, the others fallen LEFT as status-striped tabs. That is the
+ * PHONE form. At ≥768px the lanes are too narrow to give 60px to fallen tabs (the front
+ * card shrank to 34px and its slide could not commit), so every member becomes a tab in
+ * a strip ABOVE a full-width front card (Alex 2026-12-26).
  *
  * Renders REAL ShorePointCards — it never re-implements card internals (every
  * member card is the same interactive component the board renders for
@@ -82,6 +86,7 @@ export function GroupedShorePoint({
   hazard,
   onCaptureLocation,
 }: GroupedShorePointProps) {
+  const isDesktop = useIsDesktop();
   const n = members.length;
   const initialActive = Math.max(
     0,
@@ -207,6 +212,30 @@ export function GroupedShorePoint({
     setExpanded(true);
   }
 
+  // User jump → re-front + move focus to the fronted card (audit W7).
+  function onTab(e: MouseEvent<HTMLButtonElement>, i: number) {
+    e.stopPropagation();
+    if (i === active) return;
+    focusFrontRef.current = true;
+    jumpTo(i);
+  }
+  // The canonical accessible expand control (the dead-space tap is the pointer
+  // convenience): beside the dots on phone, at the end of the tab strip above it.
+  const expandButton = (
+    <button
+      type="button"
+      className="fs-gs-expand"
+      aria-expanded={false}
+      aria-label={`Show all ${n} cards`}
+      onClick={(e) => {
+        e.stopPropagation();
+        setExpanded(true);
+      }}
+    >
+      <ChevronUp />
+    </button>
+  );
+
   return (
     <div
       className="fs-gs"
@@ -214,7 +243,28 @@ export function GroupedShorePoint({
       aria-label={`${groupTitle} — ${n} cards, showing ${activeLabel}`}
     >
       <div className="fs-gs-wrap" onClick={onCardTap}>
-        {members.map((member, i) => {
+        {isDesktop && (
+          <div className="fs-gs-strip">
+            {members.map((member, i) => (
+              <button
+                key={member.id}
+                type="button"
+                className={`fs-gs-toptab ${statusClasses(member)}${i === active ? ' is-on' : ''}`}
+                // The front wrapper already carries the active member's id.
+                data-sp-id={i === active ? undefined : member.id}
+                aria-current={i === active ? 'true' : undefined}
+                aria-label={i === active ? `${activeLabel}, in front` : `Bring ${memberLabel(member, i)} to front`}
+                onClick={(e) => onTab(e, i)}
+              >
+                {/* The word drops in a narrow laptop column; the name above keeps it. */}
+                <span className="fs-gs-toptab-word">Post </span>
+                {member.groupIndex ?? i + 1}
+              </button>
+            ))}
+            {expandButton}
+          </div>
+        )}
+        {!isDesktop && members.map((member, i) => {
           if (i === active) return null;
           const slot = tabSlot(i);
           return (
@@ -225,11 +275,7 @@ export function GroupedShorePoint({
               data-sp-id={member.id}
               style={{ left: slot * TAB_W, zIndex: slot + 1 }}
               aria-label={`Bring ${memberLabel(member, i)} to front`}
-              onClick={(e) => {
-                e.stopPropagation();
-                focusFrontRef.current = true; // user jump → move focus to the fronted card
-                jumpTo(i);
-              }}
+              onClick={(e) => onTab(e, i)}
             >
               <span className="fs-gs-tablabel">{memberLabel(member, i)}</span>
             </button>
@@ -241,37 +287,26 @@ export function GroupedShorePoint({
           ref={frontRef}
           tabIndex={-1}
           data-sp-id={activeMember.id}
-          style={{ marginLeft: (n - 1) * TAB_W }}
+          style={isDesktop ? undefined : { marginLeft: (n - 1) * TAB_W }}
           className={`fs-gs-front${rollKey > 0 ? (dir === 'r' ? ' fs-gs-roll-r' : ' fs-gs-roll-l') : ''}`}
         >
           {cardFor(activeMember, active)}
         </div>
       </div>
 
-      <div className="fs-gs-pager" style={{ marginLeft: (n - 1) * TAB_W }}>
-        <div className="fs-gs-dots" aria-hidden="true">
-          {members.map((member, i) => (
-            <span
-              key={member.id}
-              className={`fs-gs-dot ${statusClasses(member)}${i === active ? ' is-on' : ''}`}
-            />
-          ))}
+      {!isDesktop && (
+        <div className="fs-gs-pager" style={{ marginLeft: (n - 1) * TAB_W }}>
+          <div className="fs-gs-dots" aria-hidden="true">
+            {members.map((member, i) => (
+              <span
+                key={member.id}
+                className={`fs-gs-dot ${statusClasses(member)}${i === active ? ' is-on' : ''}`}
+              />
+            ))}
+          </div>
+          {expandButton}
         </div>
-        {/* The canonical accessible expand control (the dead-space tap is the
-            pointer convenience). Quiet chevron-down, 40px hit area. */}
-        <button
-          type="button"
-          className="fs-gs-expand"
-          aria-expanded={false}
-          aria-label={`Show all ${n} cards`}
-          onClick={(e) => {
-            e.stopPropagation();
-            setExpanded(true);
-          }}
-        >
-          <ChevronUp />
-        </button>
-      </div>
+      )}
     </div>
   );
 }

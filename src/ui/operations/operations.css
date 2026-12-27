@@ -1822,6 +1822,28 @@ button.fs-spc-head {
 @media (min-width: 768px) {
   .fs-ops-board {
     padding: var(--space-6) var(--space-8);
+    /* Touch tablet: at least the viewport, taller when the stacked stages need it. */
+    flex: 1 0 auto;
+  }
+
+  /* TOUCH TABLET — the stages stack top to bottom like the phone, cards two or more
+     across (Alex 2026-12-26, replacing the 2026-07-03 seven columns on touch). A
+     160px column left a 94px slide: 25px of finger travel changed a status and the
+     label was cut. 328px is the narrowest card whose track (286px) holds the longest
+     label, "Slide to set Wood Shore Secured", on one line. */
+  .fs-lane-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(328px, 100%), 1fr));
+    align-items: start;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+  }
+}
+
+/* MOUSE (laptop) — the same query as useHasMouse, so the columns appear exactly where
+   the slide becomes a button (ADR-035). Never widen this to touch: see above. */
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .fs-ops-board {
     /* Fill the scroll viewport so the flex-fill chain has a height to divide.
        .fs-shell-main is a flex column (below), so flex:1 fills it reliably — a
        percentage min-height didn't resolve against the scroll container. main +
@@ -1830,7 +1852,7 @@ button.fs-spc-head {
     min-height: 0;
   }
 
-  /* The board = the prototype iPad kanban (Alex 2026-07-03, "exactly like this"):
+  /* The board = the prototype kanban (Alex 2026-07-03, "exactly like this"):
      the seven status lanes are equal columns filling the width, a single hairline
      divider between each (the 1px gaps reveal the stroke gutter behind), cards
      stacked per column. Columns share the width equally and only scroll if the
@@ -1850,7 +1872,7 @@ button.fs-spc-head {
   }
   .fs-lane {
     flex: 1 1 0;
-    min-width: 160px; /* legible floor (stacked slides fit here); scroll below this */
+    min-width: 160px; /* legible floor; scroll below this */
     display: flex;
     flex-direction: column;
     background: var(--surface-bg); /* the subtle well tint kept (Alex) */
@@ -1863,7 +1885,10 @@ button.fs-spc-head {
     min-height: 62px;
   }
   .fs-lane-cards {
+    display: flex;
+    align-items: stretch;
     flex: 1;
+    gap: var(--space-2);
     padding: var(--space-3);
   }
 }
@@ -1984,6 +2009,60 @@ button.fs-spc-head {
 @media (prefers-reduced-motion: reduce) {
   .fs-gs-roll-r,
   .fs-gs-roll-l { animation: none; }
+}
+
+/* ---- ≥768px: the member tabs on TOP ---------------------------------------- */
+/* A lane column has no 60px to spare for fallen tabs, so the strip sits above and the
+   front card keeps the full lane width. Rendered only at ≥768px (useIsDesktop). */
+.fs-gs-strip {
+  container-type: inline-size;
+  position: relative;
+  z-index: 5;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  height: 44px;
+  margin-bottom: -1px; /* the front tab runs into its card */
+}
+.fs-gs-toptab {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  background: var(--surface-bg);
+  border: 1px solid var(--surface-stroke);
+  border-radius: var(--radius-input) var(--radius-input) 0 0;
+  font: var(--type-label);
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.fs-gs-toptab::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--sp-solid); /* per-member status hue via is-${status} */
+  opacity: 0.45;
+}
+.fs-gs-toptab.is-on {
+  background: var(--surface-card);
+  border-bottom-color: var(--surface-card);
+  color: var(--text-primary);
+}
+.fs-gs-toptab.is-on::before { opacity: 1; }
+.fs-gs-toptab:hover { color: var(--text-primary); }
+.fs-gs-toptab:focus-visible { outline-offset: -3px; } /* the strip clips an outer ring */
+.fs-gs-strip .fs-gs-expand {
+  width: 100%;
+  margin: 0;
+}
+.fs-gs-strip ~ .fs-gs-front > .fs-spc {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+@container (max-width: 200px) {
+  .fs-gs-toptab-word { display: none; }
 }
 
 /* ---- Pager dots + the quiet expand control ------------------------------- */
@@ -2338,6 +2417,26 @@ button.fs-spc-head {
   color: var(--status-cutting-text);
   font-variant-numeric: diagonal-fractions tabular-nums;
   margin: 0;
+}
+/* WHICH cut — #N tag · label · post badge, on the hero, the up-next rows and the
+   station cards. Sits above the number on the hero but never competes with it. */
+.fs-cutstation-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  font: var(--type-body-medium);
+  color: var(--text-primary);
+}
+.fs-cutstation-id--hero { font: var(--type-headline-2); }
+.fs-cutstation-id .fs-spc-tab { align-self: center; }
+.fs-cutstation-id-label { overflow-wrap: anywhere; min-width: 0; }
+.fs-cutstation-row-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-3);
 }
 /* SME-3 too-small warning: the hero reuses the card's danger chip verbatim
    (.fs-spc-flag), but the card's chip is a two-word pill ("Over capacity") and
@@ -2820,10 +2919,15 @@ button.fs-spc-head {
      column so the lanes can flex:1 into the space below the toolbar rows. */
   .fs-ops-main {
     min-width: 0;
-    flex: 1;
-    min-height: 0;
+    flex: 1 0 auto; /* touch: never shorter than the stacked stages */
     display: flex;
     flex-direction: column;
+  }
+}
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .fs-ops-main {
+    flex: 1;
+    min-height: 0;
   }
 }
 

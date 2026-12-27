@@ -202,19 +202,51 @@ describe('CuttingStation', () => {
     );
     // Screen 1 — the station select: one card per saw, each naming its current cut.
     expect(screen.getByText(/Pick it — you’ll see only your cut/)).toBeInTheDocument();
-    const sawACard = screen.getByRole('button', { name: /Saw A.*SP-22/s });
-    expect(screen.getByRole('button', { name: /Saw B.*SP-23/s })).toBeInTheDocument();
+    const sawACard = screen.getByRole('button', { name: /Saw A.*Shore point number 22/s });
+    expect(screen.getByRole('button', { name: /Saw B.*Shore point number 23/s })).toBeInTheDocument();
 
     // Pick Saw A → screen 2, locked: header says which saw, back control present,
     // Saw B's cut is one muted sentence — not a selectable row.
     await user.click(sawACard);
     expect(screen.getByRole('heading', { name: 'Saw A' })).toBeInTheDocument();
     expect(screen.getByText(/Up next/)).toBeInTheDocument();
-    expect(screen.getByText(/Saw B is on its own cut \(SP-23\) — not in your queue/)).toBeInTheDocument();
+    expect(screen.getByText(/Saw B is on its own cut \(#23\) — not in your queue/)).toBeInTheDocument();
 
     // Back returns to the station select.
     await user.click(screen.getByRole('button', { name: '‹ Stations' }));
     expect(screen.getByText(/Pick it — you’ll see only your cut/)).toBeInTheDocument();
+  });
+
+  it('every cut carries its #N, label and post — hero, up-next and the other-saw line', async () => {
+    const user = userEvent.setup();
+    const props = { sent: [], onMarkCutDone: noop, onClearCutDone: noop, onSendToRunner: noop, onStepBack: noop };
+    const leg = (i: number, over: Partial<ShorePoint> = {}) =>
+      makeSP(`f${i}`, { seq: 6, label: 'Foxtrot', shoreType: '3-post', groupId: 'g', groupIndex: i, groupTotal: 3, ...over });
+    const { container, unmount } = render(
+      <CuttingStation {...props} queue={[makeSP('e', { seq: 5, label: 'Echo' }), leg(1), leg(2)]} />,
+    );
+    const hero = container.querySelector<HTMLElement>('.fs-cutstation-hero')!;
+    expect(within(hero).getByText('#5')).toBeInTheDocument();
+    expect(within(hero).getByText('Echo')).toBeInTheDocument();
+    // #N is shared by a group, so two identical lengths are told apart by the post.
+    const rows = [...container.querySelectorAll<HTMLElement>('.fs-cutstation-row')];
+    expect(rows.map((r) => r.querySelector('.fs-cutstation-id')?.textContent)).toEqual([
+      '#6FoxtrotPOST 1/3',
+      '#6FoxtrotPOST 2/3',
+    ]);
+    unmount();
+
+    render(<CuttingStation {...props} saws={['A', 'B']} onClaim={noop} queue={[makeSP('e', { seq: 5, sawId: 'A' }), leg(2, { sawId: 'B' })]} />);
+    await user.click(screen.getByRole('button', { name: /Saw A/ }));
+    expect(screen.getByText(/Saw B is on its own cut \(#6, Post 2\/3\) — not in your queue/)).toBeInTheDocument();
+  });
+
+  it('a legacy cut with no number, label or group shows no empty identity line', () => {
+    const { container } = render(
+      <CuttingStation queue={[makeSP('a')]} sent={[]} onMarkCutDone={noop} onClearCutDone={noop} onSendToRunner={noop} onStepBack={noop} />,
+    );
+    expect(container.querySelector('.fs-cutstation-hero')).not.toBeNull();
+    expect(container.querySelector('.fs-cutstation-id')).toBeNull();
   });
 
   it('#390: a clear saw shows the per-saw all-clear, not a blank card', async () => {

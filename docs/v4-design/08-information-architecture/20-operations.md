@@ -27,8 +27,10 @@ The live shoring job board: every shore point in the active operation, grouped b
 - **Below fold:** later-lifecycle lanes (Wood Shore Secured, Strut Equipment Returned), archived operations.
 
 ### Tablet (CP)
-- **Above fold:** a **status-summary bar** with counts per lane (rec G-15 — phone omits this); lanes as a multi-column board; the drilldown tree expanded in the left rail (per [`00-ia-foundation.md`](00-ia-foundation.md) navigation table). Glance-across-the-room status read via the card's left stripe ([`card.md`](../03-primitives/card.md)).
+- **Above fold:** a **status-summary bar** with counts per lane (rec G-15 — phone omits this); **lanes stacked top to bottom, cards two or more across** (Alex 2026-12-26, below); the drilldown tree expanded in the left rail (per [`00-ia-foundation.md`](00-ia-foundation.md) navigation table). Glance-across-the-room status read via the card's left stripe ([`card.md`](../03-primitives/card.md)).
 - **Below fold:** archived operations.
+
+> **Touch tablets stack the lanes; only a mouse gets the seven columns (Alex 2026-12-26, replacing the 2026-07-03 "seven equal columns" ruling on touch).** A seven-column board gave each lane 160px and each slide a 94px track: 25px of finger travel committed a status, and the label was cut, which breaks [`slider.md`](../03-primitives/slider.md) rule 4. Stacked, the card is at least 328px wide, so the track holds the longest label on one line and a commit takes about 130px or more. The columns are keyed to the same query as `useHasMouse` (`(hover: hover) and (pointer: fine)`), so they appear exactly where the slide becomes a button ([ADR-035](../11-decisions/ADR-035-mouse-status-commit-button.md)). Do not widen the columns to touch.
 
 ### Laptop (Toughbook)
 - **Above fold:** denser board, keyboard-navigable (arrow keys move the focus card; the command palette jumps to a shore point); the same lanes + summary bar; drilldown tree in the rail.
@@ -135,7 +137,7 @@ How grouped members render on the lanes (the card-side rolodex view is owned by 
 
 | Dimension | Phone | Tablet | Laptop | Broadcast |
 |---|---|---|---|---|
-| Layout | single-column lanes | multi-column board + rail tree | denser board + rail + palette | status-card grid |
+| Layout | single-column lanes | stacked lanes, cards ≥2 across | denser board + rail + palette | status-card grid |
 | Above fold | active lanes; scope control | summary bar (G-15) + board | summary bar + dense board | largest = SP name + measurement |
 | Primary-action affordance | slide on card | slide on card; tablet drag affordances elsewhere | slide on card (pointer drag — [ADR-026](../11-decisions/ADR-026-slide-only-status-commit.md)) | — (read-only) |
 | Added density | one lane focus | counts-per-lane bar; tree expanded | sortable, keyboard nav | — |

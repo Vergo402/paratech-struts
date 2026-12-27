@@ -1840,6 +1840,53 @@
   font: var(--type-body);
   color: var(--text-primary);
 }
+.fs-201-datum--wide { grid-column: 1 / -1; }
+.fs-201-hazards,
+.fs-201-counts {
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+}
+.fs-201-hazards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.fs-201-hazards li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.fs-201-hazards .fs-badge { flex: none; }
+.fs-201-more { color: var(--text-secondary); }
+/* Seven statuses in lifecycle order, read DOWN the left column then the right. */
+.fs-201-counts {
+  display: grid;
+  grid-template-rows: repeat(4, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px var(--space-6);
+}
+.fs-201-counts li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.fs-201-counts li::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sp-solid);
+}
+.fs-201-count {
+  margin-left: auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.fs-201-counts [data-zero] { color: var(--text-secondary); }
 
 /* ===== SitStat By-Division roll-up (#353) ================================ */
 .fs-rollup {

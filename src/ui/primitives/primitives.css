@@ -911,7 +911,8 @@ p.fs-gate--disclaimer {
   right: 0;
   text-align: center;
   pointer-events: none;
-  white-space: nowrap; /* the next step is always fully legible */
+  white-space: normal; /* the next step is always fully legible: a narrow track wraps it, never cuts it */
+  text-wrap: balance;
 }
 /* advance label — primary weight; cleared past the at-rest knob (44 + 8) */
 .fs-slide--advance .fs-slide-label {

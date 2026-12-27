@@ -1,40 +1,42 @@
-import { useMemo } from 'react';
-import { currentIC, leaderOf, defaultPositionId } from '@core/org';
-import { openHazardsBySeverity } from '@core/hazard';
-import { useOperation, useShorePoints, useOrg, useHazards } from '@ui/hooks';
+import type { ReactNode } from 'react';
+import { currentIC } from '@core/org';
+import { severityWord } from '@core/hazard';
+import { STATUS_ORDER } from '@core/shorepoint';
+import { useOperation, useShorePoints, useOrg } from '@ui/hooks';
+import { Badge } from '@ui/primitives';
+import { STATUS_SHORT_LABEL } from '@ui/operations/cardParts';
+import { useOpenHazards, useSafetyOfficerLabel } from './IncidentChips';
+import { TYPE_LABEL } from './hazardLabels';
 import { useElapsed } from './useElapsed';
+
+// Worst-first hazards shown in full; the rest collapse to a count so the brief stays
+// on one screen above "Hand over command".
+const HAZARDS_SHOWN = 3;
 
 // The ICS-201 briefing card (#203, the v4.0 IC Command Checklist deliverable). Six
 // live SitStat datums assembled at render time from role history + the operation —
 // no manual entry, never stored on an event (the command-transfer brief is derived
-// the same way). Read-only; it rides the checklist drawer.
+// the same way). Read-only; it rides the checklist drawer and Transfer Command.
+// Shore points read as one count PER STATUS (workflow 22 step 3) — a single "N set"
+// counted only Secured, so a board with struts standing briefed as "0 set". Hazards
+// name severity, type and place, not only how many (Alex 2026-12-26).
 export function ICS201Brief() {
   const operation = useOperation();
   const shorePoints = useShorePoints();
   const positions = useOrg();
-  const hazards = useHazards();
-
-  const setCount = useMemo(
-    () => shorePoints.filter((sp) => sp.deletedAt == null && sp.status === 'secured').length,
-    [shorePoints],
-  );
-  const total = useMemo(() => shorePoints.filter((sp) => sp.deletedAt == null).length, [shorePoints]);
-  const openHazards = useMemo(
-    () => openHazardsBySeverity(hazards).filter((h) => h.mitigatedAt == null).length,
-    [hazards],
-  );
+  const openHazards = useOpenHazards();
+  const safetyName = useSafetyOfficerLabel() ?? 'Unassigned';
   const elapsed = useElapsed(operation?.createdAt);
 
   if (!operation) return null;
 
-  const ic = currentIC(positions);
-  const safety = positions[defaultPositionId(operation.id, 'safety')];
-  const safetyName = (safety && leaderOf(safety)?.label) ?? 'Unassigned';
+  const live = shorePoints.filter((sp) => sp.deletedAt == null);
+  const more = openHazards.length - HAZARDS_SHOWN;
 
-  const datum = (label: string, value: string) => (
-    <div className="fs-201-datum">
+  const datum = (label: string, value: ReactNode, wide = false) => (
+    <div className={`fs-201-datum${wide ? ' fs-201-datum--wide' : ''}`}>
       <span className="fs-201-label">{label}</span>
-      <span className="fs-201-value">{value}</span>
+      <div className="fs-201-value">{value}</div>
     </div>
   );
 
@@ -46,10 +48,42 @@ export function ICS201Brief() {
       <div className="fs-201-grid">
         {datum('Incident', operation.name)}
         {datum('Elapsed', elapsed)}
-        {datum('Incident Commander', ic?.label ?? 'Unassigned')}
+        {datum('Incident Commander', currentIC(positions)?.label ?? 'Unassigned')}
         {datum('Safety Officer', safetyName)}
-        {datum('Open hazards', openHazards === 0 ? 'None' : String(openHazards))}
-        {datum('Shore points', `${setCount} set · ${total} total`)}
+        {datum(
+          `Open hazards · ${openHazards.length}`,
+          openHazards.length === 0 ? (
+            'None'
+          ) : (
+            <ul className="fs-201-hazards">
+              {openHazards.slice(0, HAZARDS_SHOWN).map((h) => (
+                <li key={h.id}>
+                  <Badge variant="severity">{severityWord(h.severity)}</Badge>
+                  <span>
+                    {TYPE_LABEL[h.type]} · {h.location}
+                  </span>
+                </li>
+              ))}
+              {more > 0 && <li className="fs-201-more">+{more} more in the Hazard Log</li>}
+            </ul>
+          ),
+          true,
+        )}
+        {datum(
+          `Shore points · ${live.length}`,
+          <ul className="fs-201-counts">
+            {STATUS_ORDER.map((status) => {
+              const count = live.filter((sp) => sp.status === status).length;
+              return (
+                <li key={status} className={`is-${status}`} data-zero={count === 0 || undefined}>
+                  <span>{STATUS_SHORT_LABEL[status]}</span>
+                  <span className="fs-201-count">{count}</span>
+                </li>
+              );
+            })}
+          </ul>,
+          true,
+        )}
       </div>
     </section>
   );

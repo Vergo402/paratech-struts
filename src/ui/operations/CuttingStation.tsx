@@ -6,6 +6,7 @@ import { Badge, Button, EmptyState, MeasurementValue } from '@ui/primitives';
 import { useIsDesktop } from '@ui/primitives/useMediaQuery';
 import { usePeerCuts } from '@ui/hooks';
 import { ShorePointCard, SHORE_TYPE_LABELS, CuttingControls } from './ShorePointCard';
+import { PointNumberTag } from './PointNumberTag';
 import type { CapacityFlagValue } from './CapacityFlag';
 
 /**
@@ -73,10 +74,9 @@ export interface CuttingStationProps {
 }
 
 /**
- * The hero / up-next subtitle — "Div 2 · A-side · 3-Post 1 / 3". Composes the same
- * location fields the card's identity line uses (building → division → area), then
- * the shore type, then the group position. Distinct from the card's own line, which
- * leans on the assigned resource; here the cutter wants WHERE + WHICH cut.
+ * The hero / up-next subtitle — "Div 2 · A-side · 3-Post": WHERE the cut goes. The same
+ * location fields the card's identity line uses (building → division → area), then the
+ * shore type. WHICH cut it is (#N, label, post) is CutIdentity's job.
  */
 function cutSubtitle(sp: ShorePoint): string {
   const loc = [
@@ -84,11 +84,34 @@ function cutSubtitle(sp: ShorePoint): string {
     divisionLabel(sp.division),
     ...(sp.side ? [sideLabel(sp.side)] : []),
     ...(sp.area ? [sp.area] : []),
-    `${SHORE_TYPE_LABELS[sp.shoreType]}${
-      sp.groupIndex && sp.groupTotal ? ` ${sp.groupIndex} / ${sp.groupTotal}` : ''
-    }`,
+    SHORE_TYPE_LABELS[sp.shoreType],
   ];
   return loc.join(' · ');
+}
+
+/** WHICH cut this is — "#6 Foxtrot POST 2/3", the same tag + badge its board card
+ *  wears, so the piece can be marked and matched to its shore (Alex 2026-12-26). `seq`
+ *  is shared by a group, so the post badge always rides with it. A legacy point with
+ *  none of the three renders nothing. */
+function CutIdentity({ sp, large = false }: { sp: ShorePoint; large?: boolean }) {
+  const post = sp.groupIndex && sp.groupTotal ? `POST ${sp.groupIndex}/${sp.groupTotal}` : null;
+  if (sp.seq == null && !sp.label && !post) return null;
+  return (
+    <span className={`fs-cutstation-id${large ? ' fs-cutstation-id--hero' : ''}`}>
+      <PointNumberTag sp={sp} />
+      {sp.label && <span className="fs-cutstation-id-label">{sp.label}</span>}
+      {post && <Badge variant="label">{post}</Badge>}
+    </span>
+  );
+}
+
+/** The one-line form for a sentence — " (#6, Post 2/3)"; empty when neither exists. */
+function cutRef(sp: ShorePoint): string {
+  const parts = [
+    ...(sp.seq != null ? [`#${sp.seq}`] : []),
+    ...(sp.groupIndex && sp.groupTotal ? [`Post ${sp.groupIndex}/${sp.groupTotal}`] : []),
+  ];
+  return parts.length > 0 ? ` (${parts.join(', ')})` : '';
 }
 
 /** The wood half of the hero math line — "6×6 header + footer", or "6×6 header − 4×4
@@ -258,6 +281,7 @@ export function CuttingStation({
       <span className="fs-cutstation-hero-badge">
         {sawId && multiSaw ? `Saw ${sawId} · cut this now` : 'Cut this now'}
       </span>
+      <CutIdentity sp={sp} large />
       <p className="fs-cutstation-hero-num">
         <MeasurementValue eighths={cutEighths(sp)} />
       </p>
@@ -346,8 +370,11 @@ export function CuttingStation({
         {i + 1}
       </span>
       <span className="fs-cutstation-row-body">
-        <span className="fs-cutstation-row-num">
-          <MeasurementValue eighths={cutEighths(sp)} />
+        <span className="fs-cutstation-row-line">
+          <span className="fs-cutstation-row-num">
+            <MeasurementValue eighths={cutEighths(sp)} />
+          </span>
+          <CutIdentity sp={sp} />
         </span>
         <span className="fs-cutstation-row-where">{cutSubtitle(sp)}</span>
       </span>
@@ -450,7 +477,7 @@ export function CuttingStation({
         <p className="fs-cutstation-mutedline">
           {otherBusy.map(({ sawId, sp: osp }) => (
             <span key={sawId}>
-              Saw {sawId} is on its own cut{osp.seq ? ` (SP-${osp.seq})` : ''} — not in your queue.
+              Saw {sawId} is on its own cut{cutRef(osp)} — not in your queue.
             </span>
           ))}
         </p>
@@ -484,10 +511,10 @@ export function CuttingStation({
                 onClick={() => setViewSaw(sawId)}
               >
                 <span className="fs-cutstation-station-letter">Saw {sawId}</span>
+                {sp && <CutIdentity sp={sp} />}
                 {sp ? (
                   <span className="fs-cutstation-station-now">
                     Cutting <MeasurementValue eighths={cutEighths(sp)} />
-                    {sp.seq ? ` · SP-${sp.seq}` : ''}
                   </span>
                 ) : (
                   <span className="fs-cutstation-station-now is-idle">Idle — no cut claimed</span>

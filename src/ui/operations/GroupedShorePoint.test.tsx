@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { slideToCommit } from '@ui/primitives/Slider.testkit';
 import { GroupedShorePoint } from './GroupedShorePoint';
 import type { ShorePoint, ShorePointStatus } from '@core/schema';
@@ -272,5 +272,36 @@ describe('GroupedShorePoint', () => {
     expect(within(card('sp-1')).queryByText('Slide to set Wood Shore Secured')).toBeNull();
     expect(within(card('sp-1')).getByText('Re-cut before securing. Slide back to the Cutting Station.')).toBeInTheDocument();
     expect(within(card('sp-2')).getByText('Slide to set Wood Shore Secured')).toBeInTheDocument();
+  });
+});
+
+describe('GroupedShorePoint at ≥768px — tabs on top', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const stubWide = () =>
+    vi.stubGlobal('matchMedia', (q: string) => ({
+      matches: q === '(min-width: 768px)',
+      media: q,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+
+  it('gives the front card the full lane width and lists every member as a tab', async () => {
+    stubWide();
+    const user = userEvent.setup();
+    const { container } = render(<GroupedShorePoint members={THREE} />);
+    // The 60px inset for fallen tabs is what crushed the card to 34px.
+    expect(front().style.marginLeft).toBe('');
+    expect(container.querySelector('.fs-gs-tab')).toBeNull();
+    expect(container.querySelectorAll('.fs-gs-toptab')).toHaveLength(3);
+    expect(screen.getByRole('button', { name: 'Post 1, in front' })).toHaveAttribute('aria-current', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Bring Post 3 to front' }));
+    expect(front()).toHaveAttribute('data-sp-id', 'sp-3');
+    expect(front()).toHaveFocus();
+    // Every member stays findable by the board's scroll target, exactly once.
+    for (const id of ['sp-1', 'sp-2', 'sp-3']) expect(container.querySelectorAll(`[data-sp-id="${id}"]`)).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: 'Show all 3 cards' }));
+    expect(container.querySelectorAll('.fs-gs-member')).toHaveLength(3);
   });
 });

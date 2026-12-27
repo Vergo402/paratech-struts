@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import type { ShorePoint } from '@core/schema';
-import { strutSysKey } from '@core/load';
 import {
   bomModelLabel,
   cutTooSmall,
@@ -9,6 +8,7 @@ import {
   pendingNeedModels,
 } from '@core/shorepoint';
 import { Badge, Button, Card, MeasurementValue, Slider } from '@ui/primitives';
+import { PointNumberTag } from './PointNumberTag';
 import { SHORE_TYPE_LABELS, cardLocation, cardLabelType, cardValueEighths, cardValueLabel, isCutPhase } from './cardParts';
 import type { HazardSeverity } from '@core/hazard';
 import { CapacityFlag, type CapacityFlagValue } from './CapacityFlag';
@@ -262,22 +262,6 @@ export function ShorePointCard({
   // at all: silent-absent is honest, silent-SAFE is not.
   const capacityFlag = capacityFlagProp ?? null;
 
-  // Created-order number tab (top-left): a ghost outline while no strut is
-  // assigned, then FILLS with the deployed strut's SYSTEM color (gold/grey/
-  // lockstroke) once equipped — outline-vs-fill keeps a Grey-system point distinct
-  // from a pending one. The number is text, so identity is never color-only
-  // (Principle 9). Stable across deletion + shared within a group (schema seq).
-  const tabSysKey = deployedStrut?.model ? strutSysKey(deployedStrut.model) : null;
-  const numberTab =
-    sp.seq != null ? (
-      <span
-        className={`fs-spc-tab${tabSysKey ? ` is-${tabSysKey}` : ' is-empty'}`}
-        aria-label={`Shore point number ${sp.seq}`}
-      >
-        #{sp.seq}
-      </span>
-    ) : null;
-
   // Card identity (Alex 2026-07-03): the LOCATION is the primary/focus line; the
   // label + type ride the secondary line; the assigned apparatus is a top-right
   // pill (below), not inline. Shared across all three views via cardParts.
@@ -301,7 +285,7 @@ export function ShorePointCard({
     <>
       {/* Location leads (the focus); label · type on the secondary line. */}
       <span className="fs-spc-identity">
-        {numberTab}
+        <PointNumberTag sp={sp} />
         <span className="fs-spc-identity-text">
           <span className="fs-spc-title">{location || '—'}</span>
           {labelType && <span className="fs-spc-where">{labelType}</span>}

@@ -78,6 +78,7 @@ This is **workstation-instancing under Operations** (like running more than one 
 ## The cut card
 
 - **Cut length is the one promoted number** ([`card.md`](../03-primitives/card.md) cut-table emphasis — v3 renders it 36px bold; v4 promotes via size + weight + the cutting hue, never a loud fill). Shown as **opening → expected cut** with the 1/8″ diagonal fraction ([ADR-012](../11-decisions/ADR-012-measurement-precision-eighth-inch.md), [`typography.md`](../07-design-system/typography.md)).
+- **Every cut names its shore point** (Alex 2026-12-26): the card's own `#N` tag, the label, and the post badge ("#6 Foxtrot · POST 2/3"), on the hero, the up-next rows and the saw-picker cards. A 3-Post puts three identical lengths in the queue; without the identity a cut piece cannot be marked or matched. `#N` is shared by a group, so the post badge always rides with it. The strut model stays off this surface.
 - **Optional actual-cut [`input`](../03-primitives/input.md):** the cutter may record what they actually cut; if it differs from expected, the card shows the **expected-vs-actual diff** (faithful to v3) as a [`badge`](../03-primitives/badge.md), not an error.
 - **Deduction context** (header/footer/connectors) is available for the cutter to verify the math, demoted beneath the cut length.
 - **Capacity is not shown** (demoted, [`00-ia-foundation.md`](00-ia-foundation.md)).

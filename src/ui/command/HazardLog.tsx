@@ -9,6 +9,7 @@ import { BottomSheetPicker, InlineSegmented } from '@ui/picker';
 import { useCommit, useDeviceUid, useDeviceUidValue, useHazards, useOperation, usePermissions, useUserManager } from '@ui/hooks';
 import { download } from '@ui/util/download';
 import { clock } from '@ui/util/time';
+import { TYPE_LABEL, TYPE_OPTIONS } from './hazardLabels';
 
 // The ICS-208 hazard register (#394, 09-workflows/21-hazard-log.md). Make hazards
 // VISIBLE to everyone, BLOCKING to no one (Principle 10): any role adds via a
@@ -18,17 +19,6 @@ import { clock } from '@ui/util/time';
 // never gates it.
 // All data plumbing (schema/events/reducer/sort/attribution) is pre-built; this is
 // the UI. Renders both as the desktop Command-Deck pane and inside the phone Sheet.
-
-// Display labels — the Add picker and the register rows share these. The full
-// names live here (the schema stores the enum).
-const TYPE_OPTIONS: { value: HazardType; label: string }[] = [
-  { value: 'structural', label: 'Structural instability' },
-  { value: 'utility', label: 'Utility' },
-  { value: 'atmospheric', label: 'Atmospheric' },
-  { value: 'fall', label: 'Fall' },
-  { value: 'other', label: 'Other' },
-];
-const TYPE_LABEL = Object.fromEntries(TYPE_OPTIONS.map((o) => [o.value, o.label])) as Record<HazardType, string>;
 
 const SEVERITY_OPTIONS = [
   { value: 'low' as const, label: 'Low' },

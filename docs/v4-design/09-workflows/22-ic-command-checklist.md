@@ -139,8 +139,10 @@ reverse of a reversible attestation, not a destructive act.
 │  Cascade Building Fire · OP 1     │  ← op name (live)
 │  Elapsed 02:41 · IC Capt. Reyes   │  ← elapsed + current IC (live)
 │  Safety Officer · Lt. Cho         │  ← (live)
-│  2 open hazards                   │  ← open-hazard count (live)
-│  Returned 12 · Secured 0 · …      │  ← shore-point status counts (live)
+│  Open hazards · 2                 │  ← count, then the worst three by
+│   HIGH Structural · Div 1, side B │     severity, type and place (live)
+│  Shore points · 14                │  ← one count per status, all seven,
+│   Pending 1 · Assigned 1 · …      │     zeros included (live)
 └──────────────────────────────────┘
 ```
 
