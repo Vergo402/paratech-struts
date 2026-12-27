@@ -7,8 +7,7 @@ function GuestSignInGate() {
   const navigate = useNavigate();
   return (
     <div className="flex min-h-full flex-col gap-5 p-5">
-      {/* auto margins (inline — the Tailwind spacing utilities aren't generated in this
-          theme) center the card mid-pane; short viewports scroll instead of clipping */}
+      {/* auto margins center the card mid-pane; short viewports scroll instead of clipping */}
       <div
         className="mx-auto flex w-full flex-col gap-5"
         style={{ width: '100%', maxWidth: 568, margin: 'auto' }}

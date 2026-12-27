@@ -71,7 +71,7 @@ export function CreateDepartmentScreen() {
         </span>
       </header>
 
-      <div className="mx-auto flex w-full flex-col gap-5" style={{ maxWidth: 568 }}>
+      <div className="fs-account-form mx-auto flex w-full flex-col gap-5" style={{ maxWidth: 568 }}>
         <div className="flex flex-col gap-2">
           <h1 style={{ font: 'var(--type-headline-1)' }}>Create department</h1>
           <p className="text-ink-tertiary" style={{ font: 'var(--type-body-lg)' }}>

@@ -87,7 +87,7 @@ export function JoinDepartmentScreen() {
         </span>
       </header>
 
-      <div className="mx-auto flex w-full flex-col gap-5" style={{ maxWidth: 568 }}>
+      <div className="fs-account-form mx-auto flex w-full flex-col gap-5" style={{ maxWidth: 568 }}>
         <h1 style={{ font: 'var(--type-headline-1)' }}>Join department</h1>
 
         <div className="flex flex-col gap-3">
@@ -105,7 +105,7 @@ export function JoinDepartmentScreen() {
             <span style={{ flex: 1, height: 1, background: 'var(--surface-stroke)' }} />
           </div>
 
-          <div className="flex items-end gap-2">
+          <div className="flex items-start gap-2">
             <div className="flex-1">
               <TextField
                 label="Enter it by hand"
@@ -119,9 +119,11 @@ export function JoinDepartmentScreen() {
                 autoComplete="off"
               />
             </div>
-            <Button variant="secondary" size="standard" onPress={paste}>
-              Paste
-            </Button>
+            <div className="fs-account-paste">
+              <Button variant="secondary" onPress={paste}>
+                Paste
+              </Button>
+            </div>
           </div>
         </div>
 

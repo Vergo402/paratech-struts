@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+/* Vite's root is src/app, so Tailwind does not see src/ui without this line. */
+@source "../ui";
+
 /* ============================================================================
    Tailwind v4 ⇄ design-token bridge (ADR-023).
    The tokens live in tokens.css under :root + [data-theme="x"]. Here we expose
@@ -95,6 +98,18 @@ body {
 .fs-set-identity:focus-visible,
 .fs-set-row:focus-visible {
   outline: 2px solid var(--accent);
+}
+
+/* ---- account screens: sign in, create / join department, set password ------- */
+/* The form column has a space-5 gap. Keep each hint 6px below its own button, and
+   let the empty live region (it must stay in the DOM) take no space. */
+.fs-account-form > .fs-button-reason { margin-top: calc(6px - var(--space-5)); }
+.fs-account-form > .fs-field-msg:empty { margin-top: calc(-1 * var(--space-5)); }
+/* Paste starts below the field label (one label line + the field gap), so it stays
+   in line with the input when an error shows under it. */
+.fs-account-paste {
+  font: var(--type-body-medium);
+  padding-top: calc(1lh + var(--space-1));
 }
 
 /* ---- app shell: scroll pane + the fixed 5-tab bottom nav (ADR-014) -------- */

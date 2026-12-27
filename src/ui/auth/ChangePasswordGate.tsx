@@ -117,7 +117,7 @@ function ChangePasswordScreen({ onDone }: { onDone: () => Promise<AdminMutationR
           Field<b>Shore</b>
         </span>
       </header>
-      <div className="mx-auto flex w-full flex-col gap-5" style={{ maxWidth: 568 }}>
+      <div className="fs-account-form mx-auto flex w-full flex-col gap-5" style={{ maxWidth: 568 }}>
         {/* Centered lock header — the accepted mockup's panel 5. */}
         <div className="flex flex-col items-center gap-2" style={{ textAlign: 'center' }}>
           <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true" style={{ color: 'var(--accent)' }}>
