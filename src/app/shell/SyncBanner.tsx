@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useOverridden, useSession, useSyncStatus } from '@ui/hooks';
-import { clockTime } from '@ui/util/time';
+import { clockTime, dateClock } from '@ui/util/time';
 
 /**
  * SyncBanner — the member sync trust signal between header and scroll pane
@@ -15,7 +15,7 @@ import { clockTime } from '@ui/util/time';
  */
 export function SyncBanner() {
   const { identity } = useSession();
-  const { online, pendingCount, pendingJoin, pendingDeptPush, syncError } = useSyncStatus();
+  const { online, offlineSince, pendingCount, pendingJoin, pendingDeptPush, syncError } = useSyncStatus();
   const overridden = useOverridden();
   const [expanded, setExpanded] = useState(false);
 
@@ -46,16 +46,7 @@ export function SyncBanner() {
     );
   }
 
-  if (!online) {
-    return (
-      <div className="fs-sync-banner fs-sync-banner--warning" role="status">
-        <span className="fs-sync-banner-text">
-          Offline{pendingCount > 0 ? ` — ${changes(pendingCount)} saved on this device` : ''} — will sync
-          when you reconnect
-        </span>
-      </div>
-    );
-  }
+  if (!online) return <OfflineBanner since={offlineSince} pendingCount={pendingCount} />;
 
   if (pendingCount > 0) {
     // Stuck (writes failing, not progressing) must NOT read as "Syncing…" — a trust
@@ -121,6 +112,41 @@ export function SyncBanner() {
 
   // Online + nothing queued → no banner (quiet success).
   return null;
+}
+
+// Offline = the board is OLD, not only "my changes wait". Says when other crews' updates
+// stopped, so an IC never reads stale counts as current (Alex 2026-12-26).
+function OfflineBanner({ since, pendingCount }: { since: number | null; pendingCount: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(t);
+  }, []);
+  const sameDay = since != null && new Date(since).toDateString() === new Date(now).toDateString();
+  return (
+    <div className="fs-sync-banner fs-sync-banner--warning" role="status">
+      <span className="fs-sync-banner-text fs-sync-banner-text--offline">
+        <strong>
+          Offline
+          {since != null && ` since ${sameDay ? clockTime(since) : dateClock(since)}`}
+          {/* Ticks, so it stays out of the live region: the start time is the news. */}
+          {since != null && <span aria-hidden="true"> ({age(now - since)})</span>}
+        </strong>
+        <span>
+          Updates from other crews have stopped. Your {pendingCount > 0 ? changes(pendingCount) : 'changes'}{' '}
+          {pendingCount === 1 ? 'syncs' : 'sync'} when you reconnect.
+        </span>
+      </span>
+    </div>
+  );
+}
+
+function age(ms: number): string {
+  const min = Math.floor(Math.max(0, ms) / 60_000);
+  if (min < 1) return 'under 1 min';
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  return h < 24 ? `${h} h ${min % 60} min` : `${Math.floor(h / 24)} d ${h % 24} h`;
 }
 
 function changes(n: number): string {

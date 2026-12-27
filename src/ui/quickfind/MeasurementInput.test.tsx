@@ -161,3 +161,94 @@ describe('MeasurementInput', () => {
     expect(inchesField()).toHaveValue('88');
   });
 });
+
+// Alex 2026-12-26, Version A: 6.5 used to become 65, 2.5 ft became 25 ft, and a pasted
+// "1 1/2" became 112. Read an exact eighth; stop everything else.
+describe('MeasurementInput — typed fractions', () => {
+  const strip = (name: string) => screen.getByRole('radio', { name });
+
+  it.each([
+    ['6.5', 6 * 8 + 4, '1/2 inch'],
+    ['30.25', 30 * 8 + 2, '1/4 inch'],
+    ['6.125', 6 * 8 + 1, '1/8 inch'],
+    ['.75', 6, '3/4 inch'],
+    ['1 1/2', 12, '1/2 inch'],
+    ['6.0', 48, 'zero eighths'],
+  ])('reads %s and lights the strip', async (typed, expected, lit) => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.type(inchesField(), typed);
+    expect(eighths()).toBe(expected);
+    expect(inchesField()).toHaveValue(typed);
+    expect(inchesField()).toHaveAttribute('aria-invalid', 'false');
+    expect(strip(lit)).toBeChecked();
+    expect(screen.getByText(/read as/i)).toBeInTheDocument();
+  });
+
+  it('reads a pasted 1 1/2 the same way', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(inchesField());
+    await user.paste('1 1/2');
+    expect(eighths()).toBe(12);
+  });
+
+  it.each(['6.3', '6,5', '-6', '1 1/3', '1 9/8', '1 1/0', '1.2.5'])('stops %s: no value, box marked, text kept', async (typed) => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(inchesField());
+    await user.paste(typed);
+    expect(eighths()).toBe(0);
+    expect(inchesField()).toHaveValue(typed);
+    expect(inchesField()).toHaveAttribute('aria-invalid', 'true');
+    expect(inchesField()).toHaveAccessibleDescription(/tap the fraction below/i);
+  });
+
+  it('stops a point in the feet box, and keeps the picked fraction for when it is fixed', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.type(inchesField(), '6');
+    await user.click(strip('1/2 inch'));
+    await user.type(feetField(), '2.5');
+    expect(eighths()).toBe(0);
+    expect(feetField()).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText(/feet take whole numbers only/i)).toBeInTheDocument();
+    await user.clear(feetField());
+    await user.type(feetField(), '2');
+    expect(eighths()).toBe(2 * 96 + 6 * 8 + 4); // the half inch survived
+  });
+
+  it('whole inches typed over 6.5 drop its half: 7, never 7 1/2', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.type(inchesField(), '6.5');
+    await user.clear(inchesField());
+    await user.type(inchesField(), '7');
+    expect(eighths()).toBe(7 * 8);
+    expect(strip('zero eighths')).toBeChecked();
+  });
+
+  it('deleting back from 6.5 to 6 drops the half too', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.type(inchesField(), '6.5{Backspace}{Backspace}');
+    expect(inchesField()).toHaveValue('6');
+    expect(eighths()).toBe(48);
+  });
+
+  it('a strip tap fixes 6.3 in one step and keeps the 6', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.type(inchesField(), '6.3');
+    await user.click(strip('1/4 inch'));
+    expect(inchesField()).toHaveValue('6');
+    expect(eighths()).toBe(6 * 8 + 2);
+  });
+
+  it('a picked fraction still survives a change of whole inches', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={6 * 8 + 4} />);
+    await user.type(inchesField(), '0'); // 6 → 60
+    expect(eighths()).toBe(60 * 8 + 4);
+  });
+});

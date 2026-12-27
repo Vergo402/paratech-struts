@@ -356,3 +356,27 @@ describe('CommandRail + SafetyOfficerChip — same label by construction (#490 N
     expect(chipValue()).toHaveClass('is-unassigned');
   });
 });
+
+describe('CommandRail — one person as IC and Safety Officer', () => {
+  const hold = (key: 'ic' | 'safety', r: { ref: 'individual' | 'account'; value: string; label: string }) => {
+    const id = defaultPositionId('op1', key);
+    orgPositions = { ...orgPositions, [id]: { ...orgPositions[id]!, assignedResources: [r] } };
+  };
+
+  it('flags the Safety row, also when command follows an account and Safety is a typed name', () => {
+    hold('safety', { ref: 'individual', value: 'Lt. Okafor', label: 'Lt. Okafor' });
+    hold('ic', { ref: 'account', value: 'acct-9', label: 'Lt. Okafor' });
+    render(<CommandRail />);
+    expect(screen.getByText('Also the IC. Assign a new Safety Officer.')).toBeInTheDocument();
+  });
+
+  it('stays quiet for two people, and when Safety is unassigned', () => {
+    hold('ic', { ref: 'individual', value: 'Lt. Okafor', label: 'Lt. Okafor' });
+    const { unmount } = render(<CommandRail />);
+    expect(screen.queryByText(/Also the IC/)).toBeNull();
+    unmount();
+    hold('safety', { ref: 'individual', value: 'FF Alvarez', label: 'FF Alvarez' });
+    render(<CommandRail />);
+    expect(screen.queryByText(/Also the IC/)).toBeNull();
+  });
+});

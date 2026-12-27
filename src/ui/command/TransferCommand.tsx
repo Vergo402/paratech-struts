@@ -1,12 +1,12 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { OrgResourceRef } from '@core/schema';
-import { currentIC, positionForResource, sameResource } from '@core/org';
+import { currentIC, isSafetyOfficer, positionForResource, sameResource } from '@core/org';
 import { Button, TextField, claimOverlay, releaseOverlay, isTopOverlay } from '@ui/primitives';
-import { useApparatus, useOrg, useRoster, useShorePoints } from '@ui/hooks';
+import { useApparatus, useOperation, useOrg, useRoster, useShorePoints } from '@ui/hooks';
 import { useOrgCommit } from './useOrgCommit';
 import { ICS201Brief } from './ICS201Brief';
-import { BackChevronIcon, CheckIcon } from './icons';
+import { AlertIcon, BackChevronIcon, CheckIcon } from './icons';
 
 /**
  * Transfer Command — the full-screen takeover (ADR-016: consequential enough to own the
@@ -46,6 +46,7 @@ function mintClaimCode(): string {
 }
 
 export function TransferCommand({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const operation = useOperation();
   const positions = useOrg();
   const roster = useRoster(true); // department members (accounts), minus me
   const { roster: apparatusRoster } = useApparatus(); // full department roster — filtered to the op below
@@ -242,6 +243,7 @@ export function TransferCommand({ open, onClose }: { open: boolean; onClose: () 
                 <span className="fs-cmd-eyebrow">On the org chart</span>
                 <ul className="fs-assign-list" aria-label="On the org chart">
                   {candidates.map((r) => {
+                    const at = positionForResource(positions, r)?.title;
                     const on = !typed && picked != null && sameResource(picked, r);
                     return (
                       <li key={`${r.ref}:${r.value}`}>
@@ -256,8 +258,10 @@ export function TransferCommand({ open, onClose }: { open: boolean; onClose: () 
                         >
                           <span className="fs-assign-name">{r.label}</span>
                           <span className="fs-assign-meta">
+                            {at}
                             {on && (
                               <>
+                                {at && ' · '}
                                 <CheckIcon /> selected
                               </>
                             )}
@@ -322,6 +326,16 @@ export function TransferCommand({ open, onClose }: { open: boolean; onClose: () 
           </div>
 
           <div className="fs-xfer-foot">
+            {/* Warn, never block: a small incident can run this way, and the seat is never
+                cleared for them. The Command rail keeps saying it after the handoff. */}
+            <div role="status">
+              {toResource && operation && isSafetyOfficer(positions, operation.id, toResource) && (
+                <p className="fs-xfer-warn">
+                  <AlertIcon />
+                  <span>{toResource.label} is the Safety Officer. After the handoff, assign a new one.</span>
+                </p>
+              )}
+            </div>
             <Button variant="primary" size="standard" disabled={!toResource} onPress={transfer}>
               Hand over command
             </Button>

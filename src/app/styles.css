@@ -205,6 +205,14 @@ body {
   align-items: center;
   font: var(--type-body-medium);
 }
+.fs-sync-banner-text--offline {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--space-2) 0;
+  font: var(--type-body);
+}
+.fs-sync-banner-text--offline strong { font: var(--type-body-medium); font-weight: 700; }
 .fs-sync-banner--warning .fs-sync-banner-text {
   color: var(--status-cutting-text);
 }

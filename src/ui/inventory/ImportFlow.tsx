@@ -1,6 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { STRUTS, BASE_PLATES } from '@core/load';
+import { SYSTEM_LABELS } from './systemLabels';
 import { Button, Modal, TextField, useNativeControls } from '@ui/primitives';
 import { BottomSheetPicker, FullScreenList, PowerSelect, type SheetPickerOption } from '@ui/picker';
 import {
@@ -531,7 +532,7 @@ export function ImportFlow({ open, onClose, opActive, importRows }: ImportFlowPr
                   <ul className="fs-import-readylist">
                     {importable.map((o) => {
                       const r = o.row as ParsedImportRow;
-                      const desc = r.type === 'strut' ? r.model : r.type === 'extension' ? `${r.length}″ extension` : BASE_PLATES.find((p) => p.id === r.plateId)?.name;
+                      const desc = r.type === 'strut' ? r.model : r.type === 'extension' ? `${r.system ? `${SYSTEM_LABELS[r.system]} ` : ''}${r.length}″ extension` : BASE_PLATES.find((p) => p.id === r.plateId)?.name;
                       return (
                         <li key={o.line}>
                           {r.apparatus} · {desc} · ×{r.quantity}

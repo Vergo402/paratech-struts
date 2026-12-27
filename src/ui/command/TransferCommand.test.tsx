@@ -26,6 +26,7 @@ vi.mock('./useOrgCommit', () => ({ useOrgCommit: () => mockEmit }));
 // The ICS-201 brief pulls its own hook graph (SitStat) — not under test here.
 vi.mock('./ICS201Brief', () => ({ ICS201Brief: () => null }));
 vi.mock('@ui/hooks', () => ({
+  useOperation: () => ({ id: 'op1' }),
   useOrg: () => positions,
   useRoster: () => [],
   useApparatus: () => ({ roster: apparatusRoster, add: vi.fn(), remove: vi.fn() }),
@@ -175,5 +176,34 @@ describe('TransferCommand — apparatus targets (#489)', () => {
     expect(screen.getByText(/No one else is assigned yet/)).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Apparatus on scene' })).toBeInTheDocument();
     expect(within(screen.getByRole('list', { name: 'Apparatus on scene' })).getByText('Rescue 1')).toBeInTheDocument();
+  });
+});
+
+describe('TransferCommand — the pick is the Safety Officer', () => {
+  const safetyId = defaultPositionId('op1', 'safety');
+  const okafor = { ref: 'individual', value: 'Lt. Okafor', label: 'Lt. Okafor' } as const;
+  beforeEach(() => {
+    positions = { ...positions, [safetyId]: { ...positions[safetyId]!, assignedResources: [okafor] } };
+  });
+
+  it('shows the position on the person row, warns on the pick, and still allows the handoff', async () => {
+    const user = userEvent.setup();
+    render(<TransferCommand open onClose={vi.fn()} />);
+    const row = screen.getByRole('button', { name: /Lt\. Okafor/ });
+    expect(row).toHaveTextContent('Safety Officer');
+    expect(screen.queryByText(/assign a new one/)).toBeNull();
+    await user.click(row);
+    expect(screen.getByText('Lt. Okafor is the Safety Officer. After the handoff, assign a new one.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Hand over command' }));
+    expect(mockEmit).toHaveBeenCalledWith(expect.objectContaining({ type: 'CommandTransferInitiated' }));
+  });
+
+  it('warns when the same name is typed, and not for anyone else', async () => {
+    const user = userEvent.setup();
+    render(<TransferCommand open onClose={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: /BC Smith/ }));
+    expect(screen.queryByText(/assign a new one/)).toBeNull();
+    await user.type(screen.getByLabelText('Transfer to someone new'), 'lt. okafor');
+    expect(screen.getByText(/is the Safety Officer/)).toBeInTheDocument();
   });
 });

@@ -256,6 +256,8 @@
   font: var(--type-mono);
   color: var(--text-tertiary);
 }
+/* The system tells two identical lengths apart, so it reads stronger than a range. */
+.fs-inv-row-sub--system { color: var(--text-secondary); }
 
 /* 3px depletion bar (craft.md §4): available/quantity, pre-attentive */
 .fs-inv-bar {

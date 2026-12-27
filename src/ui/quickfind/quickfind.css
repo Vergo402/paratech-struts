@@ -33,6 +33,10 @@
   transition: border-color var(--motion-micro) var(--ease-micro);
 }
 .fs-meas-field:focus-within { border-color: var(--accent); }
+.fs-meas-field.is-invalid { border-color: var(--danger-ink); }
+.fs-meas-msg:empty { display: none; }
+.fs-meas-problem { font: var(--type-body-medium); color: var(--danger-ink); }
+.fs-meas-read { font: var(--type-body-lg); font-weight: 600; color: var(--text-primary); }
 .fs-meas-field-input {
   flex: 1 1 0;
   min-width: 0;

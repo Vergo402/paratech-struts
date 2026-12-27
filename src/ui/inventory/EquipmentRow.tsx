@@ -1,6 +1,7 @@
 import { STRUTS, BASE_PLATES } from '@core/load';
 import { Badge } from '@ui/primitives';
 import type { StockRow } from '@core/schema';
+import { SYSTEM_LABELS } from './systemLabels';
 
 // One stock row (craft.md): identity + 3px depletion bar + one status chip, and the
 // hero-numeral count (available dominant, "/ total" as the quiet denominator). The
@@ -21,12 +22,17 @@ export function itemLabel(item: StockRow): { label: string; sub?: string } {
     const s = STRUTS.find((x) => x.model === item.model);
     return { label: item.model ?? 'Strut', sub: s ? `${s.collapsed}″–${s.extended}″` : undefined };
   }
-  if (item.type === 'extension') return { label: `${item.length}″ extension` };
+  if (item.type === 'extension') {
+    // Three systems share the same lengths and do not interchange: name the system.
+    return { label: `${item.length}″ extension`, sub: item.system ? SYSTEM_LABELS[item.system] : undefined };
+  }
   return { label: BASE_PLATES.find((x) => x.id === item.plateId)?.name ?? 'Plate' };
 }
 
 export function EquipmentRow({ item, onIncrement, onDecrement, readOnly = false }: EquipmentRowProps) {
   const { label, sub } = itemLabel(item);
+  const isExtension = item.type === 'extension';
+  const spoken = isExtension && sub ? `${sub} ${label}` : label;
   const deployed = item.quantity - item.available;
   const canDecrement = item.available > 0;
   // #499 — `available` is signed: negative = over-allocated (two offline devices each took the
@@ -40,7 +46,7 @@ export function EquipmentRow({ item, onIncrement, onDecrement, readOnly = false 
     <div className="fs-inv-row">
       <div className="fs-inv-row-id">
         <span className="fs-inv-row-label">{label}</span>
-        {sub && <span className="fs-inv-row-sub">{sub}</span>}
+        {sub && <span className={`fs-inv-row-sub${isExtension ? ' fs-inv-row-sub--system' : ''}`}>{sub}</span>}
         <span className="fs-inv-bar" aria-hidden="true">
           <i
             className={low ? 'fs-inv-bar-fill fs-inv-bar-fill--low' : 'fs-inv-bar-fill'}
@@ -63,7 +69,7 @@ export function EquipmentRow({ item, onIncrement, onDecrement, readOnly = false 
             type="button"
             className="fs-inv-step"
             aria-label={
-              canDecrement ? `Decrease ${label} quantity` : `Decrease ${label} quantity, none available`
+              canDecrement ? `Decrease ${spoken} quantity` : `Decrease ${spoken} quantity, none available`
             }
             aria-disabled={!canDecrement}
             disabled={!canDecrement}
@@ -86,7 +92,7 @@ export function EquipmentRow({ item, onIncrement, onDecrement, readOnly = false 
           <button
             type="button"
             className="fs-inv-step"
-            aria-label={`Increase ${label} quantity`}
+            aria-label={`Increase ${spoken} quantity`}
             onClick={() => onIncrement(item.id)}
           >
             +

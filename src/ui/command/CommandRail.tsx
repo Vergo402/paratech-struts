@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { ShorePointStatus } from '@core/schema';
 import { STATUS_ORDER, STATUS_LABELS } from '@core/shorepoint';
-import { currentIC, leaderOf, defaultPositionId, canAccept, sameResource } from '@core/org';
+import { currentIC, leaderOf, defaultPositionId, canAccept, isSafetyOfficer, sameResource } from '@core/org';
 import { openHazardsBySeverity, severityWord } from '@core/hazard';
 import { Badge, Button, Card, Segmented, Sheet, StatStrip, TextField, useIsDesktop } from '@ui/primitives';
 import { AlertIcon, ChevronRightIcon, FlagIcon, OrgGlyphIcon, PendingClockIcon } from './icons';
@@ -209,6 +209,11 @@ export function CommandRail({
         <div className="fs-cmd-staff-row">
           <span className="fs-cmd-eyebrow">Safety Officer</span>
           <span className={`fs-cmd-staff-name${safetyLabel ? '' : ' is-unassigned'}`}>{safetyName}</span>
+          {ic && isSafetyOfficer(positions, operation.id, ic) && (
+            <span className="fs-cmd-staff-flag">
+              <AlertIcon /> Also the IC. Assign a new Safety Officer.
+            </span>
+          )}
         </div>
       </Card>
 

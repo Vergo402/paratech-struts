@@ -208,6 +208,11 @@ commander and confirms; this **initiates** the transfer (logs a role-history "in
 including End Operation, while the transfer is **Pending** (Step 4-P). This is the literal fireground
 rule: *you keep command until the other party acknowledges they have it.*
 
+**The incoming IC may already be the Safety Officer: warn, never block** (Alex 2026-12-26). Person rows show the
+position each one holds. Picking the Safety Officer puts "… is the Safety Officer. After the handoff, assign a new
+one." above the button. After Accept, the Safety row on Command reads "Also the IC. Assign a new Safety Officer."
+until the two differ. The seat is never cleared automatically. The match is the same org-chart entry or the same name.
+
 **The transfer brief is a real, auto-assembled SitStat snapshot — not an empty form.** In v4.0 it carries
 the six live datums the receiving IC needs at the handoff — **operation name, elapsed time, current IC,
 Safety Officer, open-hazard count, shore-point status counts** — pulled from the role history + the

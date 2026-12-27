@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -20,6 +20,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 }));
 
 import { SyncBanner } from './SyncBanner';
+import { dateClock } from '@ui/util/time';
 
 const GUEST = { identity: { kind: 'guest' }, signIn: vi.fn(), createAccount: vi.fn(), signOut: vi.fn() };
 const MEMBER = { identity: { kind: 'member', accountId: 'a1', displayName: 'X' }, signIn: vi.fn(), createAccount: vi.fn(), signOut: vi.fn() };
@@ -53,6 +54,33 @@ describe('SyncBanner — member sync status (Increment 4)', () => {
     render(<SyncBanner />);
     expect(screen.getByText(/offline/i)).toBeInTheDocument();
     expect(screen.getByText(/3 changes/)).toBeInTheDocument();
+  });
+
+  it('offline says when other crews\u2019 updates stopped and how long ago', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date(2026, 11, 26, 21, 53));
+      mockUseSyncStatus.mockReturnValue({ ...SYNCED, online: false, offlineSince: new Date(2026, 11, 26, 21, 41).getTime() });
+      render(<SyncBanner />);
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Offline since 21:41 (12 min)Updates from other crews have stopped. Your changes sync when you reconnect.',
+      );
+      act(() => void vi.advanceTimersByTime(60_000));
+      expect(screen.getByRole('status')).toHaveTextContent('(13 min)');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('offline since an earlier day carries the date; no record shows no time', () => {
+    const yesterday = Date.now() - 26 * 3_600_000;
+    mockUseSyncStatus.mockReturnValue({ ...SYNCED, online: false, offlineSince: yesterday });
+    const { rerender } = render(<SyncBanner />);
+    expect(screen.getByRole('status')).toHaveTextContent(dateClock(yesterday));
+    expect(screen.getByRole('status')).toHaveTextContent('(1 d 2 h)');
+    mockUseSyncStatus.mockReturnValue({ ...SYNCED, online: false, offlineSince: null });
+    rerender(<SyncBanner />);
+    expect(screen.getByRole('status')).toHaveTextContent(/^OfflineUpdates from other crews/);
   });
 
   it('shows a syncing notice when online with a backlog', () => {

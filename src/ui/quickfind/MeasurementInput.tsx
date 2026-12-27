@@ -1,7 +1,7 @@
 import * as RadioGroup from '@radix-ui/react-radio-group';
 import { useId, useState } from 'react';
 import { MAX_MEASUREMENT_EIGHTHS } from '@core/schema';
-import { eighthsToParts, tapHaptic, useNativeControls } from '@ui/primitives';
+import { MeasurementValue, eighthsToParts, tapHaptic, useNativeControls } from '@ui/primitives';
 import { PowerSelect } from '@ui/picker';
 
 /**
@@ -16,6 +16,10 @@ import { PowerSelect } from '@ui/picker';
  * `value` only when it changes from OUTSIDE the component (form reset, editing an
  * existing point) — never off our own keystrokes, which previously re-added the
  * feet on every digit and grew the opening wildly (bug, 2026-06-15).
+ *
+ * No character is ever dropped silently: "6.5" used to become 65 and a pasted
+ * "1 1/2" became 112. An exact eighth is read and lights the strip; anything else
+ * stays on screen with the reason and commits 0 (Alex 2026-12-26).
  */
 export interface MeasurementInputProps {
   label?: string;
@@ -32,8 +36,29 @@ const EIGHTHS_OPTIONS = EIGHTHS.map((n) => {
   const p = eighthsToParts(n);
   return { value: String(n), label: n === 0 ? '0' : `${p.n}/${p.d}` };
 });
-const digitsOnly = (s: string) => s.replace(/\D/g, '');
+const isWhole = (s: string) => /^\d*$/.test(s.trim());
 const toInt = (s: string) => Math.max(0, parseInt(s, 10) || 0);
+
+/** Read the inches text. `frac` is set only when the text itself carries a fraction
+ *  (6.5, 1 1/2); null = not whole inches plus an exact eighth. */
+function readInches(text: string): { whole: number; frac?: number } | null {
+  const t = text.trim();
+  if (isWhole(t)) return { whole: toInt(t) };
+  const point = /^(\d*)(\.\d*)$/.exec(t);
+  const slash = /^(\d+)[ -]+(\d+)\/(\d+)$/.exec(t);
+  const part = point ? Number(`0${point[2]}`) : slash ? Number(slash[2]) / Number(slash[3]) : NaN;
+  const frac = part * 8;
+  // `< 8` also refuses 1 9/8 and a zero denominator.
+  if (!Number.isInteger(frac) || frac >= 8) return null;
+  return { whole: toInt((point ?? slash)![1]!), frac };
+}
+
+/** The opening in eighths; 0 when either box cannot be read. */
+function compose(feet: string, inches: string, frac: number): number {
+  const read = readInches(inches);
+  if (!read || !isWhole(feet)) return 0;
+  return (toInt(feet) * 12 + read.whole) * 8 + frac;
+}
 
 /** Canonical feet + inches text for a value — used to seed the fields from the
  *  outside (an edit-load splits 75″ into 6 ft / 3 in; 0 in shows the placeholder). */
@@ -54,65 +79,76 @@ export function MeasurementInput({
   const labelId = useId();
   const feetId = useId();
   const inchesId = useId();
+  const msgId = useId();
   const [overMax, setOverMax] = useState(false);
   const [feetStr, setFeetStr] = useState(() => seedFields(value).feet);
   const [inchesStr, setInchesStr] = useState(() => seedFields(value).inches);
-  const [lastWhole, setLastWhole] = useState(value - (value % 8));
+  const [frac, setFrac] = useState(value % 8);
+  const [lastValue, setLastValue] = useState(value);
   const nativeControls = useNativeControls();
 
-  const frac = value % 8;
-
-  // Re-seed the text fields when the WHOLE-INCH part of `value` changes from
-  // outside (reset / edit-load) — detected by the fields no longer composing to
-  // it. Our own typing already set the fields (they compose to the new value), so
-  // it never reseeds; the eighths strip only moves `frac`, leaving the whole part
-  // alone. (React's "adjust state during render on prop change" — guarded.)
-  const wholeNow = value - frac;
-  if (wholeNow !== lastWhole) {
-    setLastWhole(wholeNow);
-    if ((toInt(feetStr) * 12 + toInt(inchesStr)) * 8 !== wholeNow) {
+  // Re-seed when `value` changes from OUTSIDE (reset / edit-load) — detected by the
+  // fields no longer composing to it. Our own edits always compose to what they emit,
+  // so typing never reseeds. (React's "adjust state during render on prop change".)
+  if (value !== lastValue) {
+    setLastValue(value);
+    if (compose(feetStr, inchesStr, frac) !== value) {
       const s = seedFields(value);
       setFeetStr(s.feet);
       setInchesStr(s.inches);
+      setFrac(value % 8);
       setOverMax(false);
     }
   }
 
-  // Compose feet + inches + the current fraction. Reject (keep the last good text
-  // and value) over the 30 ft ceiling, so a stray digit can never silently balloon
-  // the opening — and the typed digits never disappear underneath you. The ceiling
-  // note flashes on the rejected keystroke and clears on the next valid edit or on
-  // blur (the kept value is valid, so it never lingers stale beside a good number).
-  const commit = (nextFeet: string, nextInches: string) => {
-    const next = (toInt(nextFeet) * 12 + toInt(nextInches)) * 8 + frac;
+  // Commit feet + inches + fraction. Reject (keep the last good text and value) over
+  // the 30 ft ceiling, so a stray digit can never silently balloon the opening — and
+  // the typed digits never disappear underneath you. The ceiling note flashes on the
+  // rejected keystroke and clears on the next valid edit or on blur (the kept value is
+  // valid, so it never lingers stale beside a good number). Text that cannot be read
+  // commits 0, "no measurement", so every caller's gate stays shut until it is fixed.
+  const commit = (nextFeet: string, nextInches: string, nextFrac: number) => {
+    const next = compose(nextFeet, nextInches, nextFrac);
     if (next > maxEighths) {
       setOverMax(true);
       return false;
     }
     setOverMax(false);
+    setFeetStr(nextFeet);
+    setInchesStr(nextInches);
+    setFrac(nextFrac);
     onChange(next);
     return true;
   };
 
-  const onFeet = (raw: string) => {
-    const clean = digitsOnly(raw);
-    if (commit(clean, inchesStr)) setFeetStr(clean);
-  };
+  const onFeet = (raw: string) => commit(raw.trim(), inchesStr, frac);
   const onInches = (raw: string) => {
-    const clean = digitsOnly(raw);
-    if (commit(feetStr, clean)) setInchesStr(clean);
+    const text = raw.trimStart();
+    const read = readInches(text);
+    // A typed fraction owns the strip: typing one sets it, and typing whole inches over
+    // one clears it. Otherwise "6.5" replaced by "7" would leave 7 1/2.
+    const nextFrac = read?.frac ?? (read && isWhole(inchesStr) ? frac : 0);
+    commit(feetStr, text, nextFrac);
   };
 
   const onFrac = (v: string) => {
-    const next = wholeNow + Number(v);
-    if (next > maxEighths) {
-      setOverMax(true);
-      return;
-    }
-    setOverMax(false);
-    tapHaptic();
-    onChange(next);
+    // The tap replaces a typed fraction: keep only the whole inches in the box.
+    const inches = isWhole(inchesStr) ? inchesStr : (/^\d*/.exec(inchesStr)?.[0] ?? '');
+    if (commit(feetStr, inches, Number(v))) tapHaptic();
   };
+
+  const read = readInches(inchesStr);
+  const feetBad = !isWhole(feetStr);
+  const wholeTyped = /^\d+/.exec(inchesStr)?.[0];
+  const problem = overMax
+    ? `Maximum opening is 30 ft (${maxEighths / 8} inches)`
+    : feetBad
+      ? 'Feet take whole numbers only. Put the rest in the inches box.'
+      : !read
+        ? /^\d*\.\d+$/.test(inchesStr.trim())
+          ? `${inchesStr.trim()} is not an eighth. Type ${wholeTyped ?? 0}, then tap the fraction below.`
+          : 'Type whole inches, then tap the fraction below.'
+        : null;
 
   return (
     <div className="fs-meas-input">
@@ -123,42 +159,54 @@ export function MeasurementInput({
       {/* Typed feet + inches — the fast path (#248): no steppers, no keypad modal.
           Either box accepts the whole opening; the other can stay empty. */}
       <div className="fs-meas-fields" role="group" aria-labelledby={labelId}>
-        <div className="fs-meas-field">
+        <div className={`fs-meas-field${feetBad ? ' is-invalid' : ''}`}>
           <input
             id={feetId}
             type="text"
             inputMode="numeric"
-            pattern="[0-9]*"
             className="fs-meas-field-input"
             value={feetStr}
             placeholder="0"
             onChange={(e) => onFeet(e.target.value)}
             onBlur={() => setOverMax(false)}
             aria-label="Feet"
-            aria-invalid={overMax}
+            aria-invalid={overMax || feetBad}
+            aria-describedby={msgId}
           />
           <label htmlFor={feetId} className="fs-meas-unit">
             ft
           </label>
         </div>
-        <div className="fs-meas-field">
+        <div className={`fs-meas-field${read ? '' : ' is-invalid'}`}>
           <input
             id={inchesId}
             type="text"
             inputMode="numeric"
-            pattern="[0-9]*"
             className="fs-meas-field-input"
             value={inchesStr}
             placeholder="0"
             onChange={(e) => onInches(e.target.value)}
             onBlur={() => setOverMax(false)}
             aria-label="Inches"
-            aria-invalid={overMax}
+            aria-invalid={overMax || !read}
+            aria-describedby={msgId}
           />
           <label htmlFor={inchesId} className="fs-meas-unit">
             in
           </label>
         </div>
+      </div>
+
+      {/* What the boxes mean, between the text and the strip it lights. Always mounted so
+          a screen reader hears the change. */}
+      <div id={msgId} role="status" className="fs-meas-msg">
+        {problem ? (
+          <span className="fs-meas-problem">{problem}</span>
+        ) : read?.frac != null ? (
+          <span className="fs-meas-read">
+            Read as <MeasurementValue eighths={read.whole * 8 + read.frac} />
+          </span>
+        ) : null}
       </div>
 
       {/* Eighths — the fraction (KB-2): 1/8 1/4 3/8 1/2 5/8 3/4 7/8. Native-controls
@@ -196,12 +244,6 @@ export function MeasurementInput({
             );
           })}
         </RadioGroup.Root>
-      )}
-
-      {overMax && (
-        <span className="fs-field-msg fs-field-msg--error" role="status">
-          Maximum opening is 30 ft ({maxEighths / 8} inches)
-        </span>
       )}
     </div>
   );

@@ -58,6 +58,14 @@ describe('EquipmentRow', () => {
     expect(screen.getByLabelText('Increase LS 203 quantity')).toBeEnabled();
   });
 
+  it('names the system on an extension, on screen and in the button labels', () => {
+    const ext = strut({ type: 'extension', model: undefined, system: 'AcmeThread', length: 24 });
+    render(<EquipmentRow item={ext} onIncrement={() => {}} onDecrement={() => {}} />);
+    expect(screen.getByText('Acme thread')).toBeInTheDocument();
+    expect(screen.getByLabelText('Decrease Acme thread 24″ extension quantity')).toBeEnabled();
+    expect(screen.getByLabelText('Increase Acme thread 24″ extension quantity')).toBeEnabled();
+  });
+
   it('fires onIncrement with the item id', () => {
     const onIncrement = vi.fn();
     render(<EquipmentRow item={strut()} onIncrement={onIncrement} onDecrement={() => {}} />);

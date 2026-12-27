@@ -258,6 +258,21 @@
   color: var(--text-secondary);
 }
 
+/* One person holds command AND Safety. Ink text, not amber: the amber token is white in
+   Sunlight and would vanish on the card. */
+.fs-cmd-staff-flag {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  font: var(--type-body);
+  color: var(--text-primary);
+}
+.fs-cmd-staff-flag svg,
+.fs-xfer-warn svg {
+  flex: none;
+}
+
 /* ---- status board ------------------------------------------------------ */
 /* Group-label row: the eyebrow and the scope Segmented share one line; the toggle
    shrinks to content instead of the full-width band. */
@@ -1527,6 +1542,18 @@
 }
 .fs-xfer-foot > button {
   width: 100%;
+}
+.fs-xfer-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  background: var(--status-cutting-bg);
+  border: var(--stroke-width) solid var(--status-cutting-text);
+  border-radius: var(--radius-input);
+  font: var(--type-body-medium);
+  color: var(--status-cutting-text);
 }
 .fs-xfer-note {
   margin: var(--space-2) 0 0;

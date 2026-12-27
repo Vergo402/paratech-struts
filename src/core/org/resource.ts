@@ -1,5 +1,6 @@
 import type { OrgPosition, OrgPositions, OrgResourceRef } from '../schema/org';
 import type { ShorePoint } from '../schema/shorepoint';
+import { defaultPositionId } from './defaultTree';
 
 // The leader of a position = the first assigned resource (drives the node headline
 // and, for the IC, the gold accent). null when unfilled.
@@ -9,6 +10,17 @@ export function leaderOf(p: OrgPosition): OrgResourceRef | null {
 
 export function sameResource(a: OrgResourceRef, b: OrgResourceRef): boolean {
   return a.ref === b.ref && a.value === b.value;
+}
+
+// The Safety Officer of record, when `who` is that same person. One person can hold
+// command and Safety after a handoff; the seat then only LOOKS covered. A matching name
+// counts too: Safety is often typed as a name while command follows a signed-in account.
+export function isSafetyOfficer(positions: OrgPositions, opId: string, who: OrgResourceRef): boolean {
+  const seat = positions[defaultPositionId(opId, 'safety')];
+  const safety = seat && leaderOf(seat);
+  if (!safety) return false;
+  const name = (r: OrgResourceRef) => r.label.trim().toLowerCase();
+  return sameResource(safety, who) || (name(safety) !== '' && name(safety) === name(who));
 }
 
 // ── The Operations ↔ Command link (Alex's key ask) ──────────────────────────────

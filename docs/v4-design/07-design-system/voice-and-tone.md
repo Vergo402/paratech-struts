@@ -20,7 +20,7 @@ This file owns how the app *talks*: the words on every control, the seven status
 The creed, made operational. Every line of copy answers to these:
 
 - **Imperative for actions.** A control that does something is a verb the operator performs: "Assign Equipment," "Slide to set Strut Set," "Log Hazard." Not "Equipment assignment," not "Ready to cut?"
-- **Present tense, stating fact.** Status and system copy report what is true now: "Offline — changes queued," "Advancing all 2 group members." Not "Will sync," not "We'll save that for you."
+- **Present tense, stating fact.** Status and system copy report what is true now: "Offline since 21:41," "Advancing all 2 group members." Not "Will sync," not "We'll save that for you."
 - **Sentence case.** Labels and buttons are sentence case — not Title Case, not ALL CAPS. (Broadcast section headers are the one cased exception; see Per-surface.) Caps read as shouting, and the app does not shout (Principle 3).
 - **The em-dash carries the qualifier.** When a label needs a condition, the dash sets it off: "Pending — no equipment," "Fully extended — no adjustment range remaining." One clause, one breath.
 - **No exclamation marks. Ever.** Urgency is the radio's job, not a punctuation mark's (Principle 10).
@@ -88,7 +88,7 @@ The rule per kind of copy, each with a real before/after from v3 so the change i
 - Group advance: **"Advancing all 2 group members."**
 - A toast is confirmation or notification only — never the undo affordance. One toast at a time.
 
-**Sync / offline.** One quiet line, never an alarm: **"Offline — changes queued."** The sync dot carries the rest silently (Principle 8); it never pulses (see [`motion.md`](motion.md)).
+**Sync / offline.** Quiet, never an alarm, but it must say the board is **old**, not only that my changes wait: **"Offline since 21:41 (12 min)"** over **"Updates from other crews have stopped. Your changes sync when you reconnect."** (Alex 2026-12-26, replacing the single line "Offline — changes queued." An IC could read stale counts as current.) The time is the last moment the device was known to be online, so a tablet that slept shows when it fell asleep. The sync dot carries the rest silently (Principle 8); it never pulses (see [`motion.md`](motion.md)).
 
 ---
 

@@ -25,6 +25,9 @@ export interface PendingDeptPush {
 
 export interface SyncStatusState {
   online: boolean;
+  // While offline: the last moment this device was known to be online, i.e. when other
+  // crews' updates stopped arriving. null online, or when there is no record.
+  offlineSince: number | null;
   pendingCount: number;
   pendingJoin: PendingJoin | null;
   // A department created while the cloud was unreachable, whose orgs node + invite
@@ -47,6 +50,7 @@ export interface SyncStatusState {
 export interface SyncStatusStoreApi {
   store: StoreApi<SyncStatusState>;
   setOnline(online: boolean): void;
+  setOfflineSince(at: number | null): void;
   setPending(count: number): void;
   setPendingJoin(pendingJoin: PendingJoin | null): void;
   setPendingDeptPush(pendingDeptPush: PendingDeptPush | null): void;
@@ -57,6 +61,7 @@ export interface SyncStatusStoreApi {
 export function createSyncStatusStore(): SyncStatusStoreApi {
   const store = createStore<SyncStatusState>(() => ({
     online: typeof navigator !== 'undefined' ? navigator.onLine : true,
+    offlineSince: null,
     pendingCount: 0,
     pendingJoin: null,
     pendingDeptPush: null,
@@ -66,6 +71,7 @@ export function createSyncStatusStore(): SyncStatusStoreApi {
   return {
     store,
     setOnline: (online) => store.setState({ online }),
+    setOfflineSince: (offlineSince) => store.setState({ offlineSince }),
     setPending: (pendingCount) => store.setState({ pendingCount }),
     setPendingJoin: (pendingJoin) => store.setState({ pendingJoin }),
     setPendingDeptPush: (pendingDeptPush) => store.setState({ pendingDeptPush }),
