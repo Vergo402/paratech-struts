@@ -195,6 +195,11 @@ export function CommandRail({
           <div className="fs-cmd-ic-main">
             <span className="fs-cmd-eyebrow">Incident Commander</span>
             <span className="fs-cmd-ic-name">{ic?.label ?? 'Unassigned'}</span>
+            {/* No takeover by design (ADR-021, Alex 2026-12-27) — so say who can move command.
+                Account ICs only: a device ref is not tied to a sign-in. */}
+            {!pending && uid && !isIC && ic?.ref === 'account' && (
+              <p className="fs-cmd-ic-note">Only this person can transfer command, on a device signed in as them.</p>
+            )}
           </div>
           {!pending && isIC && (
             <Button variant="tertiary" size="standard" onPress={() => setTransferOpen(true)}>

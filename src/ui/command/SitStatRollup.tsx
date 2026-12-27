@@ -2,10 +2,13 @@ import { useMemo, useState } from 'react';
 import type { ShorePoint, ShorePointStatus } from '@core/schema';
 import { STATUS_ORDER, STATUS_LABELS } from '@core/shorepoint';
 import { rollupByDivision, type RollupRow } from '@core/command/sitstat-rollup';
-import { useShorePoints } from '@ui/hooks';
+import { worstHazardByDivision, type HazardSeverity } from '@core/hazard';
+import { parseDivisionNumber } from '@core/operation';
+import { useHazards, useShorePoints } from '@ui/hooks';
 import { EmptyState } from '@ui/primitives';
+import { HazardBadge } from '@ui/operations/HazardBadge';
 import { SHORE_TYPE_LABELS } from '@ui/operations/ShorePointCard';
-import { AlertIcon, CaretIcon } from './icons';
+import { CaretIcon } from './icons';
 
 /** View-layer abbreviations for the By-Division header row (#488). Full words
  * always come from STATUS_LABELS (@core) — these are display-only shorthand,
@@ -36,33 +39,24 @@ function CountCells({ counts, colored }: { counts: Record<ShorePointStatus, numb
   );
 }
 
-function DivisionRow({ row, lagging }: { row: RollupRow; lagging: boolean }) {
+function DivisionRow({ row, hazard }: { row: RollupRow; hazard: HazardSeverity | undefined }) {
   const [open, setOpen] = useState(false);
   const expandable = row.groups.length > 0;
   return (
     <>
-      <tr className={`fs-rollup-row${lagging ? ' is-lagging' : ''}${expandable ? ' is-expandable' : ''}`}>
+      <tr className={`fs-rollup-row${hazard ? ' has-hazard' : ''}${expandable ? ' is-expandable' : ''}`}>
         <th scope="row" className="fs-rollup-div">
           {expandable ? (
             <button type="button" className="fs-rollup-divbtn" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
               <CaretIcon open={open} />
-              {lagging && (
-                <span className="fs-rollup-alert" aria-label="Most points awaiting equipment" title="Most points awaiting equipment">
-                  <AlertIcon />
-                </span>
-              )}
               <span className="fs-rollup-divname">{row.label}</span>
             </button>
           ) : (
             <span className="fs-rollup-divname">
-              {lagging && (
-                <span className="fs-rollup-alert" aria-label="Most points awaiting equipment" title="Most points awaiting equipment">
-                  <AlertIcon />
-                </span>
-              )}
               {row.label}
             </span>
           )}
+          <HazardBadge severity={hazard} compact />
         </th>
         <CountCells counts={row.counts} />
         <td className="fs-rollup-cell fs-rollup-total">{row.total}</td>
@@ -83,8 +77,8 @@ function DivisionRow({ row, lagging }: { row: RollupRow; lagging: boolean }) {
 
 /**
  * The By-Division roll-up table (#353) — one row per Division (top-floor-first),
- * a 7-status grid + Total, a bottom "All divisions" totals row, and the lagging
- * Division flagged. Each Division row taps open to its grouped shores. Pure
+ * a 7-status grid + Total, a bottom "All divisions" totals row, and the worst
+ * open hazard badged on its Division. Each Division row taps open to its grouped shores. Pure
  * display of the active shore points; the aggregation is core/command. Rendered
  * inline in the command rail on desktop and inside a Sheet on phone.
  *
@@ -95,10 +89,13 @@ function DivisionRow({ row, lagging }: { row: RollupRow; lagging: boolean }) {
  */
 export function SitStatRollup() {
   const shorePoints = useShorePoints();
+  const hazards = useHazards();
   const rollup = useMemo(
     () => rollupByDivision(shorePoints, (sp: ShorePoint) => SHORE_TYPE_LABELS[sp.shoreType]),
     [shorePoints],
   );
+  // The board cards' rule: a location that names no single Division marks no row.
+  const worst = useMemo(() => worstHazardByDivision(hazards), [hazards]);
 
   if (rollup.rows.length === 0) {
     return (
@@ -139,7 +136,7 @@ export function SitStatRollup() {
           </thead>
           <tbody>
             {rollup.rows.map((row) => (
-              <DivisionRow key={row.division} row={row} lagging={row.division === rollup.laggingDivision} />
+              <DivisionRow key={row.division} row={row} hazard={worst.get(parseDivisionNumber(row.division) ?? NaN)} />
             ))}
           </tbody>
           <tfoot>

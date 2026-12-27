@@ -204,3 +204,19 @@ per-person auth arrives with authenticated role claims post-v4.0). The check liv
 
 **Invariant unchanged.** Still a two-party handshake, exactly one IC of record, command moves only on
 Accept, no push — the code just makes "the second party" mean the person who actually got the briefing.
+
+---
+
+## Addendum 3 — no takeover when the IC is unreachable (2026-12-27)
+
+**Question.** When the IC of record is a signed-in account, only that account can initiate a transfer. If
+that person is hurt or unreachable, a relief IC on another account has no control to take command
+(critique rank 4). Three takeover models were shown: any member at once with a reason, members who can
+manage operations only, and ask-then-wait.
+
+**Decision (Alex).** Keep the rule: no takeover. Command moves only by the handshake above, started on a
+device signed in as the IC.
+
+**Consequence.** The lock is a known, accepted limit. The Command rail states it to every other member under
+the IC name: "Only this person can transfer command, on a device signed in as them." The line is hidden while
+a transfer is pending and for an IC held by a device or a typed name.

@@ -244,6 +244,11 @@
   border-bottom: 3px solid var(--accent);
   padding-bottom: 3px;
 }
+.fs-cmd-ic-note {
+  margin: var(--space-2) 0 0;
+  font: var(--type-body);
+  color: var(--text-secondary);
+}
 .fs-cmd-staff-name {
   display: block;
   margin-top: 2px;
@@ -383,16 +388,14 @@
 [data-theme='sunlight'] .fs-rollup-allrow .fs-rollup-cell.col-runner   { color: var(--status-runner-bg); }
 [data-theme='sunlight'] .fs-rollup-allrow .fs-rollup-cell.col-secured  { color: var(--status-secured-bg); }
 [data-theme='sunlight'] .fs-rollup-allrow .fs-rollup-cell.col-returned { color: var(--status-returned-bg); }
-/* Sunlight fallback (cont.) — org status dot, drag-state inks, and the rollup
-   danger flags are standalone -text ink too (WHITE in sunlight) → take the -bg. */
+/* Sunlight fallback (cont.) — org status dot, and drag-state inks
+   are standalone -text ink too (WHITE in sunlight) → take the -bg. */
 [data-theme='sunlight'] .fs-org-node-dot { background: var(--status-secured-bg); box-shadow: 0 0 0 3px color-mix(in srgb, var(--status-secured-bg) 18%, transparent); }
 [data-theme='sunlight'] .fs-org-node.is-valid { border-color: var(--status-secured-bg); }
 [data-theme='sunlight'] .fs-org-node.is-splitting::after { border-top-color: var(--status-secured-bg); }
 [data-theme='sunlight'] .fs-org-gap.is-hot .fs-org-gap-bar { background: var(--status-secured-bg); }
 [data-theme='sunlight'] .fs-org-ghost-action.is-lead { color: var(--status-secured-bg); }
 [data-theme='sunlight'] .fs-org-ghost-action.is-child { color: var(--status-runner-bg); }
-[data-theme='sunlight'] .fs-rollup-row.is-lagging .fs-rollup-div { border-left-color: var(--danger-bg); }
-[data-theme='sunlight'] .fs-rollup-alert { color: var(--danger-bg); }
 
 /* ---- roster ------------------------------------------------------------ */
 .fs-cmd-roster-head {
@@ -2034,19 +2037,17 @@
   flex: none;
   color: var(--text-tertiary);
 }
-.fs-rollup-alert svg {
-  width: 14px;
-  height: 14px;
-  vertical-align: -2px;
+/* A Division with an open hazard: the badge takes its own line under the name. Zero
+   width, so it runs under the counts and does not push Total off a phone. */
+.fs-rollup-row.has-hazard > * {
+  vertical-align: top;
 }
-/* The lagging-Division flag: left red border instead of a full row tint —
-   more tactical, less alarming; the ⚠ still carries the message. */
-.fs-rollup-row.is-lagging .fs-rollup-div {
-  border-left: 3px solid var(--danger-text);
-  padding-left: calc(var(--space-2) - 3px);
+.fs-rollup-row.has-hazard .fs-spc-flag-row {
+  width: 0;
+  margin: var(--space-1) 0 0 22px; /* under the name, past the caret */
 }
-.fs-rollup-alert {
-  color: var(--danger-text);
+.fs-rollup-row.has-hazard .fs-spc-hazard {
+  max-width: none; /* the base 100% is 0 here and would collapse the box */
 }
 .fs-rollup-subrow .fs-rollup-grouplabel {
   padding-left: var(--space-4);

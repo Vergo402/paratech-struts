@@ -25,7 +25,6 @@ describe('rollupByDivision', () => {
     const r = rollupByDivision([], typeLabel);
     expect(r.rows).toEqual([]);
     expect(r.grandTotal).toBe(0);
-    expect(r.laggingDivision).toBeNull();
 
     const deleted = rollupByDivision([sp({ division: '1', status: 'pending', deletedAt: 1 })], typeLabel);
     expect(deleted.rows).toEqual([]);
@@ -47,7 +46,7 @@ describe('rollupByDivision', () => {
     expect(div2.total).toBe(2);
     expect(div2.counts.pending).toBe(1);
     expect(div2.counts.secured).toBe(1);
-    expect(div2.pendingCount).toBe(1);
+    expect(div2.counts.pending).toBe(1);
   });
 
   it('sorts rows top-floor-first (compareDivisionValues): roof above ground above basement', () => {
@@ -77,33 +76,6 @@ describe('rollupByDivision', () => {
     expect(r.totals.secured).toBe(1);
     // The row totals re-sum to the grand total.
     expect(r.rows.reduce((acc, x) => acc + x.total, 0)).toBe(r.grandTotal);
-  });
-
-  it('flags the Division with the most pending points as lagging', () => {
-    const r = rollupByDivision(
-      [
-        sp({ division: '1', status: 'pending' }),
-        sp({ division: '1', status: 'secured' }),
-        sp({ division: '2', status: 'pending' }),
-        sp({ division: '2', status: 'pending' }),
-        sp({ division: '2', status: 'pending' }),
-        sp({ division: '3', status: 'returned' }),
-      ],
-      typeLabel,
-    );
-    expect(r.laggingDivision).toBe('2');
-  });
-
-  it('breaks a pending tie by board order (top-floor row wins)', () => {
-    const r = rollupByDivision(
-      [
-        sp({ division: '1', status: 'pending' }),
-        sp({ division: '5', status: 'pending' }),
-      ],
-      typeLabel,
-    );
-    // Both have one pending; Div 5 sorts first (top floor) so it wins the tie.
-    expect(r.laggingDivision).toBe('5');
   });
 
   it('clusters a grouped shore into one sub-row with per-status counts', () => {

@@ -77,10 +77,12 @@ The per-status board (datum 5) defaults to the **whole-incident** 7-status tally
 
 - **All incident** (default) — the existing whole-incident 7-status board, untouched.
 - **By Division** — a table, one **row per Division** (top-floor-first via `compareDivisionValues` / `divisionLabel`, with full-word accessible names), columns = the seven statuses (abbreviated headers — Pend / Assign / Set / Cut / Run / Secured / Ret'd) plus a **Total** column, and a bottom **"All divisions"** totals row equal to the whole-incident numbers.
-  - **Lagging-Division flag:** the Division with the most shore points still at **Pending Equipment** (`pending`) gets a danger tint + an alert-triangle icon. Single, fixed heuristic — most-awaiting-equipment, ties broken by board order; no configurable scoring.
+  - **Hazard badge:** a Division with an open hazard shows the shared `HazardBadge` ("⚠ HIGH hazard") on its own line under the name, worst severity only. Same one-Division location rule as the board cards (`worstHazardByDivision`): a location that names two Divisions, or none, marks no row.
   - **Expand a Division row** to reveal its grouped shores (clustered by `groupId`; solo points are their own cluster) with per-group, per-status counts — a plain lazy expand/collapse.
 - **Surface adaptation:** **phone** (the floor) opens By Division as a [`sheet`](../03-primitives/sheet.md) (an interrupt over the board); **desktop/tablet** (`useIsDesktop`, ≥768px, [ADR-032](../11-decisions/ADR-032-surface-adaptive-pickers.md)) renders it **inline** in the command rail.
 - Soft-deleted points (`deletedAt != null`) are skipped in every tally, matching the board. Pure display of data already present — no new schema, no new data. The aggregation is a pure core function (`src/core/command/sitstat-rollup.ts`, `rollupByDivision`); the React view (`SitStatRollup`) stays thin.
+
+**Amended 2026-12-27 (Alex, critique rank 8):** the red triangle means an open hazard, never "most pending". The lagging-Division flag is removed; read the Pend column for it.
 
 **Amended 2026-08-17 per #491:** legend removed (per #434, reaffirmed as design decision); headers use full-word accessible names.
 

@@ -11,6 +11,7 @@ import type { PendingTransfer } from '@core/org';
 const mockEmit = vi.fn();
 let pending: PendingTransfer | null = null;
 let pendingResourceCount = 0;
+let isIC = true;
 // N6 — mutable (not a fresh seedOrgState() per call) so a test can assign a
 // Safety Officer and have BOTH CommandRail and IncidentChips' SafetyOfficerChip
 // (rendered against the same mocked @ui/hooks) read that same position.
@@ -34,7 +35,7 @@ vi.mock('@ui/hooks', () => ({
   useCommandTransfer: () => pending,
   useDeviceUidValue: () => 'dev-1',
   useCommandSelf: () => ({ self: { accountId: null, deviceUid: 'dev-1' }, selfKey: 'dev-1' }),
-  useIsIC: () => true,
+  useIsIC: () => isIC,
   usePendingResourceCount: () => pendingResourceCount,
 }));
 
@@ -50,6 +51,7 @@ beforeEach(() => {
   mockEmit.mockReset().mockResolvedValue(undefined);
   pending = null;
   pendingResourceCount = 0;
+  isIC = true;
   orgPositions = seedOrgState('op1', 'dev-1').positions;
   storePositions = orgPositions;
 });
@@ -229,6 +231,43 @@ describe('CommandRail — PAR/pending-sync indicator (#352)', () => {
     expect(screen.getByText('pending sync')).toBeInTheDocument();
     const num = screen.getByText('2');
     expect(num.className).toContain('fs-statfig-v--accent'); // shared StatStrip primitive
+  });
+});
+
+// Rank 4, Alex 2026-12-27: ADR-021 stands, no takeover. The rail says who can move command.
+describe('CommandRail — who can transfer command', () => {
+  const NOTE = /Only this person can transfer command/;
+  const icIs = (ref: 'account' | 'device') => {
+    const icId = defaultPositionId('op1', 'ic');
+    orgPositions = { ...orgPositions, [icId]: { ...orgPositions[icId]!, assignedResources: [{ ref, value: 'x-1', label: 'Capt. Alvarez' }] } };
+  };
+
+  it('tells another member, and gives them no transfer control', () => {
+    isIC = false;
+    icIs('account');
+    render(<CommandRail />);
+    expect(screen.getByText(NOTE)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Transfer' })).not.toBeInTheDocument();
+  });
+
+  it('is absent for the IC, who has Transfer', () => {
+    icIs('account');
+    render(<CommandRail />);
+    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Transfer' })).toBeInTheDocument();
+  });
+
+  it('is absent while a transfer is pending, and for an IC held by a device', () => {
+    isIC = false;
+    icIs('account');
+    pending = { transferId: 't1', initiatedBy: 'someone-else', toResource: PERSON, at: 1, claimCode: '4729' };
+    const { unmount } = render(<CommandRail />);
+    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+    unmount();
+    pending = null;
+    icIs('device');
+    render(<CommandRail />);
+    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
   });
 });
 

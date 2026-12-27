@@ -2,13 +2,14 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
-import type { ShorePoint, ShorePointStatus } from '@core/schema';
+import type { Hazard, Hazards, ShorePoint, ShorePointStatus } from '@core/schema';
 
 // The rollup reads live shore points via the hook; drive it with a fixture so the
-// dot heads, the toggle's expanded state, and the lagging alert are exercised
+// dot heads, the toggle's expanded state, and the hazard badge are exercised
 // (the core aggregation is covered by sitstat-rollup.test.ts).
 const mockShorePoints = vi.fn((): ShorePoint[] => []);
-vi.mock('@ui/hooks', () => ({ useShorePoints: () => mockShorePoints() }));
+let mockHazards: Hazards = {};
+vi.mock('@ui/hooks', () => ({ useShorePoints: () => mockShorePoints(), useHazards: () => mockHazards }));
 vi.mock('@ui/operations/ShorePointCard', () => ({
   SHORE_TYPE_LABELS: { 't-shore': 'T-Shore', 'double-t': 'Double-T', '3-post': '3-Post' },
 }));
@@ -73,14 +74,38 @@ describe('SitStatRollup', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('flags the lagging Division with an accessible alert', () => {
-    mockShorePoints.mockReturnValue([
-      sp({ division: '1', status: 'pending' }),
-      sp({ division: '1', status: 'pending' }),
-      sp({ division: '2', status: 'secured' }),
-    ]);
-    render(<SitStatRollup />);
-    expect(screen.getByLabelText('Most points awaiting equipment')).toBeInTheDocument();
+  // Rank 8, Alex 2026-12-27: the mark means an open hazard, never "most pending".
+  describe('hazard badge', () => {
+    const hz = (id: string, location: string, severity: Hazard['severity'], mitigatedAt: number | null = null) =>
+      ({ id, location, severity, mitigatedAt, reportedAt: 1, type: 'structural' }) as unknown as Hazard;
+    const rowOf = (name: RegExp) => screen.getByRole('rowheader', { name });
+    const show = (...list: Hazard[]) => {
+      mockHazards = Object.fromEntries(list.map((h) => [h.id, h]));
+      mockShorePoints.mockReturnValue([
+        sp({ division: '1', status: 'pending' }),
+        sp({ division: '1', status: 'pending' }),
+        sp({ division: '2', status: 'secured' }),
+      ]);
+      render(<SitStatRollup />);
+    };
+
+    it('goes on the Division with the hazard, not on the one with the most pending points', () => {
+      show(hz('a', 'Division 2, stairwell', 'low'), hz('b', 'Div 2', 'high'));
+      expect(rowOf(/^Div 2/)).toHaveTextContent('HIGH hazard'); // the worst of the two
+      expect(rowOf(/^Div 1/)).not.toHaveTextContent(/hazard/i);
+    });
+
+    it('marks nothing when a hazard is mitigated or names no single Division', () => {
+      show(hz('a', 'Div 2', 'high', 5), hz('b', 'North wall', 'high'), hz('c', 'Div 1 and Div 2', 'high'));
+      expect(document.querySelector('.has-hazard')).toBeNull();
+      expect(rowOf(/^Div 2/)).not.toHaveTextContent(/hazard/i);
+    });
+
+    it('marks nothing when no hazard is open, however many points are pending', () => {
+      show();
+      expect(document.querySelector('.has-hazard')).toBeNull();
+      expect(rowOf(/^Div 1/).textContent).toBe('Div 1');
+    });
   });
 
   it('renders a bottom All-divisions totals row', () => {

@@ -389,6 +389,6 @@ Screen-reader behavior particular to this workflow:
    while the IC has assigned a different individual to that node, which wins? Working assumption: My Role is
    the device's self-declared staffing; the org chart is the IC's authoritative structure — they can
    diverge and Accountability reconciles. Phase H confirms.
-4. **Founding-IC default + anti-lockout:** the founding device holds IC until assigned/transferred; how this
+4. **Founding-IC default + anti-lockout — RULED (Alex, 2026-12-27): no takeover of command.** ADR-021 stands, also when the IC is hurt or unreachable (Addendum 3). The Command rail tells every other member "Only this person can transfer command, on a device signed in as them." Original note: the founding device holds IC until assigned/transferred; how this
    interacts with ADR-017's ≥1-Admin anti-lockout (a different axis) is noted but distinct — back-office
    Admin ≠ fireground IC. Phase H.

@@ -2,8 +2,8 @@
 // no React, no Firebase. The CommandRail's existing whole-incident tally answers
 // "how is the WHOLE incident doing"; at Surfside scale the IC also needs "WHICH
 // Division is behind". This rolls the active shore points up into one row per
-// Division (7-status counts + total), each expandable to its grouped shores, and
-// flags the laggard. The component stays thin — it renders what this returns.
+// Division (7-status counts + total), each expandable to its grouped shores.
+// The component stays thin — it renders what this returns.
 
 import type { ShorePoint, ShorePointStatus } from '../schema';
 import { STATUS_ORDER } from '../shorepoint';
@@ -31,8 +31,6 @@ export interface RollupRow {
   label: string;
   counts: StatusCounts;
   total: number;
-  /** Shore points still awaiting equipment — the lagging-Division signal. */
-  pendingCount: number;
   /** The grouped shores under this Division, for the lazy expand. */
   groups: RollupGroup[];
 }
@@ -43,8 +41,6 @@ export interface SitStatRollup {
   /** The whole-incident totals (= the existing single-pass board). */
   totals: StatusCounts;
   grandTotal: number;
-  /** The division string of the lagging Division, or null when nothing is pending. */
-  laggingDivision: string | null;
 }
 
 function zeroCounts(): StatusCounts {
@@ -96,12 +92,10 @@ export function rollupByDivision(
   const rows: RollupRow[] = [];
   for (const [division, points] of byDivision) {
     const counts = zeroCounts();
-    let pendingCount = 0;
     const groupMembers = new Map<string, NonEmpty>();
 
     for (const sp of points) {
       counts[sp.status]++;
-      if (sp.status === 'pending') pendingCount++;
       // Solo points have no groupId — key on the point id so each is its own cluster.
       const key = sp.groupId ?? sp.id;
       const members = groupMembers.get(key);
@@ -116,22 +110,10 @@ export function rollupByDivision(
       groups.push({ key, label: groupLabel(members, typeLabel), counts: gc, total: members.length });
     }
 
-    rows.push({ division, label: divisionLabel(division), counts, total: points.length, pendingCount, groups });
+    rows.push({ division, label: divisionLabel(division), counts, total: points.length, groups });
   }
 
   rows.sort((a, b) => compareDivisionValues(a.division, b.division));
 
-  // ponytail: lagging Division = the one with the most points still at `pending`
-  // (awaiting equipment). Most-behind-getting-started, ties broken by board order
-  // (first wins — the rows are already top-floor-first). No scoring system.
-  let laggingDivision: string | null = null;
-  let worstPending = 0;
-  for (const row of rows) {
-    if (row.pendingCount > worstPending) {
-      worstPending = row.pendingCount;
-      laggingDivision = row.division;
-    }
-  }
-
-  return { rows, totals, grandTotal, laggingDivision };
+  return { rows, totals, grandTotal };
 }
