@@ -77,6 +77,9 @@ function makeSP(over: Partial<ShorePoint> = {}): ShorePoint {
   };
 }
 
+/** Location, Assigned and Label sit in the closed Details row (#577). */
+const openDetails = () => fireEvent.click(screen.getByRole('button', { name: /^Details/ }));
+
 const submitButton = () => screen.getByRole('button', { name: 'Add Shore Point' });
 
 /** Drive the measurement to N ft by typing into the Feet field (#248 re-drive), then
@@ -390,6 +393,7 @@ describe('AddShorePointModal — edit (#220 3-R)', () => {
     expect(screen.getByRole('dialog', { name: 'Edit Shore Point' })).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Number of Shore Sets' })).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Area / Room #' })).toHaveValue('NW corner');
+    openDetails();
     expect(screen.getByRole('textbox', { name: 'Label' })).toHaveValue('B-2');
   });
 
@@ -420,6 +424,7 @@ describe('AddShorePointModal — edit (#220 3-R)', () => {
   it('clearing the label sends label: null (the null-clears convention)', async () => {
     const user = userEvent.setup();
     render(<AddShorePointModal open onClose={() => {}} shorePoint={EDIT_SP} />);
+    openDetails();
     await user.clear(screen.getByRole('textbox', { name: 'Label' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(mockCommit.mock.calls[0]![0].patch).toEqual({ label: null });
@@ -540,6 +545,7 @@ describe('AddShorePointModal — one-step inline deploy', () => {
   // command unit, not a resource. The old "Group" label was the v3.5.0 misnomer.
   it('offers an Assigned picker built from on-scene apparatus', () => {
     render(<AddShorePointModal open onClose={() => {}} />);
+    openDetails();
     expect(screen.getByText('Assigned')).toBeInTheDocument();
     expect(screen.queryByText('Group')).toBeNull();
   });
@@ -667,6 +673,7 @@ describe('location capture (#441) — explicit in the form', () => {
     const user = userEvent.setup();
     render(<AddShorePointModal open onClose={() => {}} />);
     await setMeasurementFeet(user, 4);
+    openDetails();
     await user.click(screen.getByRole('button', { name: /Capture location/ }));
     expect(await screen.findByText('filled.count.soap')).toBeInTheDocument(); // words confirm in-form
     await user.click(submitButton());
@@ -680,6 +687,7 @@ describe('location capture (#441) — explicit in the form', () => {
     const user = userEvent.setup();
     render(<AddShorePointModal open onClose={() => {}} />);
     await setMeasurementFeet(user, 4);
+    openDetails();
     await user.click(screen.getByRole('button', { name: /Capture location/ }));
     expect(await screen.findByText(/25\.87400, -80\.12170/)).toBeInTheDocument(); // coords chip
     expect(mockConvert).not.toHaveBeenCalled();
@@ -704,6 +712,7 @@ describe('location capture (#441) — explicit in the form', () => {
     const user = userEvent.setup();
     render(<AddShorePointModal open onClose={() => {}} />);
     await setMeasurementFeet(user, 4);
+    openDetails();
     await user.click(screen.getByRole('button', { name: /Capture location/ }));
     expect(await screen.findByText(/25\.87400, -80\.12170/)).toBeInTheDocument();
     await user.click(submitButton());
@@ -973,5 +982,121 @@ describe('AddShorePointModal — #452 per-member source resolution', () => {
       const ext = e.deployedBom.find((c) => c.role === 'extension')!;
       expect(ext.source).toBe(strut.source);
     }
+  });
+});
+
+describe('#577 — Details row, closing a filled form, Quick Find carry-over', () => {
+  const X = () => screen.getByRole('button', { name: 'Close' });
+  const ask = () => screen.queryByRole('dialog', { name: /^Discard/ });
+
+  beforeEach(() => {
+    mockCommit.mockClear();
+    mockCommitMany.mockClear();
+    mockOperation.mockReturnValue(OP);
+    mockShorePoints.mockReturnValue([makeSP({ assignedResource: 'Rescue 2', area: 'Lobby' })]);
+    mockInventory.mockReturnValue([]);
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it('Details starts closed and names what is inside', async () => {
+    const user = userEvent.setup();
+    render(<AddShorePointModal open onClose={() => {}} />);
+    const row = screen.getByRole('button', { name: /^Details/ });
+    expect(row).toHaveAttribute('aria-expanded', 'false');
+    expect(row).toHaveTextContent('Rescue 2 · no location');
+    openDetails();
+    await user.type(screen.getByRole('textbox', { name: 'Label' }), 'West Wall Window');
+    expect(row).toHaveTextContent('Rescue 2 · West Wall Window · no location');
+  });
+
+  it('X closes at once when only carried-over values are in the form', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<AddShorePointModal open onClose={onClose} />);
+    await user.click(X());
+    expect(ask()).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('X and Escape ask first after an entry; Keep editing keeps it, Discard closes', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<AddShorePointModal open onClose={onClose} />);
+    await setMeasurementFeet(user, 6);
+    await user.click(X());
+    expect(ask()).toHaveTextContent('72″ opening, T-Shore, Div 1. It is not saved.');
+    expect(screen.getByRole('button', { name: 'Keep editing' })).toHaveFocus(); // the safe choice
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(ask()).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Feet' })).toHaveValue('6');
+
+    await user.keyboard('{Escape}');
+    expect(ask()).not.toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(mockCommitMany).not.toHaveBeenCalled();
+  });
+
+  it('asks also when the only entry is a measurement that cannot be read', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<AddShorePointModal open onClose={onClose} />);
+    await user.type(screen.getByRole('textbox', { name: 'Inches' }), '6.3'); // commits 0, the opening value
+    await user.click(X());
+    expect(ask()).not.toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('putting a value back to what it was is not a change', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<AddShorePointModal open onClose={onClose} />);
+    const area = screen.getByRole('textbox', { name: 'Area / Room #' });
+    await user.type(area, 'x');
+    await user.type(area, '{Backspace}');
+    await user.click(X());
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('a save closes the form with no question', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<AddShorePointModal open onClose={onClose} />);
+    await setMeasurementFeet(user, 6);
+    await user.click(submitButton());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(ask()).toBeNull();
+  });
+
+  it('an edited saved point asks about the changes, not about the point', async () => {
+    const user = userEvent.setup();
+    render(<AddShorePointModal open onClose={() => {}} shorePoint={makeSP()} />);
+    await user.type(screen.getByRole('textbox', { name: 'Area / Room #' }), 'Lobby');
+    await user.click(X());
+    expect(ask()).toHaveTextContent('Discard your changes?');
+    expect(ask()).toHaveTextContent('The saved shore point stays as it was.');
+  });
+
+  it('Quick Find carries the opening and the load, and never the wood', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<AddShorePointModal open onClose={onClose} seed={{ measurementEighths: 624, estimatedLoad: '15,000' }} />);
+    expect(screen.getByText(/^From Quick Find: 78″, 15,000 lbs\./)).toHaveTextContent(
+      'Header and footer wood are still yours to pick.',
+    );
+    expect(screen.getByRole('textbox', { name: /Estimated load/ })).toHaveValue('15,000');
+    expect(submitButton()).toBeDisabled();
+    expect(screen.getAllByText('Pick header and footer wood').length).toBeGreaterThan(0);
+    for (const name of ['Header wood — required', 'Footer wood — required']) {
+      expect(within(screen.getByRole('radiogroup', { name })).queryByRole('radio', { checked: true })).toBeNull();
+      await user.click(within(screen.getByRole('radiogroup', { name })).getByRole('radio', { name: '4×4' }));
+    }
+    await user.click(submitButton());
+    const event = (mockCommitMany.mock.calls[0]![0] as FieldShoreEvent[])[0]!;
+    expect((event as Extract<FieldShoreEvent, { type: 'ShorePointAdded' }>).shorePoint).toMatchObject({
+      measurementEighths: 624,
+      estimatedLoad: 15_000,
+    });
   });
 });

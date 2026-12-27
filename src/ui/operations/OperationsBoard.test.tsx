@@ -3,6 +3,8 @@ import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { getSlide, slideToCommit } from '@ui/primitives/Slider.testkit';
+import { StrictMode } from 'react';
+import { offerShorePointSeed } from '@ui/quickfind/handoff';
 import { OperationsBoard } from './OperationsBoard';
 import type { StockRow, Operation, ShorePoint, ShorePointStatus, Hazards } from '@core/schema';
 import type { StrutCombination } from '@core/load';
@@ -150,6 +152,30 @@ describe('OperationsBoard', () => {
     expect(screen.queryByRole('button', { name: /edit operation/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /end operation/i })).toBeNull();
     expect(screen.getAllByRole('button', { name: /add shore point/i }).length).toBeGreaterThan(0);
+  });
+
+  it('opens Add Shore Point with the Quick Find opening and load, once (#577)', async () => {
+    const user = userEvent.setup();
+    mockOperation.mockReturnValue(ACTIVE_OP);
+    offerShorePointSeed({ measurementEighths: 624, estimatedLoad: '15,000' });
+    const { unmount } = render(<OperationsBoard />, { wrapper: StrictMode });
+    const form = screen.getByRole('dialog', { name: 'Add Shore Point' });
+    expect(within(form).getByText(/^From Quick Find: 78″, 15,000 lbs\./)).toBeInTheDocument();
+    // Nothing was entered here and Quick Find still has the numbers, so X does not ask.
+    await user.click(within(form).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    unmount();
+    render(<OperationsBoard />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('drops the Quick Find hand-off when no operation is active, so no form opens later (#577)', () => {
+    offerShorePointSeed({ measurementEighths: 624, estimatedLoad: '' });
+    const { unmount } = render(<OperationsBoard />);
+    unmount();
+    mockOperation.mockReturnValue(ACTIVE_OP);
+    render(<OperationsBoard />);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('shows empty state when no operation', () => {

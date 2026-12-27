@@ -50,3 +50,14 @@ Alex chose B, on a principled reading rather than aesthetics: **Quick Find's out
 - The `RecommendationCard` is **unchanged** (display-only when `onDeploy`/`source` are omitted) — same component, new container.
 - **Not foreclosed:** if Quick Find ever gains a per-result action (e.g. "size this into a new shore point"), the sheet can carry a footer action.
 - 380 unit/component tests pass; typecheck + lint clean. Live-verified on the phone viewport: Find Struts raises the sheet into view, the in-sheet filter narrows in place (5 → 2 on Grey), console clean.
+
+---
+
+## Addendum 1 (2026-12-27) — grouped warnings, and one footer action
+
+Accepted by Alex on the mockup for [#577](https://github.com/Vergo402/paratech-struts/issues/577) (`.impeccable/critique/session-1-577/mockup-sheet.png`).
+
+1. **Amends Decision 4 (one warning gate on each card).** In the Quick Find sheet only, struts that share a risk share one explanation, and each strut becomes a short row. Every row keeps its own strut count or "Unrated" tag, its own rating, its "Fully extended, zero margin" caution and the liability disclaimer. The unrated group keeps one real `WarningGate`, verbatim, with one acknowledgment. A strut that carries the load keeps its full card. The Operations cards do not change: there the acknowledgment unlocks a deploy, so it stays on each card.
+2. **The title counts by load.** "3 carry this load", then "12 need more struts for this load". With no load it stays "N struts fit". The count uses the same test as the card's ×N tell.
+3. **Takes up the "Not foreclosed" line.** During an active operation the sheet carries one footer action, "Start a shore point: 78″, 15,000 lbs". It opens Add Shore Point with the opening and the load. Header wood, footer wood and plates never carry over: the operator picks them on the real shore. There is still no Deploy in Quick Find.
+4. **Quick Find keeps its entries in memory** while the app is open. Clear all, the end of the account's session, or closing the app empties them. Nothing is written to the device.

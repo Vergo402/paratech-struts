@@ -194,6 +194,13 @@
   box-shadow: inset 0 0 0 var(--stroke-width) var(--surface-stroke);
   cursor: default;
 }
+/* Sunlight: every ink is near black and every button is white with an edge, so "locked"
+   needs a flat gray fill and no edge (#577). Not dashed: dashed means optional and live. */
+[data-theme='sunlight'] .fs-button:disabled {
+  background: #e3e3e3;
+  box-shadow: none;
+  font-weight: 400;
+}
 .fs-button:focus-visible { outline-offset: 2px; }
 .fs-button-icon {
   display: inline-flex;
@@ -471,6 +478,8 @@ p.fs-gate--disclaimer {
   line-height: 1.5;
 }
 .fs-field-input::placeholder { color: var(--text-tertiary); }
+/* Sunlight: the hint ink is near black too, so the shape of the text says "hint" (#577). */
+[data-theme='sunlight'] .fs-field-input::placeholder { font-style: italic; font-weight: 300; }
 .fs-field-input:focus { border-color: var(--accent); outline: none; }
 .fs-field-input:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
 .fs-field-input--invalid,
