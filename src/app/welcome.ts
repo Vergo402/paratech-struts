@@ -41,13 +41,13 @@ videos.forEach((v) => v.addEventListener('playing', () => v.classList.add('on'))
 
 const hero = document.querySelector<HTMLVideoElement>('.hero video');
 const button = document.querySelector<HTMLButtonElement>('.hero .video-btn');
-// Reduce Motion does not stop the footage (Alex, 2026-12-26). The pause button is the way to
-// stop the hero, so do not remove it. The close plays one time only.
+// Reduce Motion does not stop the footage (Alex, 2026-12-26). The button is invisible and covers
+// the video (Alex, 2026-12-26): a tap is the way to stop the hero. The close plays one time only.
 let stopped = saveData; // the visitor's choice wins over autoplay on scroll
 
 if (hero && button) {
   const label = () => {
-    button.textContent = hero.paused ? 'Play video' : 'Pause video';
+    button.ariaLabel = hero.paused ? 'Play video' : 'Pause video';
   };
   button.hidden = false;
   label();

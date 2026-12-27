@@ -107,9 +107,9 @@ describe('footage', () => {
     vi.restoreAllMocks();
   });
 
-  it('starts by itself with Reduce Motion on, and the hero has a pause button', async () => {
+  it('starts by itself with Reduce Motion on, and a tap can stop the hero', async () => {
     const { played, button } = await open(false);
-    expect([played, button.hidden]).toEqual([['hero', 'close'], false]);
+    expect([played, button.hidden, button.ariaLabel, button.textContent]).toEqual([['hero', 'close'], false, 'Play video', '']);
   });
 
   it('stays a still picture for Save-Data', async () => {

@@ -247,18 +247,32 @@ video.on {
   font-size: 12px;
 }
 
+/* Invisible, over the whole video: a tap or the keyboard stops and starts it. */
 .video-btn {
-  flex: none;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--edge);
-  border-radius: 10px;
-  background: rgb(8 10 12 / 0.72);
-  font-size: 15px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.video-btn:hover {
-  border-color: var(--ink);
+.video-btn:focus-visible {
+  outline-offset: -6px;
+}
+
+.hero > .video-btn {
+  position: absolute;
+  z-index: 1;
+}
+
+/* The words lie over the video. A tap between them must reach it. */
+.hero > .wrap {
+  pointer-events: none;
+}
+
+.hero > .wrap :is(a, p, .hero-line) {
+  pointer-events: auto;
 }
 
 /* ---- Live sizing tool ---- */
@@ -479,24 +493,6 @@ dd {
   opacity: 1;
 }
 
-.film-pic .video-btn {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  width: 44px;
-  padding: 0;
-}
-
-.film-pic .video-btn svg {
-  display: block;
-  margin: auto;
-}
-
-.video-btn[data-state='playing'] .icon-play,
-.video-btn:not([data-state='playing']) .icon-pause {
-  display: none;
-}
-
 .film-words ol {
   position: relative;
   margin: 0;
@@ -708,7 +704,8 @@ footer p {
     min-height: 100svh;
   }
 
-  .hero-media {
+  .hero-media,
+  .hero > .video-btn {
     height: 66%;
   }
 

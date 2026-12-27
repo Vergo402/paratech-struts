@@ -26,8 +26,8 @@ export const countAt = (t: number, steps: string) =>
 
 /**
  * `saveData`: the picture and the full list of words stay, and the film plays only on request.
- * Reduce Motion does not stop the film (Alex, 2026-12-26). The pause button is the way
- * to stop the motion, so do not remove it.
+ * Reduce Motion does not stop the film (Alex, 2026-12-26). The button is invisible
+ * and covers the film (Alex, 2026-12-26): a tap is the way to stop the motion.
  */
 export function initFilm(root: HTMLElement, saveData: boolean) {
   const video = root.querySelector<HTMLVideoElement>('video')!;
@@ -75,7 +75,6 @@ export function initFilm(root: HTMLElement, saveData: boolean) {
   };
 
   const label = () => {
-    button.dataset.state = video.paused ? 'paused' : 'playing';
     button.ariaLabel = video.paused ? 'Play video' : 'Pause video';
   };
   const play = () => {
