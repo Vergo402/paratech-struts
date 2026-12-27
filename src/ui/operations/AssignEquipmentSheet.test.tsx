@@ -875,6 +875,13 @@ describe('the same strut on the other posts (#578 A1-12)', () => {
     expect(deployedIds()).toEqual(['sp-1', 'sp-2']);
   });
 
+  it('lists the posts of a four-post shore as "2, 3 and 4"', async () => {
+    const four = { groupTotal: 4 };
+    await deployFirst([post(1, four), post(2, four), post(3, four), post(4, four)], [strut(4), plate(8)]);
+    expect(screen.getByRole('dialog', { name: 'Deploy the same to Posts 2, 3 and 4?' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Deploy Posts 2, 3 and 4' })).toBeInTheDocument();
+  });
+
   it('makes no offer after an over-capacity acknowledgment', async () => {
     const load = { estimatedLoad: 70_000 }; // 23,333 lb per post against 22,000 lb
     const t = await deployFirst([post(1, load), post(2, load), post(3, load)], [strut(3), plate(6)]);

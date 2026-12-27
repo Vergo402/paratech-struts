@@ -102,9 +102,10 @@ function matchingPosts(first: ShorePoint, shorePoints: ShorePoint[]): ShorePoint
 
 type PostPlan = { point: ShorePoint; source: BomSourceStatus }[];
 
-/** "Post 2" / "Posts 2 and 3". */
+/** "Post 2" / "Posts 2 and 3" / "Posts 2, 3 and 4". */
 function postNames(posts: ShorePoint[]): string {
-  return `Post${posts.length > 1 ? 's' : ''} ${posts.map((p) => p.groupIndex).join(' and ')}`;
+  const list = posts.map((p) => p.groupIndex).join(', ').replace(/, (\d+)$/, ' and $1');
+  return `Post${posts.length > 1 ? 's' : ''} ${list}`;
 }
 
 /** "LS 406 · 2 × 6\" Rigid Base" — one post's full assembly on one line. */
