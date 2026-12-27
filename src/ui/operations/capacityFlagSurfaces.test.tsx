@@ -196,6 +196,7 @@ describe('SME-1 — the Cutting Station HERO carries the capacity flag', () => {
 const mockArchived = vi.fn<() => { data: OperationState | undefined }>();
 vi.mock('@ui/hooks', () => ({
   useArchivedOperation: () => mockArchived(),
+  usePastOperations: () => ({ data: [] }),
   useCommit: () => vi.fn().mockResolvedValue({ ok: true }),
   useDeviceUid: () => () => Promise.resolve('device-test'),
   useInventory: () => [],

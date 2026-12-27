@@ -5,6 +5,7 @@ import { newId } from '@core/id';
 import { Button, Modal } from '@ui/primitives';
 import { commitHaptic } from '@ui/primitives/haptics';
 import { useCommit, useDeviceUid } from '@ui/hooks';
+import { DialogPoint } from './DialogPoint';
 
 /**
  * Step-back confirm (#221 step 3-R) — un-deploying a strut RETURNS inventory,
@@ -91,6 +92,7 @@ export function StepBackConfirmModal({ shorePoint, groupMembers, onClose, onRetu
         </>
       }
     >
+      {shorePoint && <DialogPoint sp={shorePoint} post={count === 1} />}
       {count > 1 ? (
         <p>
           Stepping back will un-deploy all {count} struts in this shore — with their plates and extensions — and return

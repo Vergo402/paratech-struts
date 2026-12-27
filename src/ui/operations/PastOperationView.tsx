@@ -4,8 +4,10 @@ import { STATUS_ORDER, STATUS_LABELS, deployedCapacityFlag, deployedStrutCount }
 import { newId } from '@core/id';
 import { worstHazardByDivision, type HazardSeverity } from '@core/hazard';
 import { parseDivisionNumber } from '@core/operation';
-import { Badge, Button, EmptyState, Modal, SideDrawer } from '@ui/primitives';
-import { useArchivedOperation, useCommit, useDeviceUid } from '@ui/hooks';
+import { Badge, Button, EmptyState, Modal, SideDrawer, StatStrip } from '@ui/primitives';
+import { dateClock } from '@ui/util/time';
+import { useArchivedOperation, useCommit, useDeviceUid, usePastOperations } from '@ui/hooks';
+import { STATUS_SHORT_LABEL } from './cardParts';
 import { ShorePointCard, shorePointDrawerTitle } from './ShorePointCard';
 import { ShorePointDetail } from './ShorePointDetail';
 
@@ -27,6 +29,10 @@ function BackIcon() {
  */
 export function PastOperationView({ opId, onClose }: { opId: string; onClose: () => void }) {
   const { data } = useArchivedOperation(opId);
+  // The end time lives on the list row only. A superseded row never ended: its
+  // `endedAt` is the start time, so it must not print as an end.
+  const listRow = usePastOperations().data?.find((o) => o.id === opId);
+  const endedAt = listRow && !listRow.superseded ? listRow.endedAt : undefined;
   const commit = useCommit();
   const getUid = useDeviceUid();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -81,9 +87,17 @@ export function PastOperationView({ opId, onClose }: { opId: string; onClose: ()
         <button type="button" className="fs-archive-back" aria-label="Back to past operations" onClick={onClose}>
           <BackIcon />
         </button>
-        <h1 className="fs-archive-view-name">
-          {operation ? (superseded ? `${operation.name} — superseded` : operation.name) : 'Closed incident'}
-        </h1>
+        <div>
+          <h1 className="fs-archive-view-name">
+            {operation ? (superseded ? `${operation.name} — superseded` : operation.name) : 'Closed incident'}
+          </h1>
+          {operation && (
+            <p className="fs-archive-view-dates">
+              Started {dateClock(operation.createdAt)}
+              {endedAt !== undefined && ` · Ended ${dateClock(endedAt)}`}
+            </p>
+          )}
+        </div>
       </header>
 
       <p className="fs-archive-banner" role="status">
@@ -92,14 +106,15 @@ export function PastOperationView({ opId, onClose }: { opId: string; onClose: ()
 
       <div className="fs-ops-shell">
       <div className="fs-ops-main">
-      {/* Per-status count strip — the SitStat glance for a frozen incident. */}
-      <div className="fs-ops-summary" aria-hidden="true">
-        {STATUS_ORDER.map((status) => (
-          <span key={status} className={`fs-ops-summary-item is-${status}`}>
-            {STATUS_LABELS[status]}
-            <span className="fs-ops-summary-count">{points.filter((sp) => sp.status === status).length}</span>
-          </span>
-        ))}
+      {/* Per-status count strip — the SitStat glance for a frozen incident. Only the
+          statuses that hold points, the same set as the lanes below (#578). */}
+      <div aria-hidden="true">
+        <StatStrip
+          stats={STATUS_ORDER.map((status) => ({
+            value: points.filter((sp) => sp.status === status).length,
+            label: STATUS_SHORT_LABEL[status].toLowerCase(),
+          })).filter((s) => s.value > 0)}
+        />
       </div>
 
       {STATUS_ORDER.map((status) => {

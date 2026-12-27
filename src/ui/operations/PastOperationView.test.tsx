@@ -2,14 +2,16 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import type { OperationState } from '@core/operation';
+import type { ArchivedOperationSummary, OperationState } from '@core/operation';
 import type { Hazard, Operation, ShorePoint } from '@core/schema';
 import { PastOperationView } from './PastOperationView';
 
 const mockArchived = vi.fn<() => { data: OperationState | undefined }>();
 const mockCommit = vi.fn().mockResolvedValue({ ok: true });
+const mockList = vi.fn<() => { data: ArchivedOperationSummary[] }>(() => ({ data: [] }));
 vi.mock('@ui/hooks', () => ({
   useArchivedOperation: () => mockArchived(),
+  usePastOperations: () => mockList(),
   useCommit: () => mockCommit,
   useDeviceUid: () => () => Promise.resolve('device-test'),
   useInventory: () => [],
@@ -54,6 +56,25 @@ describe('PastOperationView (#238)', () => {
     expect(screen.getByText('B-2 · T-Shore')).toBeInTheDocument();
     // Frozen: the secured card's Remove & Return button is gone.
     expect(screen.queryByRole('button', { name: /Remove/ })).toBeNull();
+  });
+
+  it('counts read as figures with words, only for statuses that hold points (#578 C-1)', () => {
+    render(<PastOperationView opId="op1" onClose={vi.fn()} />);
+    const figures = [...document.querySelectorAll('.fs-statfig')].map((f) => [...f.children].map((c) => c.textContent).join(' '));
+    expect(figures).toEqual(['1 secured', '1 returned']);
+  });
+
+  it('gives the start and end times; a superseded incident never ended, so it gives no end (#578 C-3)', () => {
+    const row = { id: 'op1', name: 'Cascade Fire', endedAt: Date.UTC(2026, 5, 17, 18), shorePointCount: 2 };
+    mockList.mockReturnValue({ data: [row] });
+    const view = render(<PastOperationView opId="op1" onClose={vi.fn()} />);
+    const dates = () => document.querySelector('.fs-archive-view-dates')!.textContent;
+    expect(dates()).toMatch(/^Started .+ · Ended Jun 17/);
+    mockList.mockReturnValue({ data: [{ ...row, superseded: true }] });
+    view.rerender(<PastOperationView opId="op1" onClose={vi.fn()} />);
+    expect(dates()).toMatch(/^Started /);
+    expect(dates()).not.toMatch(/Ended/);
+    mockList.mockReturnValue({ data: [] });
   });
 
   it('re-opens behind a confirm and closes the view (ADR-036)', async () => {
