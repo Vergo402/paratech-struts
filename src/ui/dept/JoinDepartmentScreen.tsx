@@ -76,6 +76,15 @@ export function JoinDepartmentScreen() {
     }
   }
 
+  // Keep the code on THIS history entry, so Back and a finished sign-in both find it.
+  // flush: the router would merge an unflushed replace into the push.
+  function signInFirst() {
+    const { href, state } = router.history.location;
+    router.history.replace(href, { ...state, joinCode: code });
+    router.history.flush();
+    void navigate({ to: '/auth', state: { joinCode: code } });
+  }
+
   function enterApp() {
     // Switch onto the joined department's bucket, deferred to this tap so the
     // confirmation Sheet renders first (see ui/dept/switchBucket).
@@ -143,7 +152,7 @@ export function JoinDepartmentScreen() {
             <Button
               variant="primary"
               fullWidth
-              onPress={() => void navigate({ to: '/auth', state: { joinCode: code } })}
+              onPress={signInFirst}
             >
               Sign in
             </Button>

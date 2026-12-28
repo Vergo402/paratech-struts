@@ -7,7 +7,13 @@ const mockJoinByCode = vi.fn();
 const mockNavigate = vi.fn();
 const mockIdentity = vi.fn();
 const mockRouter = {
-  history: { canGoBack: vi.fn(), back: vi.fn(), location: { state: {} as { joinCode?: string } } },
+  history: {
+    canGoBack: vi.fn(),
+    back: vi.fn(),
+    replace: vi.fn(),
+    flush: vi.fn(),
+    location: { href: '/join-department', state: {} as { joinCode?: string } },
+  },
 };
 
 vi.mock('@ui/hooks', () => ({
@@ -104,6 +110,7 @@ describe('JoinDepartmentScreen (workflow #232 — join by invite code)', () => {
     expect(gold()).toEqual(['Sign in']);
     expect(mockJoinByCode).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(mockRouter.history.replace).toHaveBeenCalledWith('/join-department', { joinCode: 'HAMD-4F2K' });
     expect(mockNavigate).toHaveBeenCalledWith({ to: '/auth', state: { joinCode: 'HAMD-4F2K' } });
   });
 

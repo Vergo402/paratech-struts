@@ -104,11 +104,8 @@ describe('AuthScreen (workflow 06 — sign in; sign-up closed, ADR-025 addendum 
     render(<AuthScreen />);
     await user.type(screen.getByLabelText('Email'), 'reyes@dept14.gov');
     await user.type(screen.getByLabelText('Password'), 'hunter2{Enter}');
-    expect(mockNavigate).toHaveBeenCalledWith({
-      to: '/join-department',
-      replace: true,
-      state: { joinCode: 'HAMD-4F2K' },
-    });
+    expect(mockRouter.history.back).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('Back returns to the last screen, or to Quick Find when there is none (#527)', async () => {

@@ -75,12 +75,10 @@ export function AuthScreen() {
   // sites (ui/dept/switchBucket).
   const afterAuth = () => {
     if (currentDepartmentId()) reloadIntoActiveBucket();
-    else {
-      // replace: Back must not return a signed-in person to the sign-in form.
-      const joinCode = router.history.location.state.joinCode;
-      if (joinCode) void navigate({ to: '/join-department', replace: true, state: { joinCode } });
-      else void navigate({ to: '/create-department', replace: true });
-    }
+    // Sent here from Join: go back to that entry, which holds the typed code.
+    else if (router.history.location.state.joinCode) router.history.back();
+    // replace: Back must not return a signed-in person to the sign-in form.
+    else void navigate({ to: '/create-department', replace: true });
   };
 
   // Name what is missing and put the cursor there. True = nothing is missing.
