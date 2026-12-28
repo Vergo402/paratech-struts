@@ -10,8 +10,9 @@ import './onboarding.css';
 /**
  * OnboardingHost — the single first-run surface, mounted once in the shell so it
  * survives tab changes (the Quick Find lesson routes to /quickfind and back). It
- * renders nothing unless the tour is 'active' (set only by a deliberate account
- * creation, or a Settings replay), so the guest cold-open is never touched. Order
+ * renders nothing unless the tour is 'active'. Only a Settings replay sets that: the
+ * intro does not start by itself (Alex, 2026-12-28, #584), because its old trigger was
+ * self sign-up, and a new member's first sign-in can happen on scene. Order
  * of precedence: a focused lesson → the welcome intro → the checklist hub.
  */
 export function OnboardingHost() {

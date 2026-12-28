@@ -78,7 +78,7 @@ export const SETTINGS_PAGES: SettingsPage[] = [
   {
     to: '/settings/department',
     group: 'department',
-    description: 'Profile, join code, and roster',
+    description: 'Name, role and invite code',
     label: 'Department',
     // building
     icon: (

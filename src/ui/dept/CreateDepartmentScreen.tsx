@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Badge, Button, Sheet, TextField } from '@ui/primitives';
 import { useDepartment } from '@ui/hooks';
-import { QrImage } from './QrImage';
+import { InviteCrew } from './InviteCrew';
 import { reloadIntoActiveBucket } from './switchBucket';
+import { useExits } from './useExits';
 
 /**
  * CreateDepartmentScreen — the pre-shell "stand up a department" route (workflow
@@ -15,16 +16,14 @@ import { reloadIntoActiveBucket } from './switchBucket';
  * primitive. createDepartment is local-first: the department stands locally even
  * offline / before the security rules are deployed.
  */
-const HOME = '/operations';
-
 export function CreateDepartmentScreen() {
   const navigate = useNavigate();
+  const { home, back } = useExits();
   const { createDepartment } = useDepartment();
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<{ name: string; inviteCode: string } | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const canSubmit = name.trim() !== '' && !busy;
 
@@ -47,23 +46,13 @@ export function CreateDepartmentScreen() {
     reloadIntoActiveBucket();
   }
 
-  async function copyCode() {
-    if (!created) return;
-    try {
-      await navigator.clipboard.writeText(created.inviteCode);
-      setCopied(true);
-    } catch {
-      /* clipboard unavailable — the code is shown for manual copy */
-    }
-  }
-
   return (
     <div
       className="flex flex-col gap-6 p-5"
       style={{ minHeight: '100dvh', background: 'var(--surface-bg)' }}
     >
       <header className="flex items-center gap-3">
-        <Button variant="tertiary" size="standard" onPress={() => navigate({ to: HOME })}>
+        <Button variant="tertiary" size="standard" onPress={back}>
           Back
         </Button>
         <span className="fs-header-brand" style={{ font: 'var(--type-headline-1)' }}>
@@ -75,7 +64,7 @@ export function CreateDepartmentScreen() {
         <div className="flex flex-col gap-2">
           <h1 style={{ font: 'var(--type-headline-1)' }}>Create department</h1>
           <p className="text-ink-tertiary" style={{ font: 'var(--type-body-lg)' }}>
-            You&rsquo;ll be the first Admin. You can invite the rest of your crew next.
+            You&rsquo;ll be the first Admin. You can add the rest of your crew next.
           </p>
         </div>
 
@@ -110,7 +99,7 @@ export function CreateDepartmentScreen() {
           Join an existing department
         </Button>
 
-        <Button variant="tertiary" fullWidth onPress={() => navigate({ to: HOME })}>
+        <Button variant="tertiary" fullWidth onPress={home}>
           Skip for now
         </Button>
       </div>
@@ -121,21 +110,9 @@ export function CreateDepartmentScreen() {
             <p className="flex items-center gap-2" style={{ font: 'var(--type-body-lg)' }}>
               You&rsquo;re the <Badge variant="label">Admin</Badge>
             </p>
-            <div className="flex flex-col gap-2">
-              <span className="text-ink-tertiary" style={{ font: 'var(--type-caption)' }}>
-                Invite your crew — they scan this or type the code
-              </span>
-              <QrImage value={created.inviteCode} />
-              <div className="flex items-center gap-3">
-                <strong style={{ font: 'var(--type-headline-2)', letterSpacing: '0.1em' }}>
-                  {created.inviteCode}
-                </strong>
-                <Button variant="secondary" size="standard" onPress={copyCode}>
-                  {copied ? 'Copied' : 'Copy'}
-                </Button>
-              </div>
-            </div>
-            <Button variant="primary" fullWidth onPress={done}>
+            {/* The full reload, not navigate(): the app must boot on the new department. */}
+            <InviteCrew code={created.inviteCode} onAddMember={() => reloadIntoActiveBucket('/users')} />
+            <Button variant="secondary" fullWidth onPress={done}>
               Done
             </Button>
           </div>

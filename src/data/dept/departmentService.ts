@@ -222,6 +222,8 @@ export function createDepartmentService(deps: {
   timeouts?: { outboxSet?: number; createWait?: number; read?: number };
   /** Connectivity probe (tests inject; default = the sync status store's `online`). */
   online?: () => boolean;
+  /** Reboot onto the joined bucket when a timed-out join completes late (tests inject). */
+  reload?: () => void;
 }): DepartmentServiceApi {
   const db = deps.db ?? globalDb;
   const outboxSetMs = deps.timeouts?.outboxSet ?? OUTBOX_SET_TIMEOUT_MS;
@@ -229,6 +231,7 @@ export function createDepartmentService(deps: {
   const readMs = deps.timeouts?.read ?? READ_TIMEOUT_MS;
   // `!== false`: under Node's bare `navigator` (tests) onLine is undefined — only a real offline refuses.
   const isOnline = deps.online ?? (() => syncStatusStore.store.getState().online !== false);
+  const reload = deps.reload ?? (() => window.location.assign('/operations'));
   // #556: RTDB queues an offline write forever (the modal would hang, then the change
   // lands on reconnect even after Cancel) — governance writes are refused up front instead.
   const OFFLINE_REASON = "You're offline — this change needs a connection.";
@@ -439,6 +442,48 @@ export function createDepartmentService(deps: {
       return { ok: true, department: { id, name, role: ADMIN_ROLE_ID, inviteCode } };
   }
 
+  // Reject after `readMs`: offline, an RTDB get()/set() never settles by itself (#521).
+  function bounded<T>(work: Promise<T>): Promise<T> {
+    return Promise.race([
+      work,
+      timeoutMs(readMs, null).then((): never => {
+        throw new Error('timeout');
+      }),
+    ]);
+  }
+
+  // Hold the join for later. A weak signal can return with no DOM 'online' event, so the
+  // slow call itself is the other trigger: when it lands, finish the join.
+  async function holdJoin(
+    uid: string,
+    code: string,
+    deptName: string | null,
+    late?: Promise<unknown>,
+  ): Promise<JoinDepartmentResult> {
+    await queueJoin(uid, code, deptName);
+    void late
+      ?.then(retryPendingJoin)
+      .then((joined) => {
+        if (joined) reload();
+      })
+      .catch(() => undefined); // the call failed → next reconnect / boot retries
+    return {
+      ok: false,
+      queued: true,
+      reason: "You're offline. You'll join automatically when you reconnect.",
+    };
+  }
+
+  // The caller's own ACTIVE role in a department, or null (no row, revoked, unreadable).
+  async function readOwnRole(deptId: string, uid: string): Promise<string | null> {
+    try {
+      const row = (await bounded(get(ref(rtdb, `orgs/${deptId}/members/${uid}`)))).val() as Partial<Member> | null;
+      return row?.role && row.active !== false ? row.role : null; // active:false = revoked
+    } catch {
+      return null;
+    }
+  }
+
   async function joinByCode(rawCode: string): Promise<JoinDepartmentResult> {
       const code = normalizeInviteCode(rawCode);
       if (!CODE_RE.test(code)) {
@@ -458,9 +503,11 @@ export function createDepartmentService(deps: {
       // Resolve the code → dept. The resolver carries the name (the dept node is
       // member-read-gated; the joiner isn't a member yet). A failed read is treated
       // as offline (the read rule allows any signed-in user, so it's never a denial).
+      if (!isOnline()) return holdJoin(uid, code, null);
       let resolved: unknown;
+      const lookup = get(ref(rtdb, `orgs/inviteCodes/${code}`));
       try {
-        const snap = await get(ref(rtdb, `orgs/inviteCodes/${code}`));
+        const snap = await bounded(lookup);
         if (!snap.exists()) {
           return { ok: false, reason: "That code isn't valid. Check it and try again." };
         }
@@ -469,12 +516,7 @@ export function createDepartmentService(deps: {
         // Offline at the resolve step — deptName unknown (code-only; queueJoin keeps a name
         // already stored for this code). Hold the intent; retryPendingJoin completes it on
         // reconnect or the next authenticated boot.
-        await queueJoin(uid, code, null);
-        return {
-          ok: false,
-          queued: true,
-          reason: "You're offline. You'll join automatically when you reconnect.",
-        };
+        return holdJoin(uid, code, null, lookup);
       }
 
       const parsed = InviteCode.safeParse(resolved);
@@ -508,13 +550,15 @@ export function createDepartmentService(deps: {
         return { ok: false, reason: 'Could not join the department. Try again.' };
       }
 
+      let role = DEFAULT_ROLE_ID;
+      const write = set(ref(rtdb, `orgs/${deptId}/members/${uid}`), {
+        role: DEFAULT_ROLE_ID,
+        displayName,
+        joinedAt,
+        viaCode: code,
+      });
       try {
-        await set(ref(rtdb, `orgs/${deptId}/members/${uid}`), {
-          role: DEFAULT_ROLE_ID,
-          displayName,
-          joinedAt,
-          viaCode: code,
-        });
+        await bounded(write);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         await logSyncEvent('dept_join_failed', { deptId, error: msg });
@@ -524,27 +568,29 @@ export function createDepartmentService(deps: {
         // offline" while fully online, re-failing on every reconnect). Definitive → do
         // not queue, drop any pending intent, say what actually happened.
         if (/permission_denied/i.test(msg)) {
-          await clearIntent();
-          return {
-            ok: false,
-            reason:
-              "You don't have access to join this department — your access may have been revoked. Contact your department admin.",
-          };
+          // An ACTIVE row is not a refusal: an earlier attempt timed out here and its write
+          // landed later (#521). Take the role the department holds for them.
+          const own = await readOwnRole(deptId, uid);
+          if (!own) {
+            await clearIntent();
+            return {
+              ok: false,
+              reason:
+                "You don't have access to join this department — your access may have been revoked. Contact your department admin.",
+            };
+          }
+          role = own;
+        } else {
+          // A genuine network failure at the member-write step — deptName IS known now.
+          // Hold + auto-complete on reconnect.
+          return holdJoin(uid, code, deptName, write);
         }
-        // A genuine network failure at the member-write step — deptName IS known now.
-        // Hold + auto-complete on reconnect.
-        await queueJoin(uid, code, deptName);
-        return {
-          ok: false,
-          queued: true,
-          reason: "You're offline. You'll join automatically when you reconnect.",
-        };
       }
 
-      // Local-first projection — the member now carries the joined dept + Default role.
-      await session.setDepartment({ id: deptId, name: deptName, role: DEFAULT_ROLE_ID, inviteCode: code });
+      // Local-first projection — the member now carries the joined dept + their role.
+      await session.setDepartment({ id: deptId, name: deptName, role, inviteCode: code });
       await clearIntent(); // completed → drop any queued intent
-      return { ok: true, department: { id: deptId, name: deptName, role: DEFAULT_ROLE_ID } };
+      return { ok: true, department: { id: deptId, name: deptName, role } };
   }
 
   // Single-flight with a rerun request: a caller that finds a retry in flight (boot auth-ready

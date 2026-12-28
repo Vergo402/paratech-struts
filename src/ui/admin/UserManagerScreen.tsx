@@ -148,7 +148,7 @@ export function UserManagerScreen() {
         <button type="button" className="fs-um-back" aria-label="Back to Settings" onClick={() => navigate({ to: '/settings/account' })}>
           <BackIcon />
         </button>
-        <h1 className="fs-um-title">User manager</h1>
+        <h1 className="fs-um-title">Users &amp; roles</h1>
       </div>
 
       <InlineSegmented label="View" options={FACE_OPTIONS} value={face} onChange={setFace} />

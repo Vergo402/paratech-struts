@@ -30,4 +30,15 @@ describe('TextField', () => {
     render(<Harness />);
     expect(screen.getByLabelText('Operation name')).not.toHaveAttribute('aria-invalid');
   });
+
+  it("only inputMode='email' turns off auto-capitals, autocorrect and spellcheck", () => {
+    const { rerender } = render(<TextField label="Field" value="" onChange={() => {}} inputMode="email" />);
+    const attrs = () => {
+      const el = screen.getByLabelText('Field');
+      return ['inputmode', 'autocapitalize', 'autocorrect', 'spellcheck'].map((a) => el.getAttribute(a));
+    };
+    expect(attrs()).toEqual(['email', 'none', 'off', 'false']);
+    rerender(<TextField label="Field" value="" onChange={() => {}} />);
+    expect(attrs()).toEqual(['text', null, null, null]);
+  });
 });

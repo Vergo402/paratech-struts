@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useRouter } from '@tanstack/react-router';
 import { Button, TextField } from '@ui/primitives';
 import { useSession, useDepartment } from '@ui/hooks';
 import { reloadIntoActiveBucket } from '@ui/dept/switchBucket';
+import { useExits } from '@ui/dept/useExits';
 
 /**
  * AuthScreen — the pre-shell sign-in route (workflow 06, 70-login-register.md).
@@ -10,7 +11,7 @@ import { reloadIntoActiveBucket } from '@ui/dept/switchBucket';
  * Continue as guest is always a first-class exit.
  *
  * Sign-in only. Self sign-up is CLOSED (ADR-025 addendum 2026-10-26): accounts
- * are provisioned by a User Manager (#439) or the Firebase console, and the
+ * are provisioned by a department Admin (#439) or the Firebase console, and the
  * project-level `disabledUserSignup` switch rejects any client-side create —
  * so no Create Account mode is offered here.
  *
@@ -22,16 +23,19 @@ import { reloadIntoActiveBucket } from '@ui/dept/switchBucket';
  * Magic-link + password reset ride Firebase's BUILT-IN email (accountService);
  * errors are inline + aria-live, never an alert() (Principle 3).
  */
-const HOME = '/operations';
-
 export function AuthScreen() {
   const navigate = useNavigate();
+  const router = useRouter();
+  const { home, back } = useExits();
   const { signIn, sendMagicLink, isMagicLink, completeMagicLink, sendPasswordReset } = useSession();
   const { currentDepartmentId } = useDepartment();
   const landedRef = useRef(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // Shown only after a tap or Enter, never while the person types (A3-8).
+  const [missing, setMissing] = useState<{ email?: string; password?: string }>({});
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<{ kind: 'magic' | 'reset'; email: string } | null>(null);
   const [completing, setCompleting] = useState(false);
@@ -71,14 +75,29 @@ export function AuthScreen() {
   // sites (ui/dept/switchBucket).
   const afterAuth = () => {
     if (currentDepartmentId()) reloadIntoActiveBucket();
-    else navigate({ to: '/create-department' });
+    else {
+      // replace: Back must not return a signed-in person to the sign-in form.
+      const joinCode = router.history.location.state.joinCode;
+      if (joinCode) void navigate({ to: '/join-department', replace: true, state: { joinCode } });
+      else void navigate({ to: '/create-department', replace: true });
+    }
   };
 
-  const canSubmit = email.trim() !== '' && password !== '';
-  const canEmailAction = email.trim() !== '' && !busy;
+  // Name what is missing and put the cursor there. True = nothing is missing.
+  function ready(needPassword: boolean): boolean {
+    const next: typeof missing = {};
+    if (email.trim() === '') next.email = 'Enter your email first.';
+    if (needPassword && password === '') next.password = 'Enter your password.';
+    setMissing(next);
+    const field = next.email ? 'email' : next.password ? 'current-password' : null;
+    if (field) formRef.current?.querySelector<HTMLInputElement>(`[autocomplete="${field}"]`)?.focus();
+    return field === null;
+  }
 
   async function submit() {
+    if (busy) return; // Enter does not pass through Button's own double-tap guard
     setError(null);
+    if (!ready(true)) return;
     setBusy(true);
     const result = await signIn({ email, password });
     setBusy(false);
@@ -90,7 +109,9 @@ export function AuthScreen() {
   }
 
   async function emailMagicLink() {
+    if (busy) return;
     setError(null);
+    if (!ready(false)) return;
     setBusy(true);
     const result = await sendMagicLink(email);
     setBusy(false);
@@ -102,7 +123,9 @@ export function AuthScreen() {
   }
 
   async function emailReset() {
+    if (busy) return;
     setError(null);
+    if (!ready(false)) return;
     setBusy(true);
     const result = await sendPasswordReset(email);
     setBusy(false);
@@ -120,7 +143,7 @@ export function AuthScreen() {
       style={{ minHeight: '100dvh', background: 'var(--surface-bg)' }}
     >
       <header className="flex items-center gap-3">
-        <Button variant="tertiary" size="standard" onPress={() => navigate({ to: HOME })}>
+        <Button variant="tertiary" size="standard" onPress={back}>
           Back
         </Button>
         <span className="fs-header-brand" style={{ font: 'var(--type-headline-1)' }}>
@@ -128,12 +151,18 @@ export function AuthScreen() {
         </span>
       </header>
       {/* auto margins center the card mid-viewport; collapses to natural flow (scroll) when taller */}
-      <div
+      <form
+        ref={formRef}
+        noValidate
         className="fs-account-form mx-auto flex w-full flex-col gap-5"
         style={{ width: '100%', maxWidth: 568, margin: 'auto' }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
       >
         {children}
-      </div>
+      </form>
     </div>
   );
 
@@ -195,20 +224,29 @@ export function AuthScreen() {
 
   return shell(
     <>
+      <h1 style={{ font: 'var(--type-headline-1)' }}>Sign in</h1>
       <TextField
         label="Email"
         value={email}
-        onChange={setEmail}
+        onChange={(v) => {
+          setEmail(v);
+          setMissing((m) => ({ ...m, email: undefined }));
+        }}
         placeholder="reyes@dept14.gov"
-        inputMode="text"
+        inputMode="email"
         autoComplete="email"
+        error={missing.email}
       />
       <TextField
         label="Password"
         value={password}
-        onChange={setPassword}
+        onChange={(v) => {
+          setPassword(v);
+          setMissing((m) => ({ ...m, password: undefined }));
+        }}
         type="password"
         autoComplete="current-password"
+        error={missing.password}
       />
 
       {/* Live region present so a post-submit failure is announced (Principle 9). */}
@@ -219,42 +257,34 @@ export function AuthScreen() {
       <Button
         variant="primary"
         fullWidth
-        disabled={!canSubmit || busy}
-        disabledReason={canSubmit ? undefined : 'Enter your email and password'}
+        disabled={busy}
         onPress={submit}
       >
-        {busy ? 'Signing in…' : 'Sign In'}
+        {busy ? 'Signing in…' : 'Sign in'}
       </Button>
+      {/* Button is always type="button", so Enter needs a real submit control. */}
+      <button type="submit" hidden />
 
-      <Button
-        variant="secondary"
-        fullWidth
-        disabled={!canEmailAction}
-        disabledReason={canEmailAction ? undefined : 'Enter your email first'}
-        onPress={emailMagicLink}
-      >
-        Email me a sign-in link
-      </Button>
-      <Button
-        variant="tertiary"
-        disabled={!canEmailAction}
-        disabledReason={canEmailAction ? undefined : 'Enter your email first'}
-        onPress={emailReset}
-      >
-        Forgot password?
-      </Button>
+      <div className="flex flex-col">
+        <Button variant="tertiary" size="standard" fullWidth onPress={emailReset}>
+          Forgot password?
+        </Button>
+        <Button variant="tertiary" size="standard" fullWidth onPress={emailMagicLink}>
+          Email me a sign-in link
+        </Button>
+      </div>
 
-      <Button variant="secondary" fullWidth onPress={() => navigate({ to: HOME })}>
+      <Button variant="secondary" fullWidth onPress={home}>
         Continue as guest
       </Button>
 
-      {/* Sign-up is closed — the only way to a login is the department's User
-          Manager (#439). Said here, where a new member looks after Sign In fails. */}
+      {/* Sign-up is closed — the only way to a login is the department Admin
+          (#439). Said here, where a new member looks after Sign In fails. */}
       <p
         className="text-ink-tertiary"
         style={{ font: 'var(--type-caption)', textAlign: 'center' }}
       >
-        Need a login? Ask your department&rsquo;s User Manager.
+        Need a login? Ask your department Admin.
       </p>
 
       {/* Way back to the public welcome page for the not-yet-signed-in (2026-07-13).

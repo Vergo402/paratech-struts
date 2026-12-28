@@ -11,6 +11,9 @@ const mockSendMagicLink = vi.fn();
 const mockSendPasswordReset = vi.fn();
 const mockIsMagicLink = vi.fn();
 const mockCompleteMagicLink = vi.fn();
+const mockRouter = {
+  history: { canGoBack: vi.fn(), back: vi.fn(), location: { state: {} as { joinCode?: string } } },
+};
 
 vi.mock('@ui/hooks', () => ({
   useSession: () => mockUseSession(),
@@ -20,6 +23,7 @@ vi.mock('@ui/hooks', () => ({
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useNavigate: () => mockNavigate,
+  useRouter: () => mockRouter,
 }));
 vi.mock('@ui/dept/switchBucket', () => ({ reloadIntoActiveBucket: vi.fn() }));
 
@@ -32,6 +36,9 @@ const OK = { ok: true, member: { accountId: 'a1', displayName: 'X' } };
 
 beforeEach(() => {
   mockNavigate.mockReset();
+  mockRouter.history.canGoBack.mockReset().mockReturnValue(false);
+  mockRouter.history.back.mockReset();
+  mockRouter.history.location.state = {};
   mockReload.mockReset();
   mockSignIn.mockReset().mockResolvedValue(OK);
   mockSendMagicLink.mockReset().mockResolvedValue({ ok: true });
@@ -58,23 +65,62 @@ beforeEach(() => {
 });
 
 describe('AuthScreen (workflow 06 — sign in; sign-up closed, ADR-025 addendum 2026-10-26)', () => {
-  it('offers sign-in only — no Create Account mode, no display name field, and the User Manager hint', () => {
+  it('offers sign-in only — no Create Account mode, no display name field, and the department Admin hint', () => {
     render(<AuthScreen />);
     expect(screen.queryByRole('radio', { name: 'Create Account' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Create Account' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Display name')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sign In' })).toBeInTheDocument();
-    expect(screen.getByText(/Ask your department.s User Manager/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByText(/Ask your department Admin/)).toBeInTheDocument();
   });
 
-  it('submit is disabled until the required fields are filled', async () => {
+  it('gives the reason only after a tap, on the field, with the cursor there (A3-8)', async () => {
     const user = userEvent.setup();
     render(<AuthScreen />);
-    const submit = screen.getByRole('button', { name: 'Sign In' });
-    expect(submit).toBeDisabled();
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.queryByText(/^Enter your/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(screen.getByText('Enter your email first.')).toBeInTheDocument();
+    expect(screen.getByText('Enter your password.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Email')).toHaveFocus();
     await user.type(screen.getByLabelText('Email'), 'reyes@dept14.gov');
-    await user.type(screen.getByLabelText('Password'), 'hunter2');
-    expect(submit).toBeEnabled();
+    expect(screen.queryByText('Enter your email first.')).not.toBeInTheDocument();
+    expect(mockSignIn).not.toHaveBeenCalled();
+  });
+
+  it('Enter signs in, once (A3-7)', async () => {
+    mockSignIn.mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+    render(<AuthScreen />);
+    await user.type(screen.getByLabelText('Email'), 'reyes@dept14.gov');
+    await user.type(screen.getByLabelText('Password'), 'hunter2{Enter}{Enter}');
+    expect(mockSignIn).toHaveBeenCalledTimes(1);
+    expect(mockSignIn).toHaveBeenCalledWith({ email: 'reyes@dept14.gov', password: 'hunter2' });
+  });
+
+  it('a guest sent here from Join returns there with the code', async () => {
+    mockRouter.history.location.state = { joinCode: 'HAMD-4F2K' };
+    const user = userEvent.setup();
+    render(<AuthScreen />);
+    await user.type(screen.getByLabelText('Email'), 'reyes@dept14.gov');
+    await user.type(screen.getByLabelText('Password'), 'hunter2{Enter}');
+    expect(mockNavigate).toHaveBeenCalledWith({
+      to: '/join-department',
+      replace: true,
+      state: { joinCode: 'HAMD-4F2K' },
+    });
+  });
+
+  it('Back returns to the last screen, or to Quick Find when there is none (#527)', async () => {
+    const user = userEvent.setup();
+    render(<AuthScreen />);
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(mockNavigate).toHaveBeenCalledWith({ to: '/quickfind' });
+    mockNavigate.mockReset();
+    mockRouter.history.canGoBack.mockReturnValue(true);
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(mockRouter.history.back).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('Sign In calls the seam and forwards to department setup when none exists', async () => {
@@ -82,9 +128,9 @@ describe('AuthScreen (workflow 06 — sign in; sign-up closed, ADR-025 addendum 
     render(<AuthScreen />);
     await user.type(screen.getByLabelText('Email'), 'reyes@dept14.gov');
     await user.type(screen.getByLabelText('Password'), 'hunter2');
-    await user.click(screen.getByRole('button', { name: 'Sign In' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(mockSignIn).toHaveBeenCalledWith({ email: 'reyes@dept14.gov', password: 'hunter2' });
-    expect(mockNavigate).toHaveBeenCalledWith({ to: '/create-department' });
+    expect(mockNavigate).toHaveBeenCalledWith({ to: '/create-department', replace: true });
   });
 
   it('Sign In goes straight to the app when the member already has a department', async () => {
@@ -98,7 +144,7 @@ describe('AuthScreen (workflow 06 — sign in; sign-up closed, ADR-025 addendum 
     render(<AuthScreen />);
     await user.type(screen.getByLabelText('Email'), 'reyes@dept14.gov');
     await user.type(screen.getByLabelText('Password'), 'hunter2');
-    await user.click(screen.getByRole('button', { name: 'Sign In' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(mockReload).toHaveBeenCalled();
   });
 
@@ -108,16 +154,16 @@ describe('AuthScreen (workflow 06 — sign in; sign-up closed, ADR-025 addendum 
     render(<AuthScreen />);
     await user.type(screen.getByLabelText('Email'), 'reyes@dept14.gov');
     await user.type(screen.getByLabelText('Password'), 'wrong');
-    await user.click(screen.getByRole('button', { name: 'Sign In' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(screen.getByText("That email and password don't match.")).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it('Continue as guest returns home without touching the seam', async () => {
+  it('Continue as guest opens Quick Find without touching the seam', async () => {
     const user = userEvent.setup();
     render(<AuthScreen />);
     await user.click(screen.getByRole('button', { name: 'Continue as guest' }));
-    expect(mockNavigate).toHaveBeenCalledWith({ to: '/operations' });
+    expect(mockNavigate).toHaveBeenCalledWith({ to: '/quickfind' });
     expect(mockSignIn).not.toHaveBeenCalled();
   });
 
@@ -130,16 +176,16 @@ describe('AuthScreen (workflow 06 — sign in; sign-up closed, ADR-025 addendum 
     expect(pw).toHaveAttribute('type', 'text');
   });
 
-  it('the email actions are disabled until an email is entered, then enable', async () => {
+  it('an email action without an email asks for it and sends nothing', async () => {
     const user = userEvent.setup();
     render(<AuthScreen />);
-    const magic = screen.getByRole('button', { name: 'Email me a sign-in link' });
-    const forgot = screen.getByRole('button', { name: 'Forgot password?' });
-    expect(magic).toBeDisabled();
-    expect(forgot).toBeDisabled();
-    await user.type(screen.getByLabelText('Email'), 'reyes@dept14.gov');
-    expect(magic).toBeEnabled();
-    expect(forgot).toBeEnabled();
+    for (const name of ['Email me a sign-in link', 'Forgot password?']) {
+      await user.click(screen.getByRole('button', { name }));
+      expect(screen.getByText('Enter your email first.')).toBeInTheDocument();
+    }
+    expect(screen.queryByText('Enter your password.')).not.toBeInTheDocument();
+    expect(mockSendMagicLink).not.toHaveBeenCalled();
+    expect(mockSendPasswordReset).not.toHaveBeenCalled();
   });
 
   it('"Email me a sign-in link" sends the link and shows a check-your-email confirmation', async () => {
@@ -202,7 +248,7 @@ describe('AuthScreen (workflow 06 — sign in; sign-up closed, ADR-025 addendum 
     });
     render(<AuthScreen />);
     await vi.waitFor(() => expect(mockReload).toHaveBeenCalled());
-    expect(mockNavigate).not.toHaveBeenCalledWith({ to: '/create-department' });
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('a failed magic-link landing drops back to the form with the reason', async () => {
@@ -217,6 +263,6 @@ describe('AuthScreen (workflow 06 — sign in; sign-up closed, ADR-025 addendum 
         screen.getByText('Open the link on the same device you requested it from.'),
       ).toBeInTheDocument(),
     );
-    expect(screen.getByRole('button', { name: 'Sign In' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
   });
 });
