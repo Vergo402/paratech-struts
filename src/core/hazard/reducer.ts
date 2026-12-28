@@ -40,6 +40,20 @@ export function hazardReducer(state: HazardState, event: FieldShoreEvent): Hazar
       };
     }
 
+    case 'HazardSeverityChanged': {
+      const h = state.hazards[event.hazardId];
+      if (!h || h.severity === event.severity) return state; // missing / no change
+      // Applies to a mitigated hazard too: a raise that crosses a peer's mitigate must
+      // still show if the hazard is reopened.
+      return {
+        ...state,
+        hazards: {
+          ...state.hazards,
+          [h.id]: { ...h, severity: event.severity, severityChange: { from: h.severity, by: event.by, at: event.at } },
+        },
+      };
+    }
+
     default:
       return state;
   }

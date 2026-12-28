@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { claimOverlay, releaseOverlay, isTopOverlay, overlayContains, hasOverlayClaim } from './overlay';
 import { useIsDesktop } from './useMediaQuery';
 
@@ -26,6 +26,10 @@ export interface SideDrawerProps {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** Where focus goes on close. Default: whatever had focus at open. Pass it when the
+   *  opener hides while the drawer is open — the browser drops its focus before the
+   *  drawer can note it (#549). */
+  returnFocusTo?: RefObject<HTMLElement>;
   children: ReactNode;
 }
 
@@ -38,7 +42,7 @@ function CloseGlyph() {
 }
 
 /** Phone — the modal overlay drawer (Sheet's lifecycle, horizontal origin). */
-function PhoneDrawer({ open, onClose, title, children }: SideDrawerProps) {
+function PhoneDrawer({ open, onClose, title, returnFocusTo, children }: SideDrawerProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const closeRef = useRef(onClose);
@@ -49,11 +53,12 @@ function PhoneDrawer({ open, onClose, title, children }: SideDrawerProps) {
 
   useEffect(() => {
     if (!open) return;
-    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    openerRef.current =
+      returnFocusTo?.current ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     const claim = claimRef.current; // stable — set once at init
     claimOverlay(claim, { container: () => contentRef.current, opener: openerRef.current });
     return () => releaseOverlay(claim);
-  }, [open]);
+  }, [open, returnFocusTo]);
 
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
@@ -92,8 +97,12 @@ function PhoneDrawer({ open, onClose, title, children }: SideDrawerProps) {
   );
 }
 
+/** Open docks, oldest first. Two can sit side by side (checklist + node panel); one Esc
+ *  closes only the newest. */
+const openDocks: object[] = [];
+
 /** Desktop — the non-modal docked column. The board beside it stays live. */
-function DockDrawer({ open, onClose, title, children }: SideDrawerProps) {
+function DockDrawer({ open, onClose, title, returnFocusTo, children }: SideDrawerProps) {
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const closeRef = useRef(onClose);
@@ -103,27 +112,37 @@ function DockDrawer({ open, onClose, title, children }: SideDrawerProps) {
 
   useEffect(() => {
     if (!open) return;
-    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const active = document.activeElement;
+    if (returnFocusTo?.current) openerRef.current = returnFocusTo.current;
+    // Not our own Close button: StrictMode runs this twice, and the second pass finds it focused.
+    else if (active !== closeBtnRef.current) openerRef.current = active instanceof HTMLElement ? active : null;
     closeBtnRef.current?.focus();
-    // Local Esc — NOT the overlay stack (the board must stay live). Restore opener.
+    const dock = {};
+    openDocks.push(dock);
+    // Local Esc — NOT the overlay stack (the board must stay live).
     // #459: the dock never claims the overlay stack itself (by design — the board
     // stays live beside it), but a Modal/Sheet/Popover opened OVER the dock (e.g.
     // from a control inside it) does claim it, and Radix doesn't stopPropagate its
     // own Esc handling. So an Esc meant for that nested overlay was also closing
     // the dock underneath and yanking focus to the drawer's opener. Defer to any
     // claimed overlay — it owns Esc while it's open; the dock only reacts once the
-    // stack is empty again.
+    // stack is empty again. #549: a real Esc closes a Radix overlay on capture, and its
+    // claim is gone before this listener runs — defaultPrevented is what still shows it.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      if (hasOverlayClaim()) return;
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (hasOverlayClaim() || openDocks[openDocks.length - 1] !== dock) return;
       e.stopPropagation();
-      const opener = openerRef.current;
       closeRef.current();
-      if (opener?.isConnected) opener.focus();
     };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open]);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      openDocks.splice(openDocks.indexOf(dock), 1);
+      // Runs after the close is on screen, so an opener that was hidden while the dock was
+      // open can take focus again. Focus the user moved to the live board stays there.
+      if (document.activeElement === document.body && openerRef.current?.isConnected) openerRef.current.focus();
+    };
+  }, [open, returnFocusTo]);
 
   if (!open) return null;
   return (

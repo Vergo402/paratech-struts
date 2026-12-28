@@ -353,7 +353,7 @@
    (on-banner) in sunlight, so status colors used as STANDALONE ink (the board's
    3px color keys + colored counts, the org queue numeral, the rollup dots, the
    danger entry icon) would render white-on-white. They take the solid -bg there
-   instead. Chips that already pair -bg + -text (entry chips, CLEARED, the out
+   instead. Chips that already pair -bg + -text (entry chips, MITIGATED, the out
    chip) stay correct. --status-waiting keeps a dark -text in sunlight, so the
    'medium' entry icon needs no override. */
 [data-theme='sunlight'] .fs-cmd-stat.is-pending .fs-cmd-stat-key,
@@ -716,7 +716,7 @@
   color: var(--text-primary);
 }
 /* Mitigated rows read as quiet INK + strikethrough (never an opacity fade over
-   contrast-audited tokens) with a green CLEARED chip. */
+   contrast-audited tokens) with a green MITIGATED chip. */
 .fs-haz-row.is-mitigated .fs-haz-row-type {
   text-decoration: line-through;
   color: var(--text-tertiary);
@@ -724,7 +724,7 @@
 .fs-haz-row.is-mitigated .fs-haz-row-loc {
   color: var(--text-tertiary);
 }
-.fs-haz-cleared {
+.fs-haz-mitigated {
   display: inline-flex;
   align-items: center;
   font: var(--type-label);
@@ -748,6 +748,12 @@
   flex-direction: column;
   gap: var(--space-3);
   align-items: flex-start;
+}
+.fs-haz-detail-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
 }
 .fs-haz-detail-loc {
   margin: 0;
@@ -1834,9 +1840,13 @@
   }
 }
 
-/* The edge tab is the shared ChecklistTab primitive (.fs-checklist-tab,
-   primitives.css) — summons this drawer on Command + the Task Level drawer on
-   Operations. */
+/* The edge tab (ChecklistTab, primitives.css) summons this drawer. Its own strip: 44px
+   of tab, less the page gutter, plus a gap — so it covers no control (#579 A2-16). The
+   768-1023px column is centered and capped, so its margin already clears the tab. */
+@media (max-width: 767px) {
+  .fs-cmd-shell--tab > .fs-cmd { padding-right: 42px; }
+}
+.fs-cmd-shell--tab > .fs-cmd-deck { padding-right: 40px; }
 .fs-cmd-checklist {
   display: flex;
   flex-direction: column;

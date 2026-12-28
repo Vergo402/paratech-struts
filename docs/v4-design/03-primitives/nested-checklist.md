@@ -61,25 +61,25 @@ This is the load-bearing domain rule of the primitive, and it is a deliberate **
 | Leaf label | 14 / 400 | `--type-body` — [`typography.md`](../07-design-system/typography.md) |
 | Progress count | A **count badge** — "8 / 13", tabular figures so it does not jitter as it climbs | [`badge.md`](badge.md) §Count badge; `font-variant-numeric: tabular-nums` [`typography.md`](../07-design-system/typography.md) |
 | Attribution line | role + time beneath a checked leaf; time in the **value font** (`--type-mono` = Inter, ADR-028) | `--type-caption` + `--type-mono` — [`typography.md`](../07-design-system/typography.md) |
-| Completion mark | the **Checkmark** glyph at section level when 100% | "Checkmark" utility glyph — [`iconography.md`](../07-design-system/iconography.md) |
+| Completion mark | the **Checkmark** glyph at section level, left of the count, when 100% | "Checkmark" utility glyph — [`iconography.md`](../07-design-system/iconography.md) |
 
 The checklist is a **flat surface, not an elevated one**: it lives inline on its screen, never casts a shadow (shadows are the sheet's and modal's — [`spacing-grid.md`](../07-design-system/spacing-grid.md) §Elevation), and it mints no geometry of its own — every dimension above is a value a sibling already owns.
 
 ---
 
-## The checkbox — three states, never color alone
+## The checkbox — leaves only, two states, never color alone
 
-A leaf checkbox has exactly three visual states, and each carries a **shape signal plus a text/semantic signal** so the state survives glare and colorblindness with zero information lost (Principle 9):
+**A section heading carries no box (2026-12-27, [#579](https://github.com/Vergo402/paratech-struts/issues/579) A2-20).** It had one, with a third "indeterminate" state. It looked the same as a leaf's box, but a tap on it only collapsed the section, so an IC could think the phase was ticked. A heading now shows its chevron, label and count, and a check mark beside the count when every leaf is done.
+
+A leaf checkbox has exactly two visual states, and each carries a **shape signal plus a text/semantic signal** so the state survives glare and colorblindness with zero information lost (Principle 9):
 
 | State | Glyph | Color | Announced |
 |---|---|---|---|
 | **Unchecked** | empty square, outlined | `--text-secondary` stroke | "unchecked" |
 | **Checked** | square **filled** + checkmark | `--accent` fill | "checked" + its attribution |
-| **Indeterminate** *(sections only)* | square with a **centered horizontal bar** | `--accent` bar on outlined box | the section's progress count (never "mixed") |
 
 - **The fill is the only animation a checkbox plays** — a 100ms `--motion-micro` cross-fade from outline to fill on the tap that commits it, the exact micro-interaction [`iconography.md`](../07-design-system/iconography.md) names as the canonical use of `--motion-micro`. No scale, no bounce, no checkmark "draw-on." On first render the box appears already in its stored state — a fill that plays on list load reads as load-state noise ([`motion.md`](../07-design-system/motion.md)).
 - **Tap toggles; tapping again un-checks** — and that is *correct here*, where [`card.md`](card.md) deliberately forbids tap-to-advance for shore-point status. The difference is consequence: advancing a shore point is a safety-consequential state change, so it demands a deliberate slide ([ADR-010](../11-decisions/ADR-010-status-commit-model.md)); checking a doctrine step is a **reversible attestation** whose cost-to-undo is a re-tap. A wet-screen ghost-tap that checks "interviewed witnesses" is corrected with one more tap and re-attributed — no harm done. So the checklist uses the lightest commit gesture (tap), and the doubt-free-escape principle (Principle 6) is satisfied by the toggle itself, not a slide or a confirm.
-- **The indeterminate bar is a section indicator, not a control.** It appears on a section whose leaves are partly checked; it is purely informational and rides the section's text progress count. It is **never** an `aria-checked="mixed"` interactive checkbox (see Accessibility).
 
 ---
 
@@ -141,7 +141,7 @@ D6 was written before Phase E locked the token scales, so three of its checkbox 
 
 1. **Only leaves are checkable; a section's state is derived.** There is no one-tap "complete the phase" — each doctrine step is attested individually.
 2. **Every check is signed** — who (role, spelled out) and when (mono timestamp), visible on the row and written to the audit log (Principle 7; D7.5). A check with no attribution is forbidden.
-3. **Three distinct checkbox states, each with shape + text, never color alone** (Principle 9): outlined / filled-with-check / centered-bar. The screen reader hears the state word, not the hue.
+3. **Two distinct checkbox states, each with shape + text, never color alone** (Principle 9): outlined / filled-with-check. Only leaves carry a box; a section shows its count, plus a check mark when complete. The screen reader hears the state word, not the hue.
 4. **Tap toggles a leaf; re-tap un-checks.** This is the right gesture *because* a checklist attestation is reversible at re-tap cost — unlike the safety-consequential shore-point status, which uses a deliberate slide ([`card.md`](card.md) / [ADR-010](../11-decisions/ADR-010-status-commit-model.md)). Never import the slide here; never add an "Are you sure?" to a toggle (Principle 6).
 5. **The whole 56pt row is the target**, not the 24px box — gloves and wet screens miss small boxes ([`spacing-grid.md`](../07-design-system/spacing-grid.md)).
 6. **Doctrine content is verbatim or paraphrase-then-approved, never invented** (Principle 1). The primitive renders a tree; the *strings* are sourced doctrine run past Alex before they ship (D6; [`voice-and-tone.md`](../07-design-system/voice-and-tone.md)).
@@ -198,7 +198,7 @@ The **sunlight** theme thickens the checkbox stroke to `--icon-stroke-heavy` (2p
 
 ## Open questions for downstream
 
-1. ~~**The indeterminate-bar glyph.**~~ **Resolved (2026-06-07):** the **Partial / indeterminate** glyph is now in [`iconography.md`](../07-design-system/iconography.md)'s Utility set (drawn to `--icon-stroke-default`, paired with the section's tabular count, never color-only). The centered "partial" bar a `mixed` section shows has its glyph.
+1. ~~**The indeterminate-bar glyph.**~~ **Resolved (2026-06-07):** the **Partial / indeterminate** glyph is now in [`iconography.md`](../07-design-system/iconography.md)'s Utility set (drawn to `--icon-stroke-default`, paired with the section's tabular count, never color-only). The centered "partial" bar a `mixed` section shows has its glyph. **Superseded (2026-12-27, #579):** sections no longer carry a box, so this primitive no longer uses the glyph.
 2. **Auto-collapse defaults per screen.** On for the IC Command's four long phases, off for the shallow ORM — the exact default and the user override are a Phase F IA decision.
 3. **ICS-201 auto-populate.** Driving form fields from checklist state is a D6 *v4 expansion* — a Phase G workflow, not a primitive concern. The reserved attribution record is what makes it possible.
 4. **Concurrent multi-user editing.** Two devices checking the same operation's checklist (D6 v4 expansion) reconcile through the `data/sync` seam ([ADR-009](../11-decisions/ADR-009-database-firebase-rtdb.md)); optimistic UI + conflict behavior is a Phase G/H call.

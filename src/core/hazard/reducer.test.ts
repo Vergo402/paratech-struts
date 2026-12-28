@@ -61,6 +61,34 @@ describe('hazardReducer (log / mitigate / reopen)', () => {
   });
 });
 
+describe('HazardSeverityChanged (#579 A2-12)', () => {
+  const change = (severity: Hazard['severity'], over: { at?: number; by?: string } = {}): FieldShoreEvent => ({
+    type: 'HazardSeverityChanged',
+    ...base(),
+    ...over,
+    hazardId: 'h1',
+    severity,
+  });
+
+  it('sets the severity, stamps the last change, and moves the card badge', () => {
+    let s = hazardReducer(EMPTY_HAZARD_STATE, logged(hz({ id: 'h1', location: 'Div 2', severity: 'medium' })));
+    s = hazardReducer(s, change('high', { at: 50, by: 'dev2' }));
+    expect(s.hazards['h1']).toMatchObject({ severity: 'high', severityChange: { from: 'medium', by: 'dev2', at: 50 } });
+    expect(worstHazardByDivision(s.hazards).get(2)).toBe('high');
+    s = hazardReducer(s, change('low', { at: 60 }));
+    expect(s.hazards['h1']).toMatchObject({ severity: 'low', severityChange: { from: 'high', at: 60 } });
+  });
+
+  it('a raise that lands after a mitigate is kept, and shows on reopen', () => {
+    let s = hazardReducer(EMPTY_HAZARD_STATE, logged(hz({ id: 'h1', severity: 'medium' })));
+    s = hazardReducer(s, { type: 'HazardMitigated', ...base(), hazardId: 'h1' });
+    s = hazardReducer(s, change('high'));
+    expect(s.hazards['h1']!.mitigatedAt).toBeDefined(); // still mitigated
+    s = hazardReducer(s, { type: 'HazardReopened', ...base(), hazardId: 'h1' });
+    expect(s.hazards['h1']!.severity).toBe('high');
+  });
+});
+
 describe('openHazardsBySeverity', () => {
   it('open-first, then severity high→low, then newest first; mitigated to the bottom', () => {
     let s = EMPTY_HAZARD_STATE;

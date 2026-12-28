@@ -1033,7 +1033,14 @@ p.fs-gate--disclaimer {
   color: var(--text-tertiary);
 }
 
-/* the three checkbox states — shape first, color second */
+/* a complete section — the check mark sits tight against its count */
+.fs-ck-done {
+  display: inline-flex;
+  margin-right: -6px;
+  color: var(--accent);
+}
+
+/* the leaf checkbox states — shape first, color second */
 .fs-ck-box {
   flex: 0 0 auto;
   width: 22px;
@@ -1046,25 +1053,16 @@ p.fs-gate--disclaimer {
 .fs-ck-box.is-unchecked {
   border: 1.5px solid var(--text-secondary);
 }
-.fs-ck-box.is-partial {
-  border: 1.5px solid var(--accent);
-}
 .fs-ck-box.is-checked {
   background: var(--accent);
   color: var(--on-accent);
   transition: background var(--motion-micro) var(--ease-micro);
 }
-.fs-ck-bar {
-  width: 11px;
-  height: 2.5px;
-  border-radius: 2px;
-  background: var(--accent);
-}
 
 /* disclosure — only the chevron animates; the content snaps (no height anim).
    The chevron + the leaf's empty spacer are the SAME fixed width so a row's
    checkbox column is consistent: every nesting level then steps cleanly by the
-   16pt indent, and a leaf's box never lands left of its parent section's box. */
+   16pt indent, and a leaf's box never lands left of its parent section's label. */
 .fs-ck-chev,
 .fs-ck-chev-spacer {
   flex: 0 0 14px;
@@ -1081,24 +1079,26 @@ p.fs-gate--disclaimer {
   flex-direction: column;
 }
 
-[data-theme='sunlight'] .fs-ck-box.is-unchecked,
-[data-theme='sunlight'] .fs-ck-box.is-partial {
+[data-theme='sunlight'] .fs-ck-box.is-unchecked {
   border-width: 2px;
 }
 
 /* The persistent edge tab (ADR-019) that summons a checklist side-drawer — a
-   thumb-reachable checkmark-box anchored to the right screen edge. Shared by the
-   Command + Operations screens (ChecklistTab primitive). */
+   thumb-reachable labeled tab anchored to the right screen edge (ChecklistTab
+   primitive). The host screen keeps a strip clear for it, so it covers no control
+   (Command: .fs-cmd-shell--tab, command.css). */
 .fs-checklist-tab {
   position: fixed;
-  top: 45%;
+  top: 38%;
   right: 0;
   z-index: 200;
-  width: 40px;
-  height: 56px;
+  width: 44px;
+  height: 124px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: var(--space-2);
   background: var(--surface-elevated);
   color: var(--accent);
   border: var(--stroke-width) solid var(--surface-stroke);
@@ -1106,6 +1106,12 @@ p.fs-gate--disclaimer {
   border-radius: var(--radius-card) 0 0 var(--radius-card);
   cursor: pointer;
   box-shadow: var(--shadow-drawer);
+}
+.fs-checklist-tab[hidden] { display: none; }
+.fs-checklist-tab-label {
+  writing-mode: vertical-rl;
+  font: var(--type-label);
+  color: var(--text-primary);
 }
 .fs-checklist-tab:hover { background: var(--surface-card-hover); }
 .fs-checklist-tab:focus-visible { outline-offset: -2px; }

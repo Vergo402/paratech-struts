@@ -90,6 +90,8 @@ sheet per [ADR-016](../11-decisions/ADR-016-modal-vs-sheet-rules.md)). Fields (c
 
 - **Type** — Structural Instability · Utility · Atmospheric · Fall · Other.
 - **Location** — required free text (the v3 behavior; structured area binding is an open question below).
+  The hint asks for a place plus one Division ("NE corner, Div 2"), then says what the typed text will flag:
+  "Flags Div 2 shore-point cards." or "Names more than one Division. No cards are flagged."
 - **Severity** — Low / Medium / High, rendered as a [`badge.md`](../03-primitives/badge.md) with the word,
   never color alone (Principle 9).
 - **Notes** — optional.
@@ -139,6 +141,16 @@ Tapping a hazard opens its detail **sheet** with a **Mitigate** action. Mitigati
 **Mitigate is reversible — Reopen** ([`32-hazard-log.md`](../08-information-architecture/32-hazard-log.md)
 §Primary action). No destructive confirm; no timed undo. Reopening returns the hazard to the open list at
 its severity sort position.
+
+**Change severity (2026-12-27, [#579](https://github.com/Vergo402/paratech-struts/issues/579) A2-12).** An open
+hazard also offers **Change severity**: pick Low / Medium / High, then **Save severity**. The pick alone
+commits nothing. Saving logs `HazardSeverityChanged`; the badge, the sort order and the shore-point cards
+follow, and the detail names the last change ("Severity changed from MED 3:30 PM · …"). A mitigated hazard
+must be reopened first. A change that crosses a peer's mitigate still applies, so a raise is never lost. A
+device on a build older than this event keeps the old severity until it updates.
+
+**A save that fails says so:** "Could not save. Try again." under the button, for Mitigate, Reopen and Save
+severity. **One word for one state:** the badge reads **MITIGATED** (it read CLEARED).
 
 ---
 
@@ -204,6 +216,7 @@ No push (Principle 10). The hazard propagates via the event log on sync — it a
 |---|---|---|
 | Add a hazard | Yes (edit / mitigate) | Edit fields; or mitigate when handled |
 | Mitigate | Yes | **Reopen** returns it to the open list (no confirm) |
+| Change severity | Yes | Change it again; the event log keeps every change |
 | Export ICS-208 | n/a | Read/export action; changes no state |
 | (No destructive path in the common flow) | — | The record persists for the after-action ICS-208 |
 

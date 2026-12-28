@@ -35,7 +35,7 @@ The incident's ICS-208 hazard register: every identified hazard — type, locati
 ## Primary action + secondary actions
 
 - **Primary action (one — Principle 4):** **Add Hazard** — a [`sheet`](../03-primitives/sheet.md) (the v3 modal re-homes to a sheet per ADR-016).
-- **Secondary actions:** **mitigate / reopen** a hazard; **ICS-208 export**; filter by severity/area.
+- **Secondary actions:** **mitigate / reopen** a hazard; **change its severity**; **ICS-208 export**; filter by severity/area.
 - **Destructive:** none in the common path (mitigate is reversible — reopen).
 
 ## Composed primitives
