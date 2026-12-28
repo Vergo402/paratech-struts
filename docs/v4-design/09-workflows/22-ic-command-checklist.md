@@ -76,7 +76,7 @@ an "Are you sure?"** (Principle 6).
 └─────────────────────────────────────┘──┘
 ```
 
-The IC taps the **persistent edge tab** (checkmark-box affordance + label, ≥ 56pt) per
+The IC taps the **persistent edge tab** (checkmark-box affordance + label, 44 × 124pt) per
 [`side-drawer.md`](../03-primitives/side-drawer.md). The drawer slides in from the anchored edge over
 `--motion-transition` (200ms):
 - **Phone** → near-full-width with a scrim dimming the sliver behind.
