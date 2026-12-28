@@ -100,6 +100,38 @@ describe('AddShorePointModal — card Deploy honors the form checks (real card)'
   });
 });
 
+describe('AddShorePointModal — the count and Save sit above the cards after Find (#577)', () => {
+  beforeEach(() => {
+    mockCommitMany.mockClear();
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it('counts by the struts that the shore has, as the cards do, and shows Save once, first', async () => {
+    const user = userEvent.setup();
+    await openAndFind(user); // T-Shore: 1 strut
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: '1 strut fits' })).toBeInTheDocument();
+    const save = screen.getAllByRole('button', { name: 'Save as Pending' });
+    expect(save).toHaveLength(1);
+    expect(save[0]!.compareDocumentPosition(deployButton()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    // More than one strut can carry, less than two can.
+    await user.type(screen.getByRole('textbox', { name: /Estimated load/ }), String(Math.floor(COMBO.capacity * 1.5)));
+    expect(screen.getByRole('heading', { name: '1 needs more struts for this load' })).toBeInTheDocument();
+    await user.click(within(screen.getByRole('radiogroup', { name: 'Shore type' })).getByRole('radio', { name: 'Double-T' }));
+    expect(screen.getByRole('heading', { name: '1 carries this load' })).toBeInTheDocument();
+    expect(document.querySelector('.fs-rec-need')).toBeNull();
+  });
+
+  it('a badly written load locks Deploy with the format reason', async () => {
+    const user = userEvent.setup();
+    await openAndFind(user);
+    await user.type(screen.getByRole('textbox', { name: /Estimated load/ }), '15,00');
+    expect(deployButton()).toBeDisabled();
+    expect(deployButton().nextElementSibling).toHaveTextContent('Write the load as 15000 or 15,000');
+  });
+});
+
 // One-tap 3-Post on 6×6 (accepted mockup 2026-10-20). The cut length follows the picked
 // wood, so a 3-Post the one-tap built on the form's 4×4 cut and strutted 4″ long on 6×6.
 describe('AddShorePointModal — one-tap 3-Post builds on 6×6 (real card)', () => {

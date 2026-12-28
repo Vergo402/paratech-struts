@@ -41,6 +41,7 @@ import {
 } from '@ui/hooks';
 import { MyRoleSheet } from '@ui/command';
 import { StartOperationModal } from './StartOperationModal';
+import { takeShorePointSeed, type ShorePointSeed } from '@ui/quickfind';
 import { AddShorePointModal } from './AddShorePointModal';
 import { DeleteShorePointModal } from './DeleteShorePointModal';
 import { ShorePointCard, SHORE_TYPE_LABELS, shorePointDrawerTitle } from './ShorePointCard';
@@ -83,7 +84,7 @@ type SortMode = 'location' | 'added-newest' | 'added-oldest';
 type ListSort = 'added-newest' | 'added-oldest' | 'status' | 'location';
 
 /** The Add/Edit Shore Point modal state: closed, creating, or editing a point. */
-type SpModalState = null | { mode: 'create' } | { mode: 'edit'; shorePoint: ShorePoint };
+type SpModalState = null | { mode: 'create'; seed?: ShorePointSeed } | { mode: 'edit'; shorePoint: ShorePoint };
 
 // "Mine" lens (#370) — All ↔ Mine, the first chip in the filter row.
 // ---- Chevron SVG (matches BottomNav inline-glyph pattern) -------------------
@@ -430,6 +431,14 @@ export function OperationsBoard() {
   const stillDeployed = useStillDeployed(shorePoints);
   const [collapsed, setCollapsed] = useState<Set<ShorePointStatus>>(new Set());
   const [spModal, setSpModal] = useState<SpModalState>(null);
+  // Quick Find's "Start a shore point" lands here with the opening and load (#577). Taken
+  // once, on arrival; with no active operation it is dropped.
+  const operationActive = operation?.status === 'active';
+  useEffect(() => {
+    const seed = takeShorePointSeed();
+    if (seed && operationActive) setSpModal({ mode: 'create', seed });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [deleteSp, setDeleteSp] = useState<ShorePoint | null>(null);
   const [assignSpId, setAssignSpId] = useState<string | null>(null);
   const [stepBackSpId, setStepBackSpId] = useState<string | null>(null);
@@ -1705,6 +1714,7 @@ export function OperationsBoard() {
         open={spModal !== null}
         onClose={() => setSpModal(null)}
         shorePoint={spModal?.mode === 'edit' ? spModal.shorePoint : undefined}
+        seed={spModal?.mode === 'create' ? spModal.seed : undefined}
         onAdded={handleAdded}
         onDeployed={handleInlineDeployed}
       />

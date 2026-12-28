@@ -1,17 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BuildingSide, Deductions, DeployedComponent, ShorePoint, ShorePointPatch, ShoreTypeId } from '@core/schema';
 import type { StrutCombination } from '@core/load';
 import { NO_DEDUCTIONS } from '@core/schema';
-import { SHORE_TYPES, THREE_POST_WOOD, parseLoad } from '@core/load';
+import { LOAD_MAX_LENGTH, SHORE_TYPES, THREE_POST_WOOD, parseLoad } from '@core/load';
 import { newId } from '@core/id';
 import { restructureBatch } from './restructure';
 import { getGpsFix } from './locationCapture';
 import { compareBuildingValues, nextSeqBase, parseDivisionNumber } from '@core/operation';
 import { assembleBom, conversionDeductions, effectiveLengthFrom, isUntracked, pendingReasonFor } from '@core/shorepoint';
-import { Button, EmptyState, Modal, TextField } from '@ui/primitives';
+import { Button, EmptyState, Modal, TextField, measurementText } from '@ui/primitives';
 import { commitHaptic } from '@ui/primitives/haptics';
 import { BottomSheetPicker, InlineSegmented } from '@ui/picker';
-import { MeasurementInput, DeductionPicker } from '@ui/quickfind';
+import { MeasurementInput, DeductionPicker, LedgerChevron, LoadCount, groupByLoad, type ShorePointSeed } from '@ui/quickfind';
 import {
   useCommit,
   useCommitMany,
@@ -51,11 +51,31 @@ const QTY_WARN_THRESHOLD = 10;
 const shoreTypeLabel = (id: ShoreTypeId) => SHORE_TYPE_OPTIONS.find((o) => o.value === id)!.label;
 const strutsPerShoreOf = (id: ShoreTypeId) => SHORE_TYPES.find((t) => t.id === id)!.strutsPerShore;
 
+type Captured = { coords: { lat: number; lng: number }; w3w?: string } | null;
+
+/** Everything the operator can enter: what the form opens with, and what closing it can lose. */
+interface FormEntries {
+  division: number;
+  building: string;
+  area: string;
+  side: BuildingSide | undefined;
+  assignedResource: string;
+  shoreType: ShoreTypeId;
+  qty: string;
+  measurementEighths: number;
+  deductions: Deductions;
+  estimatedLoad: string;
+  label: string;
+  captured: Captured;
+}
+
 export interface AddShorePointModalProps {
   open: boolean;
   onClose: () => void;
   /** When truthy the modal pre-populates for editing (Pending only, #220 3-R). */
   shorePoint?: ShorePoint | null;
+  /** Create mode only — the opening and load carried from Quick Find (#577). */
+  seed?: ShorePointSeed;
   /** Create mode only — receives the committed points (board scroll + announce). */
   onAdded?: (added: ShorePoint[]) => void;
   /** One-step deploy outcome: which points deployed vs stayed Pending (out of
@@ -63,7 +83,7 @@ export interface AddShorePointModalProps {
   onDeployed?: (deployed: ShorePoint[], pending: ShorePoint[], model: string) => void;
 }
 
-export function AddShorePointModal({ open, onClose, shorePoint, onAdded, onDeployed }: AddShorePointModalProps) {
+export function AddShorePointModal({ open, onClose, shorePoint, seed, onAdded, onDeployed }: AddShorePointModalProps) {
   const operation = useOperation();
   const shorePoints = useShorePoints();
   const inventory = useInventory();
@@ -96,7 +116,7 @@ export function AddShorePointModal({ open, onClose, shorePoint, onAdded, onDeplo
   // created point(s) at submit. coords land instantly from GPS; w3w fills in once the
   // conversion returns. Seeded from the point being edited; reset for a new point (a
   // GPS fix is per-physical-spot, so it never carries over like division/area).
-  const [captured, setCaptured] = useState<{ coords: { lat: number; lng: number }; w3w?: string } | null>(null);
+  const [captured, setCaptured] = useState<Captured>(null);
   const [capturing, setCapturing] = useState(false);
 
   // Inline find/deploy UI state (create + one-step mode only).
@@ -119,41 +139,84 @@ export function AddShorePointModal({ open, onClose, shorePoint, onAdded, onDeplo
   const setLegCount = editMembers.filter((m) => m.status !== 'pending').length;
   const [remeasureConfirm, setRemeasureConfirm] = useState(false);
 
+  // Location, Assigned and Label fold into one row, so the measurement is on the first
+  // phone screen (#577 A1-11).
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!found) return;
+    // The Find button is gone: move the focus and the view to the count.
+    resultsRef.current?.focus({ preventScroll: true });
+    resultsRef.current?.scrollIntoView?.({ block: 'start' });
+  }, [found]);
+
+  // X and Escape ask first when an entry differs from what the form opened with. The
+  // values that the form itself carried in are not entries (#577 A1-9).
+  const entries: FormEntries = {
+    division, building, area, side, assignedResource, shoreType, qty, measurementEighths, deductions, estimatedLoad, label, captured,
+  };
+  const [openedWith, setOpenedWith] = useState<FormEntries | null>(null);
+  const [discardAsk, setDiscardAsk] = useState(false);
+  // Text that cannot be read ("6.3") commits 0, so the value alone cannot say "typed".
+  const [measured, setMeasured] = useState(false);
+  const changed =
+    openedWith !== null &&
+    ((measured && measurementEighths === 0) ||
+      (Object.keys(entries) as (keyof FormEntries)[]).some((k) => JSON.stringify(entries[k]) !== JSON.stringify(openedWith[k])));
+
   useEffect(() => {
     if (!open) return;
-    if (shorePoint) {
-      setDivision(parseDivisionNumber(shorePoint.division) ?? 1);
-      setBuilding(shorePoint.building ?? '');
-      setArea(shorePoint.area ?? '');
-      setSide(shorePoint.side);
-      setAssignedResource(shorePoint.assignedResource ?? '');
-      setShoreType(shorePoint.shoreType);
-      setMeasurementEighths(shorePoint.measurementEighths);
-      setDeductions(shorePoint.deductions);
-      setEstimatedLoad(shorePoint.estimatedLoad != null ? String(shorePoint.estimatedLoad) : '');
-      setLabel(shorePoint.label ?? '');
-      setCaptured(shorePoint.coords ? { coords: shorePoint.coords, ...(shorePoint.w3w ? { w3w: shorePoint.w3w } : {}) } : null);
-    } else {
-      // Last-used defaults (#220, #248 re-drive): the newest point in the op seeds
-      // the LOCATION block — building / division / area / crew — so a new point in
-      // the same spot is near-zero effort. Shore type is DELIBERATELY not carried
-      // (SIM-IV O-6, Alex 2026-07-02): each shore's type is its own decision, and a
-      // silent carry-over made SP2 a 3-Post nobody chose. It resets to T-Shore every
-      // open; the operator picks it per point.
-      const last = shorePoints[shorePoints.length - 1];
-      setDivision(parseDivisionNumber(last?.division) ?? 1);
-      setBuilding(last?.building ?? '');
-      setArea(last?.area ?? '');
-      setSide(last?.side); // side is a location attribute — carries over like division/area
-      setAssignedResource(last?.assignedResource ?? '');
-      setShoreType('t-shore');
-      setMeasurementEighths(0);
-      setDeductions(NO_DEDUCTIONS);
-      setEstimatedLoad('');
-      setLabel('');
-      setCaptured(null); // GPS is per-physical-spot — never carried from the last point
-    }
-    setQty('1');
+    // Last-used defaults (#220, #248 re-drive): the newest point in the op seeds
+    // the LOCATION block — building / division / area / crew — so a new point in
+    // the same spot is near-zero effort. Shore type is DELIBERATELY not carried
+    // (SIM-IV O-6, Alex 2026-07-02): each shore's type is its own decision, and a
+    // silent carry-over made SP2 a 3-Post nobody chose. It resets to T-Shore every
+    // open; the operator picks it per point.
+    const from = shorePoint ?? shorePoints[shorePoints.length - 1];
+    const init: FormEntries = {
+      division: parseDivisionNumber(from?.division) ?? 1,
+      building: from?.building ?? '',
+      area: from?.area ?? '',
+      side: from?.side, // side is a location attribute — carries over like division/area
+      assignedResource: from?.assignedResource ?? '',
+      qty: '1',
+      ...(shorePoint
+        ? {
+            shoreType: shorePoint.shoreType,
+            measurementEighths: shorePoint.measurementEighths,
+            deductions: shorePoint.deductions,
+            estimatedLoad: shorePoint.estimatedLoad != null ? String(shorePoint.estimatedLoad) : '',
+            label: shorePoint.label ?? '',
+            captured: shorePoint.coords
+              ? { coords: shorePoint.coords, ...(shorePoint.w3w ? { w3w: shorePoint.w3w } : {}) }
+              : null,
+          }
+        : {
+            shoreType: 't-shore',
+            // Quick Find carries the opening and the load only: wood and plates stay unpicked (#577).
+            measurementEighths: seed?.measurementEighths ?? 0,
+            deductions: NO_DEDUCTIONS,
+            estimatedLoad: seed?.estimatedLoad ?? '',
+            label: '',
+            captured: null, // GPS is per-physical-spot — never carried from the last point
+          }),
+    };
+    setDivision(init.division);
+    setBuilding(init.building);
+    setArea(init.area);
+    setSide(init.side);
+    setAssignedResource(init.assignedResource);
+    setShoreType(init.shoreType);
+    setQty(init.qty);
+    setMeasurementEighths(init.measurementEighths);
+    setDeductions(init.deductions);
+    setEstimatedLoad(init.estimatedLoad);
+    setLabel(init.label);
+    setCaptured(init.captured);
+    setOpenedWith(init);
+    setMeasured(false);
+    setDiscardAsk(false);
+    setDetailsOpen(false);
     setCapturing(false);
     setFound(false);
     setDeploying(false);
@@ -162,6 +225,9 @@ export function AddShorePointModal({ open, onClose, shorePoint, onAdded, onDeplo
     // a mid-edit store update (e.g. a peer event re-rendering the board).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  // Only X and Escape come through here: a save or a deploy closes the form directly.
+  const requestClose = () => (changed && !deploying ? setDiscardAsk(true) : onClose());
 
   function selectShoreType(next: ShoreTypeId) {
     const prev = shoreType; // the closure value IS the type we're leaving
@@ -241,7 +307,7 @@ export function AddShorePointModal({ open, onClose, shorePoint, onAdded, onDeplo
 
   // Estimated load (lbs) — optional planning input feeding the engine's capacity
   // gating. Blank = 0 (no-load). Must be non-negative and within range.
-  const { loadNum, loadValid } = parseLoad(estimatedLoad);
+  const { loadNum, loadProblem } = parseLoad(estimatedLoad);
 
   const buildingRequired = !!operation?.multiBuilding;
   // Distinct buildings already placed in this op — the BuildingPicker's list. A
@@ -259,8 +325,8 @@ export function AddShorePointModal({ open, onClose, shorePoint, onAdded, onDeplo
         ? 'Pick header and footer wood'
         : effective <= 0
           ? 'Deductions consume the whole opening'
-          : !loadValid
-            ? 'Load must be between 0 and 500,000 lbs'
+          : loadProblem
+            ? loadProblem
             : !editing && !qtyValid
               ? 'Number of Shore Sets must be a whole number of 1 or more'
               : buildingRequired && building.trim() === ''
@@ -625,6 +691,19 @@ export function AddShorePointModal({ open, onClose, shorePoint, onAdded, onDeplo
     }
   }
 
+  const hasResults = inlineMode && !noDeployableStock && found && recommendations.length > 0;
+  const seedLoad = seed ? parseLoad(seed.estimatedLoad).loadNum : 0;
+  const detailsSummary =
+    assignedResource || label.trim() || captured
+      ? [
+          assignedResource,
+          label.trim(),
+          captured ? (captured.w3w ? `///${captured.w3w}` : 'location captured') : 'no location',
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : 'None — tap to add';
+
   // The submit action: edit → Save; one-step create → Save as Pending (Deploy
   // lives on the result cards); two-step create → Add Shore Point. It rides at the
   // BOTTOM OF THE FORM CONTENT (#248 re-drive) — NOT the modal's pinned footer — so
@@ -668,12 +747,12 @@ export function AddShorePointModal({ open, onClose, shorePoint, onAdded, onDeplo
     <>
     <Modal
       open={open}
-      onClose={onClose}
+      onClose={requestClose}
       title={editing ? 'Edit Shore Point' : 'Add Shore Point'}
       variant="form"
     >
-      {/* Field order (#248 re-drive 2): Building → Division · Area/Room # · Group →
-          Label → Shore Type → Quantity → Measurement → Deductions → Est. Load →
+      {/* Field order (#248 re-drive 2): Building → Division · Area/Room # → Details
+          (Location · Group · Label, folded, #577) → Shore Type → Quantity → Measurement → Deductions → Est. Load →
           (inline) Find. Location first, then identity, then sizing. */}
       <div className="fs-ops-form">
         {buildingRequired && (
@@ -685,72 +764,90 @@ export function AddShorePointModal({ open, onClose, shorePoint, onAdded, onDeplo
           <SidePicker value={side} onChange={setSide} />
           <TextField label="Area / Room #" value={area} onChange={setArea} placeholder="Optional" />
         </div>
-        {/* #441 — explicit location capture, right with the geographic fields. Coords
-            land instantly; the what3words words confirm before save. Optional + never
-            blocks submit; a point saved without it can be captured from the board. */}
-        <div className="fs-asp-loc">
-          <span className="fs-field-label">Location</span>
-          {captured ? (
+        <div className="fs-qf-deductions">
+          <button
+            type="button"
+            className="fs-ledger-toggle fs-ledger-toggle--wrap"
+            aria-expanded={detailsOpen}
+            onClick={() => setDetailsOpen((o) => !o)}
+          >
+            <span className="fs-ledger-toggle-text">
+              <span className="fs-ledger-toggle-label">Details</span>
+              <span className="fs-ledger-toggle-state">{detailsSummary}</span>
+            </span>
+            <LedgerChevron />
+          </button>
+          {detailsOpen && (
             <>
-              <div className="fs-asp-loc-captured">
-                {captured.w3w ? (
+              {/* #441 — explicit location capture, right with the geographic fields. Coords
+                  land instantly; the what3words words confirm before save. Optional + never
+                  blocks submit; a point saved without it can be captured from the board. */}
+              <div className="fs-asp-loc">
+                <span className="fs-field-label">Location</span>
+                {captured ? (
                   <>
-                    <span className="fs-spc-w3w-slashes" aria-hidden="true">
-                      {'///'}
+                    <div className="fs-asp-loc-captured">
+                      {captured.w3w ? (
+                        <>
+                          <span className="fs-spc-w3w-slashes" aria-hidden="true">
+                            {'///'}
+                          </span>
+                          <span className="fs-spc-w3w-words">{captured.w3w}</span>
+                        </>
+                      ) : (
+                        <span className="fs-spc-w3w-words">
+                          {captured.coords.lat.toFixed(5)}, {captured.coords.lng.toFixed(5)}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        className="fs-asp-loc-recapture"
+                        onClick={handleCaptureLocation}
+                        disabled={capturing}
+                      >
+                        {capturing ? 'Capturing…' : 'Recapture'}
+                      </button>
+                    </div>
+                    <span className="fs-asp-loc-hint">
+                      {captured.w3w
+                        ? `Saved with this shore point · ${captured.coords.lat.toFixed(5)}, ${captured.coords.lng.toFixed(5)}`
+                        : w3wEnabled()
+                          ? 'Coordinates saved — the 3 words fill in once online.'
+                          : 'Coordinates saved with this shore point.'}
                     </span>
-                    <span className="fs-spc-w3w-words">{captured.w3w}</span>
                   </>
                 ) : (
-                  <span className="fs-spc-w3w-words">
-                    {captured.coords.lat.toFixed(5)}, {captured.coords.lng.toFixed(5)}
-                  </span>
+                  <>
+                    <button
+                      type="button"
+                      className="fs-spc-w3w fs-spc-w3w--capture fs-asp-loc-btn"
+                      onClick={handleCaptureLocation}
+                      disabled={capturing}
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="3.5" />
+                        <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+                      </svg>
+                      {capturing ? 'Capturing…' : 'Capture location (what3words)'}
+                    </button>
+                    <span className="fs-asp-loc-hint">
+                      Uses this device&rsquo;s GPS. Optional — you can also capture it later from the board.
+                    </span>
+                  </>
                 )}
-                <button
-                  type="button"
-                  className="fs-asp-loc-recapture"
-                  onClick={handleCaptureLocation}
-                  disabled={capturing}
-                >
-                  {capturing ? 'Capturing…' : 'Recapture'}
-                </button>
               </div>
-              <span className="fs-asp-loc-hint">
-                {captured.w3w
-                  ? `Saved with this shore point · ${captured.coords.lat.toFixed(5)}, ${captured.coords.lng.toFixed(5)}`
-                  : w3wEnabled()
-                    ? 'Coordinates saved — the 3 words fill in once online.'
-                    : 'Coordinates saved with this shore point.'}
-              </span>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                className="fs-spc-w3w fs-spc-w3w--capture fs-asp-loc-btn"
-                onClick={handleCaptureLocation}
-                disabled={capturing}
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="3.5" />
-                  <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-                </svg>
-                {capturing ? 'Capturing…' : 'Capture location (what3words)'}
-              </button>
-              <span className="fs-asp-loc-hint">
-                Uses this device&rsquo;s GPS. Optional — you can also capture it later from the board.
-              </span>
+              {(apparatusOptions.length > 1 || assignedResource) && (
+                <BottomSheetPicker
+                  label="Assigned"
+                  options={apparatusOptions}
+                  value={assignedResource}
+                  onSelect={setAssignedResource}
+                />
+              )}
+              <TextField label="Label" value={label} onChange={setLabel} placeholder="Optional — e.g. West Wall Window" />
             </>
           )}
         </div>
-        {(apparatusOptions.length > 1 || assignedResource) && (
-          <BottomSheetPicker
-            label="Assigned"
-            options={apparatusOptions}
-            value={assignedResource}
-            onSelect={setAssignedResource}
-          />
-        )}
-        <TextField label="Label" value={label} onChange={setLabel} placeholder="Optional — e.g. West Wall Window" />
         <InlineSegmented label="Shore type" options={SHORE_TYPE_OPTIONS} value={shoreType} onChange={selectShoreType} />
         {!editing && (
           <TextField
@@ -762,7 +859,25 @@ export function AddShorePointModal({ open, onClose, shorePoint, onAdded, onDeplo
             helper={qtyHelper}
           />
         )}
-        <MeasurementInput value={measurementEighths} onChange={setMeasurementEighths} />
+        {seed && !editing && (
+          <p className="fs-asp-seed">
+            From Quick Find: {measurementText(seed.measurementEighths)}
+            {seedLoad > 0 && `, ${seedLoad.toLocaleString('en-US')} lbs`}.
+            {(deductions.headerWood === 'none' || deductions.footerWood === 'none') &&
+              ' Header and footer wood are still yours to pick.'}
+            {seed.platesPicked &&
+              deductions.topPlate === 'none' &&
+              deductions.bottomPlate === 'none' &&
+              ' Your Quick Find plates did not carry over.'}
+          </p>
+        )}
+        <MeasurementInput
+          value={measurementEighths}
+          onChange={(next) => {
+            setMeasured(true);
+            setMeasurementEighths(next);
+          }}
+        />
         <DeductionPicker
           measurementEighths={measurementEighths}
           value={deductions}
@@ -777,8 +892,8 @@ export function AddShorePointModal({ open, onClose, shorePoint, onAdded, onDeplo
           value={estimatedLoad}
           onChange={setEstimatedLoad}
           inputMode="numeric"
-          maxLength={7}
-          placeholder="e.g. 15000"
+          maxLength={LOAD_MAX_LENGTH}
+          placeholder="e.g. 15,000"
           helper="Leave blank if unknown"
         />
 
@@ -800,36 +915,43 @@ export function AddShorePointModal({ open, onClose, shorePoint, onAdded, onDeplo
                 Find Available Struts
               </Button>
             )}
-            {found && recommendations.length > 0 && (
-              <div className="fs-assign-list">
-                {recommendations.map((combo) => (
-                  <RecommendationCard
-                    key={`${combo.strut.inventoryId ?? combo.strut.id}|${combo.extensions.join('+')}`}
-                    combo={combo}
-                    deductions={deductions}
-                    source={
-                      combo.strut.inventoryId
-                        ? inventory.find((i) => i.id === combo.strut.inventoryId)?.apparatus
-                        : undefined
-                    }
-                    location={draftLocation}
-                    onDeploy={handleDeploy}
-                    deployDisabled={deploying || !canSubmit}
-                    deployDisabledReason={disabledReason ?? undefined}
-                    estimatedLoad={loadNum > 0 ? loadNum : undefined}
-                    currentStruts={strutsPerShore}
-                    inventory={inventory}
-                    onAddStruts={(c, targetType) => {
-                      if (!canSubmit) return;
-                      // One tap: build at the shore type the load needs, on the wood
-                      // that type takes (a 3-Post: THREE_POST_WOOD — the card re-checked
-                      // `c` there). Both go in explicitly — the form's own state is never
-                      // what the points are built from — and handleDeploy moves the form
-                      // controls only after its guards pass and the points exist (L3).
-                      void handleDeploy(c, targetType, conversionDeductions(targetType, deductions));
-                    }}
-                  />
-                ))}
+            {hasResults && (
+              <div className="fs-asp-results" ref={resultsRef} tabIndex={-1}>
+                <h3 className="fs-asp-results-title">
+                  <LoadCount groups={groupByLoad(recommendations, loadNum, strutsPerShore)} load={loadNum} />
+                </h3>
+                {/* Reachable without a scroll past every card (#577 A1-11). */}
+                {submitAction}
+                <div className="fs-assign-list">
+                  {recommendations.map((combo) => (
+                    <RecommendationCard
+                      key={`${combo.strut.inventoryId ?? combo.strut.id}|${combo.extensions.join('+')}`}
+                      combo={combo}
+                      deductions={deductions}
+                      source={
+                        combo.strut.inventoryId
+                          ? inventory.find((i) => i.id === combo.strut.inventoryId)?.apparatus
+                          : undefined
+                      }
+                      location={draftLocation}
+                      onDeploy={handleDeploy}
+                      deployDisabled={deploying || !canSubmit}
+                      deployDisabledReason={disabledReason ?? undefined}
+                      estimatedLoad={loadNum > 0 ? loadNum : undefined}
+                      currentStruts={strutsPerShore}
+                      inventory={inventory}
+                      onAddStruts={(c, targetType) => {
+                        if (!canSubmit) return;
+                        // One tap: build at the shore type the load needs, on the wood
+                        // that type takes (a 3-Post: THREE_POST_WOOD — the card re-checked
+                        // `c` there). Both go in explicitly — the form's own state is never
+                        // what the points are built from — and handleDeploy moves the form
+                        // controls only after its guards pass and the points exist (L3).
+                        void handleDeploy(c, targetType, conversionDeductions(targetType, deductions));
+                      }}
+                    />
+                  ))}
+                </div>
               </div>
             )}
             {found && recommendations.length === 0 && noResultsReason === 'no-match' && (
@@ -853,9 +975,33 @@ export function AddShorePointModal({ open, onClose, shorePoint, onAdded, onDeplo
             )}
           </>
         )}
-        {/* Submit rides at the end of the scrolling form, not a pinned footer (#248). */}
-        {submitAction}
+        {/* Submit rides at the end of the scrolling form, not a pinned footer (#248);
+            with results on screen it sits above the cards instead (#577). */}
+        {!hasResults && submitAction}
       </div>
+    </Modal>
+
+    <Modal
+      open={open && discardAsk}
+      onClose={() => setDiscardAsk(false)}
+      title={editing ? 'Discard your changes?' : 'Discard this shore point?'}
+      variant="destructive"
+      footer={
+        <>
+          <Button variant="secondary" onPress={() => setDiscardAsk(false)}>
+            <span data-modal-cancel>Keep editing</span>
+          </Button>
+          <Button variant="primary" destructive onPress={onClose}>
+            Discard
+          </Button>
+        </>
+      }
+    >
+      <p>
+        {editing
+          ? 'The changes are not saved. The saved shore point stays as it was.'
+          : `${measurementEighths > 0 ? `${measurementText(measurementEighths)} opening, ` : ''}${shoreTypeLabel(shoreType)}, Div ${division}. It is not saved. If you discard it, you must enter it again.`}
+      </p>
     </Modal>
 
     {/* D2 re-measure confirmation (H3/#417): a sizing edit on a group with an already-
