@@ -1081,10 +1081,11 @@ describe('#577 — Details row, closing a filled form, Quick Find carry-over', (
   it('Quick Find carries the opening and the load, and never the wood', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    render(<AddShorePointModal open onClose={onClose} seed={{ measurementEighths: 624, estimatedLoad: '15,000' }} />);
+    render(<AddShorePointModal open onClose={onClose} seed={{ measurementEighths: 624, estimatedLoad: '15,000', platesPicked: false }} />);
     expect(screen.getByText(/^From Quick Find: 78″, 15,000 lbs\./)).toHaveTextContent(
       'Header and footer wood are still yours to pick.',
     );
+    expect(screen.queryByText(/plates did not carry over/)).toBeNull(); // none were picked
     expect(screen.getByRole('textbox', { name: /Estimated load/ })).toHaveValue('15,000');
     expect(submitButton()).toBeDisabled();
     expect(screen.getAllByText('Pick header and footer wood').length).toBeGreaterThan(0);
@@ -1098,5 +1099,21 @@ describe('#577 — Details row, closing a filled form, Quick Find carry-over', (
       measurementEighths: 624,
       estimatedLoad: 15_000,
     });
+  });
+
+  it('says that Quick Find plates stayed behind, until a plate is picked here', async () => {
+    const user = userEvent.setup();
+    render(<AddShorePointModal open onClose={() => {}} seed={{ measurementEighths: 624, estimatedLoad: '15,000', platesPicked: true }} />);
+    const note = screen.getByText(/^From Quick Find/);
+    expect(note).toHaveTextContent(
+      'From Quick Find: 78″, 15,000 lbs. Header and footer wood are still yours to pick. Your Quick Find plates did not carry over.',
+    );
+    for (const name of ['Header wood — required', 'Footer wood — required'])
+      await user.click(within(screen.getByRole('radiogroup', { name })).getByRole('radio', { name: '4×4' }));
+    // The wood sentence is done; the plates are not.
+    expect(note).toHaveTextContent('From Quick Find: 78″, 15,000 lbs. Your Quick Find plates did not carry over.');
+    await user.click(screen.getByRole('button', { name: /Bottom plate/ }));
+    fireEvent.click(screen.getByRole('option', { name: /6" Rigid Base/ }));
+    expect(note).toHaveTextContent(/^From Quick Find: 78″, 15,000 lbs\.$/);
   });
 });

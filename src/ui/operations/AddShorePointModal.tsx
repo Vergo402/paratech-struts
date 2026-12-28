@@ -865,6 +865,10 @@ export function AddShorePointModal({ open, onClose, shorePoint, seed, onAdded, o
             {seedLoad > 0 && `, ${seedLoad.toLocaleString('en-US')} lbs`}.
             {(deductions.headerWood === 'none' || deductions.footerWood === 'none') &&
               ' Header and footer wood are still yours to pick.'}
+            {seed.platesPicked &&
+              deductions.topPlate === 'none' &&
+              deductions.bottomPlate === 'none' &&
+              ' Your Quick Find plates did not carry over.'}
           </p>
         )}
         <MeasurementInput

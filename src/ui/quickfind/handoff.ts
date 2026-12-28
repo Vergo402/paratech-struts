@@ -4,6 +4,8 @@ export interface ShorePointSeed {
   measurementEighths: number;
   /** As typed; '' when no load was entered. */
   estimatedLoad: string;
+  /** Plates were picked in Quick Find: the form says that they stayed behind. */
+  platesPicked: boolean;
 }
 
 let pending: ShorePointSeed | null = null;

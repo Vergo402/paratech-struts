@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { clearQuickFindInputs } from '@ui/hooks';
@@ -165,7 +165,20 @@ describe('QuickFind — #577', () => {
     view.rerender(<QuickFind />);
     await user.click(screen.getByRole('button', { name: 'Start a shore point: 78″, 15,000 lbs' }));
     expect(mockNavigate).toHaveBeenCalledWith({ to: '/operations' });
-    expect(takeShorePointSeed()).toEqual({ measurementEighths: 624, estimatedLoad: '15,000' });
+    expect(takeShorePointSeed()).toEqual({ measurementEighths: 624, estimatedLoad: '15,000', platesPicked: false });
     expect(takeShorePointSeed()).toBeNull(); // one shot
+  });
+
+  it.each(['Top plate', 'Bottom plate'])('the hand-off says that a picked %s stays behind', async (slot) => {
+    const user = userEvent.setup();
+    mockOperation.mockReturnValue({ status: 'active' });
+    render(<QuickFind />);
+    await user.type(feetField(), '6');
+    await user.click(screen.getByRole('button', { name: /^Deductions/ }));
+    await user.click(screen.getByRole('button', { name: new RegExp(slot) }));
+    fireEvent.click(screen.getByRole('option', { name: /6" Rigid Base/ }));
+    await user.click(findButton());
+    await user.click(screen.getByRole('button', { name: /^Start a shore point/ }));
+    expect(takeShorePointSeed()).toEqual({ measurementEighths: 576, estimatedLoad: '', platesPicked: true });
   });
 });

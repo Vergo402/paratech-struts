@@ -159,7 +159,11 @@ export function QuickFind() {
   };
 
   const startShorePoint = () => {
-    offerShorePointSeed({ measurementEighths, estimatedLoad: estimatedLoad.trim() });
+    offerShorePointSeed({
+      measurementEighths,
+      estimatedLoad: estimatedLoad.trim(),
+      platesPicked: deductions.topPlate !== 'none' || deductions.bottomPlate !== 'none',
+    });
     void navigate({ to: '/operations' });
   };
 

@@ -157,7 +157,7 @@ describe('OperationsBoard', () => {
   it('opens Add Shore Point with the Quick Find opening and load, once (#577)', async () => {
     const user = userEvent.setup();
     mockOperation.mockReturnValue(ACTIVE_OP);
-    offerShorePointSeed({ measurementEighths: 624, estimatedLoad: '15,000' });
+    offerShorePointSeed({ measurementEighths: 624, estimatedLoad: '15,000', platesPicked: false });
     const { unmount } = render(<OperationsBoard />, { wrapper: StrictMode });
     const form = screen.getByRole('dialog', { name: 'Add Shore Point' });
     expect(within(form).getByText(/^From Quick Find: 78″, 15,000 lbs\./)).toBeInTheDocument();
@@ -170,7 +170,7 @@ describe('OperationsBoard', () => {
   });
 
   it('drops the Quick Find hand-off when no operation is active, so no form opens later (#577)', () => {
-    offerShorePointSeed({ measurementEighths: 624, estimatedLoad: '' });
+    offerShorePointSeed({ measurementEighths: 624, estimatedLoad: '', platesPicked: false });
     const { unmount } = render(<OperationsBoard />);
     unmount();
     mockOperation.mockReturnValue(ACTIVE_OP);
