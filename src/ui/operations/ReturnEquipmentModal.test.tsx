@@ -43,6 +43,12 @@ describe('ReturnEquipmentModal (#224 — terminal Remove & Return)', () => {
     expect(document.querySelector('[data-modal-cancel]')).toBeTruthy();
   });
 
+  it('names WHICH point it returns, with the post of a grouped shore (#578 C-2)', () => {
+    const sp: ShorePoint = { ...SP, seq: 3, label: 'Charlie stair', shoreType: '3-post', groupId: 'g', groupIndex: 2, groupTotal: 3 };
+    render(<ReturnEquipmentModal shorePoint={sp} onClose={vi.fn()} />);
+    expect(document.querySelector('.fs-dialog-point')!.textContent).toBe('#3 · Charlie stair · 3-PostPOST 2/3Div 1');
+  });
+
   it('Cancel closes without committing', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

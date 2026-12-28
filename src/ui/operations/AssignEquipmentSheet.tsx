@@ -1,16 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Deductions, DeployedComponent, ShorePoint, ShoreTypeId } from '@core/schema';
+import type { Deductions, DeployedComponent, ShorePoint, ShoreTypeId, StockRow } from '@core/schema';
 import { UNTRACKED_SOURCE } from '@core/schema';
 import type { StrutCombination } from '@core/load';
 import { newId } from '@core/id';
 import { restructureBatch } from './restructure';
-import { bomSourceStatus, conversionDeductions, findForShorePoint, pendingReasonFor, strutLoadShare } from '@core/shorepoint';
-import { EmptyState, MeasurementValue, Modal } from '@ui/primitives';
+import {
+  bomSourceStatus,
+  conversionDeductions,
+  findForShorePoint,
+  pendingReasonFor,
+  strutLoadShare,
+  type BomSourceStatus,
+} from '@core/shorepoint';
+import { Button, EmptyState, Modal } from '@ui/primitives';
 import { commitHaptic } from '@ui/primitives/haptics';
 import { useCommit, useCommitMany, useDeviceUid, useInventory, useRecommendations, useShorePoints } from '@ui/hooks';
 import { RecommendationCard, comboModel } from './RecommendationCard';
 import { DeployResolution } from './DeployResolution';
-import { SHORE_TYPE_LABELS } from './ShorePointCard';
+import { DialogPoint } from './DialogPoint';
+import { plateName } from './pieceIdentity';
 import { NO_MATCH_EMPTY, cardLocation } from './cardParts';
 import { sameValue } from './sameValue';
 
@@ -43,6 +51,85 @@ export interface AssignEquipmentSheetProps {
   onPartialDeployed: (deployed: ShorePoint[], pending: ShorePoint[], model: string) => void;
 }
 
+/**
+ * Source `combo` for each point in turn, against ONE working copy of stock, so point 2
+ * never counts a piece that point 1 took. null = no strut left, or its rig cannot supply
+ * the full assembly.
+ *
+ * #452 — every point re-resolves its OWN source row: the row the operator's card pointed
+ * at while it has stock, else any rig with the same model. Per-rig sourcing (ADR-033) is
+ * intact: one point is never split across rigs.
+ */
+function planMembers(
+  combo: StrutCombination,
+  points: ShorePoint[],
+  inventoryId: string,
+  inventory: StockRow[],
+): (BomSourceStatus | null)[] {
+  const working = inventory.map((i) => ({ ...i }));
+  return points.map((p) => {
+    const strutRow =
+      working.find((i) => i.id === inventoryId && i.available > 0) ??
+      working.find((i) => i.type === 'strut' && i.model === combo.strut.model && i.available > 0);
+    if (!strutRow) return null;
+    const status = bomSourceStatus(combo, p.deductions, { apparatus: strutRow.apparatus, inventoryId: strutRow.id }, working);
+    if (status.status !== 'complete') return null;
+    for (const c of status.bom) {
+      const row = working.find((i) => i.id === c.inventoryId);
+      if (row) row.available -= 1;
+    }
+    return status;
+  });
+}
+
+/** The other posts of this physical shore that are the SAME job: still Pending, same
+ *  opening, wood, plates and load. */
+function matchingPosts(first: ShorePoint, shorePoints: ShorePoint[]): ShorePoint[] {
+  return shorePoints
+    .filter(
+      (p) =>
+        first.groupId != null &&
+        p.groupId === first.groupId &&
+        p.id !== first.id &&
+        p.status === 'pending' &&
+        p.deletedAt == null &&
+        p.measurementEighths === first.measurementEighths &&
+        p.estimatedLoad === first.estimatedLoad &&
+        sameValue(p.deductions, first.deductions),
+    )
+    .sort((a, b) => (a.groupIndex ?? 0) - (b.groupIndex ?? 0));
+}
+
+type PostPlan = { point: ShorePoint; source: BomSourceStatus }[];
+
+/** "Post 2" / "Posts 2 and 3" / "Posts 2, 3 and 4". */
+function postNames(posts: ShorePoint[]): string {
+  const list = posts.map((p) => p.groupIndex).join(', ').replace(/, (\d+)$/, ' and $1');
+  return `Post${posts.length > 1 ? 's' : ''} ${list}`;
+}
+
+/** "LS 406 · 2 × 6\" Rigid Base" — one post's full assembly on one line. */
+function kitLabel(combo: StrutCombination, bom: DeployedComponent[]): string {
+  const plates = bom.filter((c) => c.role === 'top-plate' || c.role === 'bottom-plate').map((c) => plateName(c.plateId));
+  const plateText = plates.length === 2 && plates[0] === plates[1] ? [`2 × ${plates[0]}`] : plates;
+  return [comboModel(combo), ...plateText].join(' · ');
+}
+
+/** A second tap of a double tap on Deploy lands where the offer's button appears. */
+const OFFER_ARM_MS = 600;
+
+/** After one post of a 3-Post or Double-T deploys, the offer to put the same strut on
+ *  the posts that remain (#578 A1-12, Alex 2026-12-27: only when stock covers all of them). */
+interface PostOffer {
+  first: ShorePoint;
+  combo: StrutCombination;
+  inventoryId: string;
+  /** When the first deploy landed. 0 = still in flight. */
+  readyAt: number;
+  /** The plan the operator accepted, held still while its deploys run. */
+  accepted?: PostPlan;
+}
+
 export function AssignEquipmentSheet({ shorePoint: sp, onClose, onDeployed, onPartialDeployed }: AssignEquipmentSheetProps) {
   const recommendations = useRecommendations(sp);
   const inventory = useInventory();
@@ -70,6 +157,8 @@ export function AssignEquipmentSheet({ shorePoint: sp, onClose, onDeployed, onPa
   // Phase 3b) — null = showing the recommendation list. Set when a deploy isn't a
   // clean one-rig assembly (cross-truck or a piece not on scene).
   const [resolving, setResolving] = useState<StrutCombination | null>(null);
+  // Outlives `sp`: the board drops its target when the first post leaves Pending.
+  const [offer, setOffer] = useState<PostOffer | null>(null);
 
   // Stale-state reset when the sheet retargets/reopens.
   useEffect(() => {
@@ -107,6 +196,7 @@ export function AssignEquipmentSheet({ shorePoint: sp, onClose, onDeployed, onPa
     // the team acknowledged, so reaching here IS that ack too.
     overCapacityAck: boolean,
     deductions?: Deductions,
+    onLanded: () => void = () => sp && onDeployed(sp, model),
   ): Promise<{ ok: boolean; reason?: string }> {
     if (!sp || inFlight.current) return { ok: false, reason: 'A deploy is already in flight.' };
     inFlight.current = true;
@@ -147,7 +237,7 @@ export function AssignEquipmentSheet({ shorePoint: sp, onClose, onDeployed, onPa
     });
     if (result.ok) {
       commitHaptic();
-      onDeployed(sp, model);
+      onLanded();
       return { ok: true };
     }
     // Nothing deployed — roll the amended deductions back off the live record.
@@ -203,11 +293,82 @@ export function AssignEquipmentSheet({ shorePoint: sp, onClose, onDeployed, onPa
     // missing piece before commit.
     const status = bomSourceStatus(combo, sp.deductions, { apparatus: item.apparatus, inventoryId }, inventory);
     if (status.status === 'complete') {
-      void commitBom(status.bom, comboModel(combo), !!combo.unrated, isShortDeploy(combo));
+      const short = isShortDeploy(combo);
+      const posts = matchingPosts(sp, shorePoints);
+      // Never after an acknowledged warning: that acknowledgment was for one post.
+      const canOffer =
+        !combo.unrated &&
+        !short &&
+        posts.length > 0 &&
+        planMembers(combo, [sp, ...posts], inventoryId, inventory).every((s) => s !== null);
+      if (!canOffer) {
+        void commitBom(status.bom, comboModel(combo), !!combo.unrated, short);
+        return;
+      }
+      // Set BEFORE the commit: the board closes the sheet the moment this post leaves
+      // Pending, and the offer is what holds the dialog open through that.
+      setOffer({ first: sp, combo, inventoryId, readyAt: 0 });
+      void commitBom(status.bom, comboModel(combo), false, false, undefined, () => {
+        inFlight.current = false;
+        setDeploying(false);
+        setOffer((o) => o && { ...o, readyAt: Date.now() });
+      }).then((result) => {
+        if (!result.ok) setOffer(null);
+      });
     } else {
       setError(null);
       setResolving(combo);
     }
+  }
+
+  // Judged against LIVE stock and posts, so a peer's deploy withdraws the offer.
+  const plan = useMemo<PostPlan | null>(() => {
+    if (!offer) return null;
+    if (offer.accepted) return offer.accepted;
+    const posts = matchingPosts(offer.first, shorePoints);
+    const sources = planMembers(offer.combo, posts, offer.inventoryId, inventory);
+    const covered = posts.flatMap((point, i) => (sources[i] ? [{ point, source: sources[i] }] : []));
+    return covered.length > 0 && covered.length === posts.length ? covered : null;
+  }, [offer, shorePoints, inventory]);
+
+  function declineOffer() {
+    if (!offer) return;
+    setOffer(null);
+    if (offer.readyAt) onDeployed(offer.first, comboModel(offer.combo));
+    else onClose();
+  }
+
+  async function handleDeployRest() {
+    if (!offer?.readyAt || !plan || inFlight.current || Date.now() - offer.readyAt < OFFER_ARM_MS) return;
+    inFlight.current = true;
+    setDeploying(true);
+    setOffer({ ...offer, accepted: plan });
+    const uid = await getUid();
+    const deployed: ShorePoint[] = [offer.first];
+    const pending: ShorePoint[] = [];
+    for (const { point, source } of plan) {
+      if (pending.length > 0) {
+        pending.push(point); // stock moved under us — stop, and report it honestly
+        continue;
+      }
+      const result = await commit({
+        type: 'EquipmentDeployed',
+        id: newId(),
+        opId: point.opId,
+        at: Date.now(),
+        by: uid,
+        spId: point.id,
+        deployedBom: source.bom,
+      });
+      (result.ok ? deployed : pending).push(point);
+    }
+    const model = comboModel(offer.combo);
+    if (deployed.length > 1) commitHaptic();
+    inFlight.current = false;
+    setDeploying(false);
+    setOffer(null);
+    onPartialDeployed(deployed, pending, deployed.length > 1 ? `${deployed.length}× ${model}` : model);
+    onClose();
   }
 
   // The Add-N-struts one-tap fix (accepted mockup 2026-07-01): rebuild the physical
@@ -273,41 +434,16 @@ export function AssignEquipmentSheet({ shorePoint: sp, onClose, onDeployed, onPa
       setDeploying(false);
       return;
     }
-    // #452 — every member re-resolves its OWN source row. The old loop pinned the
-    // first member's row for the whole set, so member 2 aborted "stock exhausted"
-    // while identical struts sat on another rig. This closure's `inventory` is a
-    // snapshot that can't refresh mid-loop, so sourcing draws from a working copy
-    // decremented after each member — member 2 then finds the next rig's row on its
-    // own. Per-rig sourcing (ADR-033) is intact: each member gets a NEW complete
-    // source row; a single member is never split across rows.
-    const working = inventory.map((i) => ({ ...i }));
-    const consume = (bom: DeployedComponent[]) => {
-      for (const c of bom) {
-        if (c.inventoryId === undefined) continue; // untracked — no stock consequence
-        const row = working.find((i) => i.id === c.inventoryId);
-        if (row) row.available -= 1;
-      }
-    };
-
+    // This closure's `inventory` is a snapshot that can't refresh mid-loop, so every
+    // member is sourced up front, each from what the ones before it left. Post-conversion
+    // every member's load share is within rating, so no acknowledgment rides these.
+    const sources = planMembers(combo, rebuilt, inventoryId, inventory);
     const deployed: ShorePoint[] = [];
     const pending: ShorePoint[] = [];
     let exhausted = false;
-    for (const p of rebuilt) {
-      if (exhausted) {
-        pending.push(p);
-        continue;
-      }
-      // Prefer the row the operator's card pointed at; fall back to any rig still
-      // stocking the same model.
-      const strutRow =
-        working.find((i) => i.id === inventoryId && i.available > 0) ??
-        working.find((i) => i.type === 'strut' && i.model === combo.strut.model && i.available > 0);
-      // Each member sources its own full BOM (ADR-033). Post-conversion every
-      // member's load share is within rating, so no acknowledgment rides these.
-      const status = strutRow
-        ? bomSourceStatus(combo, p.deductions, { apparatus: strutRow.apparatus, inventoryId: strutRow.id }, working)
-        : undefined;
-      if (!status || status.status !== 'complete') {
+    for (const [i, p] of rebuilt.entries()) {
+      const source = sources[i];
+      if (exhausted || !source) {
         pending.push(p); // no stock, or an unclean source → stays Pending for the per-point flow
         continue;
       }
@@ -318,11 +454,10 @@ export function AssignEquipmentSheet({ shorePoint: sp, onClose, onDeployed, onPa
         at: Date.now(),
         by: uid,
         spId: p.id,
-        deployedBom: status.bom,
+        deployedBom: source.bom,
       });
       if (result.ok) {
         deployed.push(p);
-        consume(status.bom);
       } else {
         // The store refused a source this pass judged complete — stock moved under
         // us. Stop rather than hammer; every remaining member stays Pending and the
@@ -351,23 +486,64 @@ export function AssignEquipmentSheet({ shorePoint: sp, onClose, onDeployed, onPa
   );
 
   // The shore point's identity line — the canonical cardLocation (building · division ·
-  // side · area), the same string every card, row and tile shows. Reused for the
-  // sheet header AND passed to each RecommendationCard's `location` (S12 §3.1).
+  // side · area), the same string every card, row and tile shows. Passed to each
+  // RecommendationCard's `location` (S12 §3.1); DialogPoint prints it in the header.
   const spLocation = sp ? cardLocation(sp) : undefined;
 
-  const context = sp ? (
-    <p className="fs-assign-context">
-      {spLocation}
-      {' · '}
-      {SHORE_TYPE_LABELS[sp.shoreType]}
-      {' · '}
-      <MeasurementValue eighths={sp.measurementEighths} />
-    </p>
-  ) : null;
+  // `!sp` covers the frame between the board's close and the commit's return.
+  if (offer && (offer.readyAt > 0 || !sp)) {
+    const posts = plan?.map((p) => p.point) ?? [];
+    return (
+      <Modal
+        open
+        onClose={declineOffer}
+        title={plan ? `Deploy the same to ${postNames(posts)}?` : 'Assign Equipment'}
+        variant="form"
+      >
+        <DialogPoint sp={offer.first} opening />
+        <div className="fs-resolve">
+          <p className="fs-assign-done" role="status">
+            <span className="fs-rec-stock fs-rec-stock--complete">Post {offer.first.groupIndex} deployed</span>
+          </p>
+          {plan ? (
+            <>
+              <p className="fs-assign-note">Same opening, same wood, same plates. Checked against stock now.</p>
+              <ul className="fs-resolve-list">
+                {plan.map(({ point, source }) => (
+                  <li key={point.id} className="fs-resolve-piece">
+                    <div className="fs-resolve-piece-head">
+                      <span className="fs-resolve-piece-kind">Post {point.groupIndex}</span>
+                      <span className="fs-resolve-piece-id">{kitLabel(offer.combo, source.bom)}</span>
+                    </div>
+                    <p className="fs-resolve-piece-src">{source.detail}</p>
+                  </li>
+                ))}
+              </ul>
+              <Button variant="primary" fullWidth disabled={deploying || !offer.readyAt} onPress={handleDeployRest}>
+                Deploy {postNames(posts)}
+              </Button>
+              <Button variant="secondary" fullWidth disabled={deploying} onPress={declineOffer}>
+                Not now, leave {posts.length > 1 ? 'them' : 'it'} Pending
+              </Button>
+            </>
+          ) : (
+            <>
+              <p className="fs-assign-note">
+                The stock or the other posts changed. Assign the other posts from the board.
+              </p>
+              <Button variant="secondary" fullWidth onPress={declineOffer}>
+                Close
+              </Button>
+            </>
+          )}
+        </div>
+      </Modal>
+    );
+  }
 
   return (
     <Modal open={!!sp} onClose={onClose} title={resolving ? 'Review sources' : 'Assign Equipment'} variant="form">
-      {context}
+      {sp && <DialogPoint sp={sp} post opening />}
       {error && (
         <p role="alert" className="fs-assign-error">
           {error}

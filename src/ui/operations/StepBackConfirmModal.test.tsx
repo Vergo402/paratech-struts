@@ -42,6 +42,15 @@ describe('StepBackConfirmModal (#221 step 3-R — the one reversal that confirms
     expect(document.querySelector('[data-modal-cancel]')).toBeTruthy();
   });
 
+  it('names WHICH point it steps back; no post badge when the whole shore goes (#578 C-2)', () => {
+    const sp: ShorePoint = { ...SP, seq: 5, label: 'Echo', shoreType: 'double-t', groupId: 'g', groupIndex: 1, groupTotal: 2 };
+    const text = () => document.querySelector('.fs-dialog-point')!.textContent;
+    const view = render(<StepBackConfirmModal shorePoint={sp} groupMembers={[sp, { ...sp, id: 'sp-2' }]} onClose={vi.fn()} />);
+    expect(text()).toBe('#5 · Echo · Double-TDiv 1');
+    view.rerender(<StepBackConfirmModal shorePoint={sp} groupMembers={[sp]} onClose={vi.fn()} />);
+    expect(text()).toBe('#5 · Echo · Double-TPOST 1/2Div 1');
+  });
+
   it('Cancel closes without committing', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

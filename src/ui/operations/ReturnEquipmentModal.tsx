@@ -5,6 +5,7 @@ import { newId } from '@core/id';
 import { Button, Modal } from '@ui/primitives';
 import { commitHaptic } from '@ui/primitives/haptics';
 import { useCommit, useDeviceUid } from '@ui/hooks';
+import { DialogPoint } from './DialogPoint';
 
 /**
  * Remove & Return confirm (#224) — the terminal, inventory-consequential move:
@@ -77,6 +78,7 @@ export function ReturnEquipmentModal({ shorePoint, onClose, onReturned }: Return
         </>
       }
     >
+      {shorePoint && <DialogPoint sp={shorePoint} post />}
       <p>
         {model} — with its plates and extensions — will be returned, each piece to its source truck
         {source ? <> (the strut to <strong>{source}</strong>)</> : ''}&rsquo;s available count.

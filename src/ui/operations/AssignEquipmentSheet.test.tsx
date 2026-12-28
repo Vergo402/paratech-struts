@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { AssignEquipmentSheet } from './AssignEquipmentSheet';
 import type { StockRow, ShorePoint } from '@core/schema';
 import { findStrutCombinations, type StrutCombination } from '@core/load';
@@ -105,9 +105,16 @@ describe('AssignEquipmentSheet (#221 step 2)', () => {
     const sheet = screen.getByRole('dialog', { name: 'Assign Equipment' });
     expect(sheet).toBeInTheDocument();
     // The location also rides each off-book card now, so scope to the context line.
-    const context = document.querySelector('.fs-assign-context')!;
+    const context = document.querySelector('.fs-dialog-point')!;
     expect(context.textContent).toMatch(/Div 1 · NW corner/);
     expect(context.textContent).toMatch(/T-Shore/);
+  });
+
+  it('names WHICH point it deploys to: number, label, type, post and location (#578 A1-22)', () => {
+    const sp = makeSP({ seq: 6, label: 'Foxtrot', shoreType: '3-post', groupId: 'g', groupIndex: 1, groupTotal: 3 });
+    render(<AssignEquipmentSheet shorePoint={sp} onClose={vi.fn()} onDeployed={vi.fn()} onPartialDeployed={vi.fn()} />);
+    expect(document.querySelector('.fs-dialog-point-name')!.textContent).toBe('#6 · Foxtrot · 3-PostPOST 1/3');
+    expect(document.querySelector('.fs-dialog-point-loc')!.textContent).toBe('Div 1 · NW corner · 60″ opening');
   });
 
   it('renders a RecommendationCard per result; source + location resolved from the combo/SP', () => {
@@ -132,7 +139,7 @@ describe('AssignEquipmentSheet (#221 step 2)', () => {
     const sp = makeSP({ building: 'North tower', division: '2', side: 'B', area: 'NW corner' });
     render(<AssignEquipmentSheet shorePoint={sp} onClose={vi.fn()} onDeployed={vi.fn()} onPartialDeployed={vi.fn()} />);
     const expected = 'North tower · Div 2 · B side · NW corner';
-    expect(document.querySelector('.fs-assign-context')!.textContent).toMatch(new RegExp(`^${expected} · T-Shore`));
+    expect(document.querySelector('.fs-dialog-point-loc')!.textContent).toMatch(new RegExp(`^${expected} · `));
     expect(document.querySelector('.fs-rec-loc')!.textContent).toBe(expected);
   });
 
@@ -785,5 +792,167 @@ describe('AssignEquipmentSheet (#221 step 2)', () => {
       expect(deploys).toHaveLength(3);
       expect(onPartial).toHaveBeenCalledWith(expect.any(Array), [], '3× LS 304 + 12″');
     });
+  });
+});
+
+describe('the same strut on the other posts (#578 A1-12)', () => {
+  const plates = { headerWood: '6x6', footerWood: '6x6', topPlate: 'rigid6', bottomPlate: 'rigid6' } as const;
+  const post = (i: number, over: Partial<ShorePoint> = {}) =>
+    makeSP({ id: `sp-${i}`, seq: 6, shoreType: '3-post', groupId: 'g', groupIndex: i, groupTotal: 3, deductions: plates, ...over });
+  const strut = (available: number, over: Partial<StockRow> = {}): StockRow => ({ ...INV_ITEM, quantity: 9, available, ...over });
+  const plate = (available: number, over: Partial<StockRow> = {}): StockRow => ({
+    id: 'inv-p', type: 'plate', plateId: 'rigid6', apparatus: 'Rescue 2', apparatusId: 'app-r2', quantity: 9, held: 0, available, ...over,
+  });
+  let now = 1_000_000;
+  let clock: ReturnType<typeof vi.spyOn>;
+
+  /** Mount on post 1 and tap its Deploy. The board drops its target on success, as the real one does. */
+  async function deployFirst(posts: ShorePoint[], stock: StockRow[], combo = COMBO) {
+    const user = userEvent.setup();
+    const cb = { onClose: vi.fn(), onDeployed: vi.fn(), onPartialDeployed: vi.fn() };
+    mockShorePoints.mockReturnValue(posts);
+    mockInventory.mockReturnValue(stock);
+    mockRecommendations.mockReturnValue([combo]);
+    const view = render(<AssignEquipmentSheet shorePoint={posts[0]!} {...cb} />);
+    const deploy = screen.queryByRole('checkbox');
+    if (deploy) await user.click(deploy);
+    await user.click(screen.getByRole('button', { name: /^Deploy/ }));
+    const boardDrops = () => view.rerender(<AssignEquipmentSheet shorePoint={null} {...cb} />);
+    return { user, view, boardDrops, ...cb };
+  }
+  const deployedIds = () => mockCommit.mock.calls.map(([e]) => (e as { spId: string }).spId);
+
+  beforeEach(() => {
+    now = 1_000_000;
+    clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    mockCommit.mockReset();
+    mockCommit.mockResolvedValue({ ok: true });
+  });
+  afterEach(() => clock.mockRestore());
+
+  it('offers when stock covers every post, deploys nothing by itself, then deploys one event per post', async () => {
+    const t = await deployFirst([post(1), post(2), post(3)], [strut(3), plate(6)]);
+    t.boardDrops();
+    expect(screen.getByRole('dialog', { name: 'Deploy the same to Posts 2 and 3?' })).toBeInTheDocument();
+    expect(screen.getAllByText('LS 406 · 2 × 6" Rigid Base')).toHaveLength(2);
+    expect(deployedIds()).toEqual(['sp-1']);
+    expect(t.onDeployed).not.toHaveBeenCalled();
+
+    now += 1000;
+    await t.user.click(screen.getByRole('button', { name: 'Deploy Posts 2 and 3' }));
+    expect(deployedIds()).toEqual(['sp-1', 'sp-2', 'sp-3']);
+    expect(mockCommit.mock.calls[2]![0].deployedBom).toHaveLength(3);
+    const [deployed, pending, model] = t.onPartialDeployed.mock.calls[0]!;
+    expect([deployed.length, pending.length, model]).toEqual([3, 0, '3× LS 406']);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  // The #571 fault: one assembly is stocked, but not enough for every post.
+  const ext = (available: number): StockRow => ({
+    id: 'inv-x', type: 'extension', system: 'LongShore', length: 12, apparatus: 'Rescue 2', apparatusId: 'app-r2', quantity: 9, held: 0, available,
+  });
+  const EXT_COMBO = { ...COMBO, extensions: [12], extTotal: 12, extensionSources: [{ length: 12, inventoryId: 'inv-x' }] };
+  it.each([
+    ['struts', [strut(2), plate(6), ext(3)]],
+    ['plates', [strut(3), plate(5), ext(3)]],
+    ['extensions', [strut(3), plate(6), ext(2)]],
+  ])('makes no offer when %s run one short, and closes as before', async (_what, stock) => {
+    const t = await deployFirst([post(1), post(2), post(3)], stock, EXT_COMBO);
+    expect(t.onDeployed).toHaveBeenCalledWith(expect.objectContaining({ id: 'sp-1' }), 'LS 406 + 12″');
+    expect(screen.queryByText(/Deploy the same/)).not.toBeInTheDocument();
+  });
+
+  it('the same kit with one more of each DOES get the offer (control for the test above)', async () => {
+    await deployFirst([post(1), post(2), post(3)], [strut(3), plate(6), ext(3)], EXT_COMBO);
+    expect(screen.getAllByText('LS 406 + 12″ · 2 × 6" Rigid Base')).toHaveLength(2);
+  });
+
+  it('a Double-T gets the offer for its one other post', async () => {
+    const two = { shoreType: 'double-t', groupTotal: 2 } as const;
+    const t = await deployFirst([post(1, two), post(2, two)], [strut(2), plate(4)]);
+    now += 1000;
+    await t.user.click(screen.getByRole('button', { name: 'Deploy Post 2' }));
+    expect(deployedIds()).toEqual(['sp-1', 'sp-2']);
+  });
+
+  it('lists the posts of a four-post shore as "2, 3 and 4"', async () => {
+    const four = { groupTotal: 4 };
+    await deployFirst([post(1, four), post(2, four), post(3, four), post(4, four)], [strut(4), plate(8)]);
+    expect(screen.getByRole('dialog', { name: 'Deploy the same to Posts 2, 3 and 4?' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Deploy Posts 2, 3 and 4' })).toBeInTheDocument();
+  });
+
+  it('makes no offer after an over-capacity acknowledgment', async () => {
+    const load = { estimatedLoad: 70_000 }; // 23,333 lb per post against 22,000 lb
+    const t = await deployFirst([post(1, load), post(2, load), post(3, load)], [strut(3), plate(6)]);
+    expect(mockCommit).toHaveBeenCalledWith(expect.objectContaining({ spId: 'sp-1', overCapacityAcknowledged: true }));
+    expect(t.onDeployed).toHaveBeenCalled();
+    expect(screen.queryByText(/Deploy the same/)).not.toBeInTheDocument();
+  });
+
+  it('"Not now" leaves the other posts Pending and reports the first deploy', async () => {
+    const t = await deployFirst([post(1), post(2), post(3)], [strut(3), plate(6)]);
+    t.boardDrops();
+    await t.user.click(screen.getByRole('button', { name: 'Not now, leave them Pending' }));
+    expect(deployedIds()).toEqual(['sp-1']);
+    expect(t.onDeployed).toHaveBeenCalledWith(expect.objectContaining({ id: 'sp-1' }), 'LS 406');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('a double tap on the first Deploy cannot accept the offer', async () => {
+    const t = await deployFirst([post(1), post(2), post(3)], [strut(3), plate(6)]);
+    now += 200;
+    await t.user.click(screen.getByRole('button', { name: 'Deploy Posts 2 and 3' }));
+    expect(deployedIds()).toEqual(['sp-1']);
+  });
+
+  it('leaves out a post with another opening, and words the offer for one post', async () => {
+    await deployFirst([post(1), post(2), post(3, { measurementEighths: 61 * 8 })], [strut(3), plate(6)]);
+    expect(screen.getByRole('button', { name: 'Deploy Post 2' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Not now, leave it Pending' })).toBeInTheDocument();
+  });
+
+  it('makes no offer after an unrated acknowledgment', async () => {
+    const t = await deployFirst([post(1), post(2), post(3)], [strut(3), plate(6)], { ...COMBO, unrated: true, capacity: 0 });
+    expect(mockCommit).toHaveBeenCalledWith(expect.objectContaining({ spId: 'sp-1', unratedAcknowledged: true }));
+    expect(t.onDeployed).toHaveBeenCalled();
+    expect(screen.queryByText(/Deploy the same/)).not.toBeInTheDocument();
+  });
+
+  it('names both rigs when the posts draw from two', async () => {
+    const e1 = { apparatus: 'Engine 1', apparatusId: 'app-e1' };
+    const t = await deployFirst(
+      [post(1), post(2), post(3)],
+      [strut(2), plate(4), strut(1, { id: 'inv-e1', ...e1 }), plate(2, { id: 'inv-pe1', ...e1 })],
+    );
+    mockInventory.mockReturnValue([strut(1), plate(2), strut(1, { id: 'inv-e1', ...e1 }), plate(2, { id: 'inv-pe1', ...e1 })]);
+    t.boardDrops();
+    expect(screen.getByText('All on Rescue 2')).toBeInTheDocument();
+    expect(screen.getByText('All on Engine 1')).toBeInTheDocument();
+  });
+
+  it('withdraws the offer when stock moves away while it is open', async () => {
+    const t = await deployFirst([post(1), post(2), post(3)], [strut(3), plate(6)]);
+    mockInventory.mockReturnValue([strut(1), plate(4)]);
+    t.boardDrops();
+    expect(screen.queryByRole('button', { name: /^Deploy/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/The stock or the other posts changed/)).toBeInTheDocument();
+  });
+
+  it('a refused deploy stops the run and reports the shortfall', async () => {
+    const t = await deployFirst([post(1), post(2), post(3)], [strut(3), plate(6)]);
+    now += 1000;
+    mockCommit.mockResolvedValue({ ok: false, reason: 'gone' });
+    await t.user.click(screen.getByRole('button', { name: 'Deploy Posts 2 and 3' }));
+    expect(deployedIds()).toEqual(['sp-1', 'sp-2']);
+    const [deployed, pending] = t.onPartialDeployed.mock.calls[0]!;
+    expect([deployed.length, pending.length]).toEqual([1, 2]);
+  });
+
+  it('a failed first deploy shows the reason on the strut list, with no offer', async () => {
+    mockCommit.mockResolvedValue({ ok: false, reason: 'no stock for that strut' });
+    await deployFirst([post(1), post(2), post(3)], [strut(3), plate(6)]);
+    expect(screen.getByRole('alert')).toHaveTextContent('no stock for that strut');
+    expect(screen.getByRole('dialog', { name: 'Assign Equipment' })).toBeInTheDocument();
   });
 });
