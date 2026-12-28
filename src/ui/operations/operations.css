@@ -1,7 +1,6 @@
 /* One focus ring for the file's simple pressables (#435 dedup) — the outline is
    defined once here; each control keeps only its own offset at its own rule. The
    board list-item cards share their own grouped focus rule below. */
-.fs-ops-pill:focus-visible,
 .fs-ops-fab:focus-visible,
 .fs-stack-btn:focus-visible,
 .fs-ops-filters-btn:focus-visible,
@@ -37,12 +36,12 @@
   align-items: center;
   gap: var(--space-2);
 }
-/* Shrink-only: the op name grows to claim the slack instead, so a long role pill
-   ellipsizes before the incident name does. */
-.fs-ops-titlebar-spacer { flex: 0 1 auto; }
+/* Claims the slack, so the pencil stays beside the name and the buttons sit right. */
+.fs-ops-titlebar-spacer { flex: 1 1 0; }
+.fs-ops-titlebar > .fs-button { flex: none; white-space: nowrap; }
 
-/* Stat strip row: figures left, the persona chip on the right edge (it left the
-   titlebar — the no-shrink op name collapsed it on phone). */
+/* Stat strip row: figures left; right edge = the IC chip, or on the phone the
+   Safety and hazard chips. */
 .fs-ops-metarow {
   display: flex;
   align-items: center;
@@ -57,11 +56,10 @@
   padding-top: var(--space-1);
 }
 
-/* The persona chip — IC (desktop) / YOU + role (phone). QUIET ink on the card
-   surface (#432): a permanent readout never spends the gold budget (craft.md §5).
-   Shrinks 4× faster than the op name, so a long role ellipsizes first. */
+/* The IC chip (tablet and laptop). QUIET ink on the card surface (#432): a permanent
+   readout never spends the gold budget (craft.md §5). */
 .fs-ops-pill {
-  flex: 0 4 auto;
+  flex: 0 1 auto;
   min-width: 0;
   display: inline-flex;
   align-items: center;
@@ -81,7 +79,6 @@
   flex: none;
   background: var(--text-tertiary);
 }
-.fs-ops-pill-dot.is-empty { background: var(--text-tertiary); }
 .fs-ops-pill-k {
   font: var(--type-caption);
   font-weight: 600;
@@ -99,31 +96,21 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.fs-ops-pill--set {
-  cursor: pointer;
-  font: var(--type-body-medium);
-  color: var(--text-secondary);
-  background: var(--surface-card);
-  border-color: var(--surface-stroke);
-}
-.fs-ops-pill--set:hover { background: var(--surface-card-hover); color: var(--text-primary); }
-.fs-ops-pill:focus-visible { outline-offset: 1px; }
 
 .fs-ops-name {
-  /* Grows to claim the titlebar slack (pushing the pill + toggle/inventory right).
-     Does NOT shrink (flex-shrink 0) — the role pill absorbs any deficit and
-     ellipsizes first, so the incident name stays whole (2026-07-02). */
-  flex: 1 0 auto;
+  /* Shrinks and wraps to two lines, then ellipsizes: a name of any length keeps the
+     board on the screen (#528). Edit shows the whole name. */
+  flex: 0 1 auto;
   min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
   margin: 0;
   font: var(--type-headline-1);
   color: var(--text-primary);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-/* The pill + toggle/inventory group at the right edge — the titlebar spacer
-   (flex:1) does the pushing now, so no margin-left:auto (it would gap them). */
 
 .fs-ops-edit {
   flex-shrink: 0;
@@ -132,6 +119,7 @@
   justify-content: center;
   width: 44px;
   height: 44px;
+  margin-left: calc(-1 * var(--space-2)); /* the glyph has its own air inside the 44px box */
   border: none;
   border-radius: var(--radius-button);
   background: transparent;
@@ -204,18 +192,17 @@
 .fs-stack-btn:focus-visible { outline-offset: -2px; }
 
 /* ---- control zone (#432 collapse — was three stacked rows) ---------------- */
-/* Phone: ONE control row (scope segmented + layout icons + Filters trigger),
-   then the Add row (gold primary + Mine). Desktop: one utility row (layout +
-   Mine + Filters + Inventory). Active-filter chips stay their own wrap row. */
+/* Phone: ONE control row (scope segmented, Layout & Filters, Inventory, Checklist).
+   Desktop: one utility row (layout + Filters). Active-filter chips stay their own
+   wrap row. */
 
 .fs-ops-controlrow {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
-/* Segmenteds in the row size to content, scope first and biggest. */
-.fs-ops-controlrow > .fs-segmented { flex: 0 1 auto; width: auto; }
-.fs-viewtoggle-glyph { width: 18px; height: 18px; display: block; }
+.fs-ops-controlrow > .fs-segmented { width: auto; }
+.fs-viewtoggle-glyph { flex: none; width: 18px; height: 18px; margin-right: 6px; }
 
 /* Desktop utility row. */
 .fs-ops-utility {
@@ -224,8 +211,9 @@
   gap: var(--space-2);
   padding-bottom: var(--space-2);
 }
-/* Segmenteds here (layout icons + Mine) size to content, not width:100%. */
+/* The layout segmented sizes to content, not width:100%. */
 .fs-ops-utility > .fs-segmented { flex: none; width: auto; }
+.fs-ops-utility .fs-segment { padding: 0 var(--space-3); }
 
 .fs-ops-filters-btn {
   flex: none;
@@ -273,10 +261,56 @@
   font: var(--type-caption);
   font-weight: 600;
 }
-/* Phone: the scope segmented claims the control row's slack; layout icons +
-   Filters hug the right edge. */
+/* Phone header (#580): name, then clock + Safety + hazard on one line, then the
+   control row. The incident chips keep their 56px height (#491 R4). */
 @media (max-width: 767px) {
-  .fs-ops-controlrow > .fs-segmented:first-child { flex: 1 1 auto; }
+  /* The scope claims the slack; the three square buttons hug the right edge. Its two
+     segments size to their words, so the row fits a 360px phone in Sunlight. */
+  .fs-ops-controlrow > .fs-segmented { flex: 1 0 auto; }
+  .fs-ops-controlrow .fs-segment { flex: 1 1 auto; padding: 0 var(--space-1); }
+  .fs-ops-controlrow > .fs-ops-filters-btn,
+  .fs-ops-controlrow > .fs-stack-btn {
+    flex: 0 1 52px;
+    min-width: 48px;
+    height: 56px;
+    background: var(--surface-card);
+    border: var(--stroke-width) solid var(--surface-stroke);
+    border-radius: var(--radius-button);
+  }
+  .fs-ops-controlrow > .fs-ops-filters-btn.is-active,
+  .fs-ops-controlrow > .fs-stack-btn.is-active {
+    border-color: var(--accent);
+    background: var(--accent-subtle);
+  }
+
+  .fs-ops-metarow { gap: var(--space-2); }
+  /* Clock on top, period and points small beneath it. */
+  .fs-ops-metastrip {
+    flex: 1 1 0;
+    min-width: 76px;
+    gap: 0 var(--space-2);
+    padding-top: 0;
+  }
+  .fs-ops-metastrip .fs-statfig:first-child:not(:last-child) { flex: 1 0 100%; }
+  .fs-ops-metastrip .fs-statfig:first-child:not(:last-child) .fs-statfig-k {
+    /* "elapsed" stays for screen readers */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .fs-ops-metastrip .fs-statfig:not(:first-child) .fs-statfig-v { font: var(--type-caption); font-weight: 600; }
+  /* A long Safety name ellipsizes; the hazard pill never does. */
+  .fs-ops-metarow .fs-ichip-strip { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; }
+  .fs-ops-metarow .fs-ichip { padding: 0 var(--space-3); }
+  .fs-ops-metarow .fs-ichip--safety { min-width: 72px; }
+  .fs-ops-metarow .fs-ichip--safety svg { display: none; } /* the word SAFETY says it */
+  .fs-ops-metarow .fs-ichip--hazard { flex: none; }
+
+  /* Cutting Station: the saw's slides need the height more than the name does. */
+  .fs-ops-board.is-cutting { gap: var(--space-2); }
+  .is-cutting .fs-ops-name { font: var(--type-headline-2); -webkit-line-clamp: 1; }
 }
 
 /* Tier 3 — active-filter chips (removable) + Clear all. Replaces the always-on
@@ -356,6 +390,7 @@
   text-align: left;
   cursor: pointer;
 }
+.fs-filtsheet-sub { display: block; font: var(--type-caption); color: var(--text-secondary); }
 .fs-filtsheet-row:hover { background: var(--surface-card-hover); }
 .fs-filtsheet-row:focus-visible { outline-offset: -2px; }
 .fs-filtsheet-row.is-selected { color: var(--accent); }
@@ -672,6 +707,12 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-6); /* real air between the briefing button and End Operation (Alex) */
+}
+/* Phone: the last row clears the floating Add Shore Point button (#580). */
+@media (max-width: 767px) {
+  .fs-ops-end { padding-bottom: 52px; }
+  /* Bottom bar hidden (#391): the page grows down by the bar, the button stays put. */
+  body:has(.fs-nav-wrap--collapsed) .fs-ops-end { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ---- modal form body spacing --------------------------------------------- */
@@ -2226,9 +2267,9 @@ button.fs-spc-head {
   max-width: max-content;
 }
 /* The scope toggle sizes to its labels, so the primitive's tight 8px segment
-   padding leaves the raised pill hugging the text. Give it room (Alex). */
-.fs-ops-header-toggle .fs-segment,
-.fs-ops-controlrow .fs-segment {
+   padding leaves the raised pill hugging the text. Give it room (Alex). Not in the
+   phone control row: its scope control stretches, and Sunlight needs the width (#580). */
+.fs-ops-header-toggle .fs-segment {
   padding: 0 var(--space-3);
 }
 /* The count Badge inside the Cutting segment (#432) sits in the label line. */

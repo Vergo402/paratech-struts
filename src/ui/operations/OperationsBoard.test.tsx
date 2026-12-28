@@ -829,7 +829,7 @@ describe('OperationsBoard', () => {
     await user.click(screen.getByRole('button', { name: /Filters/ }));
   }
   async function pickInFilters(user: ReturnType<typeof userEvent.setup>, name: string | RegExp) {
-    const dialog = screen.getByRole('dialog', { name: 'Filters & sort' });
+    const dialog = screen.getByRole('dialog', { name: 'Layout & Filters' });
     await user.click(within(dialog).getByRole('radio', { name }));
   }
   async function closeFilters(user: ReturnType<typeof userEvent.setup>) {
@@ -840,6 +840,11 @@ describe('OperationsBoard', () => {
     await openFilters(user);
     await pickInFilters(user, name);
     await closeFilters(user);
+  }
+
+  // Phone (#580): the layout switch lives in the same surface.
+  async function pickLayout(user: ReturnType<typeof userEvent.setup>, name: 'Division' | 'Status' | 'List') {
+    await applyFilter(user, `${name} view`);
   }
 
   it('default sort: cards order by division (desc) then area (asc) within a lane', () => {
@@ -1104,7 +1109,7 @@ describe('OperationsBoard', () => {
     mockShorePoints.mockReturnValue([makeSP('sp-1', 'pending', '1'), makeSP('sp-2', 'pending', '2')]);
     render(<OperationsBoard />);
     await openFilters(user);
-    const dialog = screen.getByRole('dialog', { name: 'Filters & sort' });
+    const dialog = screen.getByRole('dialog', { name: 'Layout & Filters' });
     expect(within(dialog).getByRole('radio', { name: 'All divisions' })).toBeInTheDocument();
     expect(within(dialog).getByRole('radio', { name: 'Div 2' })).toBeInTheDocument();
     expect(within(dialog).getByRole('radio', { name: 'Div 1' })).toBeInTheDocument();
@@ -1139,10 +1144,8 @@ describe('OperationsBoard', () => {
     );
   }
 
-  // The view switcher is a 3-option Segmented (Division · Board · List) — pick the
-  // option by its radio name.
   async function switchToList(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(screen.getByRole('radio', { name: 'List view' }));
+    await pickLayout(user, 'List');
   }
 
   async function setListSort(user: ReturnType<typeof userEvent.setup>, optionName: string) {
@@ -1280,12 +1283,12 @@ describe('OperationsBoard', () => {
     render(<OperationsBoard />);
     // Default = Board (lanes).
     expect(document.querySelector('.fs-ops-lanes')).not.toBeNull();
-    await user.click(screen.getByRole('radio', { name: 'List view' }));
+    await pickLayout(user, 'List');
     expect(document.querySelector('.fs-ops-list')).not.toBeNull();
-    await user.click(screen.getByRole('radio', { name: 'Division view' }));
+    await pickLayout(user, 'Division');
     expect(document.querySelector('.fs-div')).not.toBeNull();
     expect(document.querySelector('.fs-ops-list')).toBeNull();
-    await user.click(screen.getByRole('radio', { name: 'Board view' }));
+    await pickLayout(user, 'Status');
     expect(document.querySelector('.fs-ops-lanes')).not.toBeNull();
     expect(document.querySelector('.fs-div')).toBeNull();
   });
@@ -1337,7 +1340,7 @@ describe('OperationsBoard', () => {
     expect(slide).not.toHaveClass('fs-slide--disabled');
 
     // ---- List: one compact row per item ----
-    await user.click(screen.getByRole('radio', { name: 'List view' }));
+    await pickLayout(user, 'List');
     const row = (id: string) => document.querySelector(`.fs-splist-row[data-sp-id="${id}"]`) as HTMLElement;
     for (const id of ['s1', 's2', 'g1']) {
       expect(row(id), `list row ${id}`).not.toBeNull();
@@ -1347,7 +1350,7 @@ describe('OperationsBoard', () => {
     expect(row('c2').querySelector(BADGE)).toBeNull();
 
     // ---- Division: one tile per item ----
-    await user.click(screen.getByRole('radio', { name: 'Division view' }));
+    await pickLayout(user, 'Division');
     const tile = (id: string) => document.querySelector(`.fs-divtile[data-sp-id="${id}"]`) as HTMLElement;
     for (const id of ['s1', 's2', 'g1']) {
       expect(tile(id), `division tile ${id}`).not.toBeNull();
@@ -1357,13 +1360,40 @@ describe('OperationsBoard', () => {
     expect(tile('c2').querySelector(BADGE)).toBeNull();
   });
 
-  it('the view switcher is a three-option segmented (Division · Board · List)', () => {
+  it('the layout switch is three options with visible words, named apart from the scope control (#580)', async () => {
+    const user = userEvent.setup();
     mockOperation.mockReturnValue(ACTIVE_OP);
     mockShorePoints.mockReturnValue([makeSP('sp-1', 'pending')]);
     render(<OperationsBoard />);
-    expect(screen.getByRole('radio', { name: 'Division view' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Board view' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'List view' })).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Operations view' })).toBeInTheDocument();
+    await openFilters(user);
+    const group = screen.getByRole('radiogroup', { name: 'Board layout' });
+    expect(within(group).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Division', 'Status', 'List']);
+  });
+
+  it('phone: Inventory and Checklist sit in the control row, and nothing floats but Add (#580)', async () => {
+    const user = userEvent.setup();
+    mockOperation.mockReturnValue(ACTIVE_OP);
+    mockShorePoints.mockReturnValue([makeSP('sp-1', 'pending')]);
+    render(<OperationsBoard />);
+    const row = document.querySelector('.fs-ops-controlrow') as HTMLElement;
+    expect(document.querySelector('.fs-stack')).toBeNull();
+    expect(within(row).getByRole('button', { name: 'Task Level Checklist' })).toBeInTheDocument();
+    await user.click(within(row).getByRole('button', { name: 'Open inventory summary' }));
+    expect(screen.getByRole('dialog', { name: 'Available Inventory' })).toBeInTheDocument();
+  });
+
+  it('phone Cutting Station: the header keeps Safety and the clock, and drops the pencil (#580)', async () => {
+    const user = userEvent.setup();
+    mockOperation.mockReturnValue(ACTIVE_OP);
+    mockShorePoints.mockReturnValue([makeSP('sp-1', 'cutting')]);
+    render(<OperationsBoard />);
+    expect(screen.getByRole('button', { name: 'Edit operation' })).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: /Cutting Station/ }));
+    expect(screen.queryByRole('button', { name: 'Edit operation' })).toBeNull();
+    const row = document.querySelector('.fs-ops-metarow') as HTMLElement;
+    expect(within(row).getByRole('button', { name: /^Safety Officer/ })).toBeInTheDocument();
+    expect(within(row).getByText('elapsed')).toBeInTheDocument();
   });
 
   it('Division view stacks floors top→bottom with the Grade line between Div 1 and Sub 1', async () => {
@@ -1375,7 +1405,7 @@ describe('OperationsBoard', () => {
       makeSP('sp-up', 'secured', '2'),
     ]);
     render(<OperationsBoard />);
-    await user.click(screen.getByRole('radio', { name: 'Division view' }));
+    await pickLayout(user, 'Division');
 
     // Bands read top floor → ground → basement.
     const gutters = [...document.querySelectorAll('.fs-div-gutter b')].map((e) => e.textContent);
@@ -1396,7 +1426,7 @@ describe('OperationsBoard', () => {
       makeSP('sp-roof', 'pending', 'Roof'),
     ]);
     render(<OperationsBoard />);
-    await user.click(screen.getByRole('radio', { name: 'Division view' }));
+    await pickLayout(user, 'Division');
 
     const unplaced = document.querySelector('.fs-div-lvl.is-unplaced');
     expect(unplaced).not.toBeNull();
@@ -1410,7 +1440,7 @@ describe('OperationsBoard', () => {
     mockOperation.mockReturnValue(ACTIVE_OP);
     mockShorePoints.mockReturnValue([makeSP('sp-1', 'cutting', '2')]);
     render(<OperationsBoard />);
-    await user.click(screen.getByRole('radio', { name: 'Division view' }));
+    await pickLayout(user, 'Division');
     await user.click(document.querySelector('.fs-divtile')! as HTMLElement);
     // The detail surface (drawer/sheet) opens for the tapped point.
     expect(document.querySelector('[data-sp-id="sp-1"]')).not.toBeNull();
@@ -1431,7 +1461,7 @@ describe('OperationsBoard', () => {
     expect(document.querySelector('.fs-ops-list')).not.toBeNull();
     await openFilters(user);
     expect(
-      within(screen.getByRole('dialog', { name: 'Filters & sort' })).getByRole('radio', { name: 'Status' }),
+      within(screen.getByRole('dialog', { name: 'Layout & Filters' })).getByRole('radio', { name: 'Status' }),
     ).toBeChecked();
   });
 });

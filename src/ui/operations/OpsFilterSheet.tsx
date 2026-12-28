@@ -1,7 +1,7 @@
 import { type RefObject } from 'react';
 import { PickerSurface } from '@ui/primitives';
 import { divisionLabel } from '@core/operation';
-import type { BoardLayout } from './ViewToggle';
+import { ViewToggle, type BoardLayout } from './ViewToggle';
 
 /**
  * OpsFilterSheet — the single control surface that collapses Sort + Location +
@@ -22,12 +22,17 @@ export interface OpsFilterSheetProps {
   onClose: () => void;
   anchor: RefObject<HTMLElement>;
   layout: BoardLayout;
+  /** Phone only (#580): the layout switch lives in this sheet. Absent = the board
+   *  shows its own switch, and this surface is filters and sort alone. */
+  onLayout?: (v: BoardLayout) => void;
 
   /** The Mine lens (#370) — relocated INTO the sheet (Alex, Stage 2a review).
-   *  Selecting Mine with no declared role is the board's cue to open the
+   *  Selecting Mine while it is unavailable is the board's cue to open the
    *  declare-role sheet (it closes this surface first). */
   mineOn: boolean;
   mineAvailable: boolean;
+  /** Declared role title, or null. Separates "no role" from "role has no apparatus". */
+  myRoleTitle: string | null;
   onMine: (on: boolean) => void;
 
   sortMode: SortMode;
@@ -60,7 +65,7 @@ function CheckGlyph() {
   );
 }
 
-function Row({ label, selected, onSelect }: { label: string; selected: boolean; onSelect: () => void }) {
+function Row({ label, sub, selected, onSelect }: { label: string; sub?: string; selected: boolean; onSelect: () => void }) {
   return (
     <button
       type="button"
@@ -69,7 +74,10 @@ function Row({ label, selected, onSelect }: { label: string; selected: boolean; 
       className={`fs-filtsheet-row${selected ? ' is-selected' : ''}`}
       onClick={onSelect}
     >
-      <span>{label}</span>
+      <span>
+        {label}
+        {sub && <span className="fs-filtsheet-sub">{sub}</span>}
+      </span>
       {selected && <CheckGlyph />}
     </button>
   );
@@ -86,14 +94,14 @@ function Section({ label, children }: { label: string; children: React.ReactNode
 
 export function OpsFilterSheet(props: OpsFilterSheetProps) {
   const {
-    open, onClose, anchor, layout,
+    open, onClose, anchor, layout, onLayout,
     sortMode, onSortMode, listSort, onListSort,
     buildingsPresent, filterBuilding, onBuilding,
     divisionsPresent, filterDivision, onDivision,
     areasPresent, filterArea, onArea,
     apparatusPresent, filterApparatus, onApparatus,
     hasActiveFilters, onClearAll,
-    mineOn, mineAvailable, onMine,
+    mineOn, mineAvailable, myRoleTitle, onMine,
   } = props;
 
   const sortOptions =
@@ -111,14 +119,28 @@ export function OpsFilterSheet(props: OpsFilterSheetProps) {
         ] as const);
 
   return (
-    <PickerSurface open={open} onClose={onClose} title="Filters & sort" anchor={anchor}>
+    <PickerSurface open={open} onClose={onClose} title={onLayout ? 'Layout & Filters' : 'Filters & sort'} anchor={anchor}>
       <div className="fs-filtsheet">
+        {onLayout && (
+          <div className="fs-filtsheet-section">
+            <div className="fs-filtsheet-head">Layout</div>
+            <ViewToggle value={layout} onChange={onLayout} />
+          </div>
+        )}
+
         {/* Show — the Mine lens (#370), first because it changes WHAT the board
             is, not just its order. */}
         <Section label="Show">
           <Row label="All shore points" selected={!mineOn} onSelect={() => onMine(false)} />
           <Row
-            label={mineAvailable ? 'Mine — my role\u2019s points' : 'Mine — set your role first'}
+            label={
+              mineAvailable
+                ? 'Mine — my role\u2019s points'
+                : myRoleTitle
+                  ? 'Mine — your role has no apparatus'
+                  : 'Mine — set your role first'
+            }
+            sub={myRoleTitle ? `You: ${myRoleTitle}.${mineAvailable ? '' : ' Tap to change your role.'}` : undefined}
             selected={mineOn}
             onSelect={() => onMine(true)}
           />

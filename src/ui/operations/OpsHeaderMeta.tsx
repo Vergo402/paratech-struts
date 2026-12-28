@@ -2,11 +2,9 @@ import { useElapsed } from '@ui/command';
 import { StatStrip, type Stat } from '@ui/primitives';
 
 /**
- * The Operations header instrument line + role pill (tri-view prototype look,
+ * The Operations header instrument line + IC pill (tri-view prototype look,
  * Alex 2026-07-02). All values are reused from existing state — no new store.
- * The pill is persona-split: the phone floor-inputter sees their OWN role
- * ("YOU · RUNNER"); the desktop command post sees the incident commander
- * ("IC · BC Reyes"). The elapsed clock lives in this small leaf so its 1 Hz tick
+ * The pill names the incident commander ("IC · BC Reyes"). The elapsed clock lives in this small leaf so its 1 Hz tick
  * re-renders only the meta line, not the whole board (useElapsed's discipline).
  */
 
@@ -34,43 +32,16 @@ export function OpsMetaLine({ since, opNum, opTotal, points, crews, isDesktop }:
   return <StatStrip stats={stats} className="fs-ops-metastrip" />;
 }
 
-export interface HeaderPillProps {
-  isDesktop: boolean;
-  /** Incident commander label (desktop pill). */
-  icLabel: string | null;
-  /** This device's declared role title (phone pill). */
-  myRoleTitle: string | null;
-  /** Open the declare-role sheet when the phone pill has no role yet. */
-  onSetRole: () => void;
-}
-
-/** The header chip — IC on desktop, YOUR role on phone. Quiet ink on the chrome
+/** The header chip: the incident commander, tablet and laptop only. The phone shows your
+ *  own role in the Layout & Filters sheet instead (#580). Quiet ink on the chrome
  *  surface (#432): a permanent readout never spends the gold budget (craft.md §5). */
-export function HeaderPill({ isDesktop, icLabel, myRoleTitle, onSetRole }: HeaderPillProps) {
-  if (isDesktop) {
-    if (!icLabel) return null;
-    return (
-      <span className="fs-ops-pill">
-        <span className="fs-ops-pill-dot" aria-hidden="true" />
-        <span className="fs-ops-pill-k">IC</span>
-        <b className="fs-ops-pill-v">{icLabel}</b>
-      </span>
-    );
-  }
-  if (myRoleTitle) {
-    return (
-      <span className="fs-ops-pill">
-        <span className="fs-ops-pill-dot" aria-hidden="true" />
-        <span className="fs-ops-pill-k">You</span>
-        <b className="fs-ops-pill-v">{myRoleTitle}</b>
-      </span>
-    );
-  }
-  // No role declared → a quiet tap-to-set that opens the existing MyRoleSheet.
+export function HeaderPill({ icLabel }: { icLabel: string | null }) {
+  if (!icLabel) return null;
   return (
-    <button type="button" className="fs-ops-pill fs-ops-pill--set" onClick={onSetRole}>
-      <span className="fs-ops-pill-dot is-empty" aria-hidden="true" />
-      Set role
-    </button>
+    <span className="fs-ops-pill">
+      <span className="fs-ops-pill-dot" aria-hidden="true" />
+      <span className="fs-ops-pill-k">IC</span>
+      <b className="fs-ops-pill-v">{icLabel}</b>
+    </span>
   );
 }
