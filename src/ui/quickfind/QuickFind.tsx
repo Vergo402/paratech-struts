@@ -1,24 +1,37 @@
-import { useMemo, useState } from 'react';
-import type { Deductions, ShorePoint, WoodSizeId } from '@core/schema';
-import { NO_DEDUCTIONS } from '@core/schema';
-import { BASE_PLATES, parseLoad, plateHeight, sysKeyOf, woodHeight, type StrutSysKey } from '@core/load';
+import { useNavigate } from '@tanstack/react-router';
+import { useMemo, useRef, useState } from 'react';
+import type { ShorePoint, WoodSizeId } from '@core/schema';
+import { BASE_PLATES, LOAD_MAX_LENGTH, parseLoad, plateHeight, sysKeyOf, woodHeight } from '@core/load';
 import { effectiveLengthFrom, findForShorePoint } from '@core/shorepoint';
-import { Button, EmptyState, InchesValue, MeasurementValue, Sheet, TextField, isEighthsExact, useHasRailNav } from '@ui/primitives';
-import { useInventory } from '@ui/hooks';
+import {
+  Button,
+  EmptyState,
+  InchesValue,
+  MeasurementValue,
+  Sheet,
+  TextField,
+  isEighthsExact,
+  measurementText,
+  useHasRailNav,
+} from '@ui/primitives';
+import { clearQuickFindInputs, setQuickFindInputs, useInventory, useOperation, useQuickFindInputs } from '@ui/hooks';
 // Deep import (not the @ui/operations barrel) — Add Shore Point already imports
 // from @ui/quickfind, so going through the barrel would close an import cycle.
 import { RecommendationCard } from '@ui/operations/RecommendationCard';
 import { MeasurementInput } from './MeasurementInput';
 import { DeductionPicker, LedgerChevron, appliedSummary } from './DeductionPicker';
+import { LoadCount, NeedMoreGroup, UnratedGroup, comboKey, groupByLoad } from './LoadResults';
 import { SystemFilter } from './SystemFilter';
+import { offerShorePointSeed } from './handoff';
 
 /**
  * QuickFind — the standalone strut calculator and the app's guest cold-open
  * (IA spec 10-quick-find.md). Enter an opening measurement → the Paratech struts
  * that fit, ranked as display-only RecommendationCards **in a dismissible results
- * sheet** (ADR-031): the calculator's output is terminal and non-actionable (no
- * Deploy here — that lives in Operations), so a sheet segregates the lookup from
- * the workspace and guarantees the result rises into view on any viewport. The
+ * sheet** (ADR-031): no Deploy here — that lives in Operations — so a sheet
+ * segregates the lookup from the workspace and guarantees the result rises into view
+ * on any viewport. During an active operation its one action carries the opening and
+ * the load to Add Shore Point (ADR-031 Addendum 1). The
  * Gold/Grey/LockStroke filter rides in the sheet so you narrow within the result.
  * Pinned to v3 parity otherwise (runQuickSelect, app.js:420): catalog mode (no
  * inventory / no Deploy), the measurement drives the fit, load is an optional
@@ -26,10 +39,14 @@ import { SystemFilter } from './SystemFilter';
  */
 export function QuickFind() {
   const rail = useHasRailNav();
-  const [measurementEighths, setMeasurementEighths] = useState(0);
-  const [deductions, setDeductions] = useState<Deductions>(NO_DEDUCTIONS);
-  const [estimatedLoad, setEstimatedLoad] = useState('');
-  const [systems, setSystems] = useState<Set<StrutSysKey>>(() => new Set());
+  const navigate = useNavigate();
+  const operation = useOperation();
+  // Kept while the app is open, so a look at another tab does not empty the form (#577).
+  const { measurementEighths, deductions, estimatedLoad, systems } = useQuickFindInputs();
+  const [clears, setClears] = useState(0);
+  // Text that cannot be read ("6.3") commits 0, so the value alone cannot say "typed".
+  const [measured, setMeasured] = useState(false);
+  const measurementRef = useRef<HTMLDivElement>(null);
   const [dedOpen, setDedOpen] = useState(false);
   const [found, setFound] = useState(false);
 
@@ -44,16 +61,14 @@ export function QuickFind() {
   }, [inventory]);
 
   const effective = effectiveLengthFrom(measurementEighths, deductions);
-  const { loadNum, loadValid } = parseLoad(estimatedLoad);
+  const { loadNum, loadProblem } = parseLoad(estimatedLoad);
 
   const disabledReason =
     measurementEighths <= 0
       ? 'Enter the opening measurement'
       : effective <= 0
         ? 'Deductions consume the whole opening'
-        : !loadValid
-          ? 'Load must be between 0 and 500,000 lbs'
-          : null;
+        : loadProblem;
   const canSearch = disabledReason === null;
 
   // Minimal draft shore point — only measurement / deductions / load drive the
@@ -131,17 +146,26 @@ export function QuickFind() {
   }, [deductions]);
 
   // The result count IS the sheet's title (craft.md §6 — one title, and it
-  // answers the question): "6 struts fit" with the numeral as the hero.
-  const count = filtered.length;
-  const sheetTitle =
-    count > 0 ? (
-      <span className="fs-qf-count">
-        <span className="fs-qf-count-num">{count}</span>
-        <span className="fs-qf-count-word">{count === 1 ? 'strut fits' : 'struts fit'}</span>
-      </span>
-    ) : (
-      'No struts fit'
-    );
+  // answers the question): how many carry the load, then how many need help (#577).
+  const groups = useMemo(() => groupByLoad(filtered, loadNum), [filtered, loadNum]);
+  const sheetTitle = filtered.length > 0 ? <LoadCount groups={groups} load={loadNum} /> : 'No struts fit';
+
+  const hasInputs = measured || measurementEighths > 0 || hasDeductions || estimatedLoad !== '' || systems.size > 0;
+  const clearAll = () => {
+    clearQuickFindInputs();
+    setMeasured(false);
+    setClears((n) => n + 1); // remount: text that could not be read has no value to reset
+    measurementRef.current?.focus(); // the button that had the focus goes away
+  };
+
+  const startShorePoint = () => {
+    offerShorePointSeed({
+      measurementEighths,
+      estimatedLoad: estimatedLoad.trim(),
+      platesPicked: deductions.topPlate !== 'none' || deductions.bottomPlate !== 'none',
+    });
+    void navigate({ to: '/operations' });
+  };
 
   return (
     <div className="fs-quickfind">
@@ -154,8 +178,15 @@ export function QuickFind() {
       )}
       {/* data-tour anchors feed the first-run guided tips (OnboardingHost). Plain
           wrappers — they add no layout, just a stable target the coachmark queries. */}
-      <div data-tour="qf-measurement">
-        <MeasurementInput value={measurementEighths} onChange={setMeasurementEighths} />
+      <div data-tour="qf-measurement" ref={measurementRef} tabIndex={-1} className="fs-qf-focus">
+        <MeasurementInput
+          key={clears}
+          value={measurementEighths}
+          onChange={(next) => {
+            setMeasured(true);
+            setQuickFindInputs({ measurementEighths: next });
+          }}
+        />
       </div>
 
       {/* Deductions collapsed by default (IA spec) — the optional refinement; the
@@ -190,7 +221,7 @@ export function QuickFind() {
           <DeductionPicker
             measurementEighths={measurementEighths}
             value={deductions}
-            onChange={setDeductions}
+            onChange={(next) => setQuickFindInputs({ deductions: next })}
             availablePlateIds={availablePlateIds}
           />
         )}
@@ -200,9 +231,9 @@ export function QuickFind() {
         <TextField
           label="Estimated load (lbs) — optional"
           value={estimatedLoad}
-          onChange={setEstimatedLoad}
+          onChange={(next) => setQuickFindInputs({ estimatedLoad: next })}
           inputMode="numeric"
-          maxLength={7}
+          maxLength={LOAD_MAX_LENGTH}
           placeholder="e.g. 15,000"
           helper="Leave blank if unknown — load doesn't change which strut fits"
         />
@@ -219,6 +250,11 @@ export function QuickFind() {
           Find Struts
         </Button>
       </div>
+      {hasInputs && (
+        <button type="button" className="fs-qf-clear" onClick={clearAll}>
+          Clear all
+        </button>
+      )}
 
       {/* Results = a dismissible sheet (ADR-031). Find Struts raises it; it always
           rises into view, so the result can't land below the fold on a short
@@ -233,6 +269,12 @@ export function QuickFind() {
               <span className="fs-ledger-label">Raw opening</span>
               <MeasurementValue eighths={measurementEighths} className="fs-ledger-value" />
             </div>
+            {!hasDeductions && (
+              <div className="fs-ledger-row">
+                <span className="fs-ledger-label">Deductions</span>
+                <span className="fs-ledger-value">none taken</span>
+              </div>
+            )}
             {stripRows.map((row) => (
               <div key={row.label} className="fs-ledger-row">
                 <span className="fs-ledger-label fs-qf-strip-ded">{row.label}</span>
@@ -250,21 +292,31 @@ export function QuickFind() {
               <MeasurementValue eighths={Math.round(effective * 8)} className="fs-ledger-value fs-ledger-value--big" />
             </div>
           </div>
-          <SystemFilter value={systems} onChange={setSystems} />
+          <SystemFilter value={systems} onChange={(next) => setQuickFindInputs({ systems: next })} />
           {filtered.length > 0 ? (
             <div className="fs-qf-results">
-              {filtered.map((combo) => (
+              {groups.carry.map((combo) => (
                 <RecommendationCard
-                  key={`${combo.strut.inventoryId ?? combo.strut.id}|${combo.extensions.join('+')}`}
+                  key={comboKey(combo)}
                   combo={combo}
                   deductions={deductions}
                   estimatedLoad={loadNum > 0 ? loadNum : undefined}
                   variant="calculator"
                 />
               ))}
+              <NeedMoreGroup combos={groups.needMore} load={loadNum} />
+              <UnratedGroup combos={groups.unrated} load={loadNum} />
             </div>
           ) : (
             <EmptyState variant="filtered" headline="No matching struts" reason={emptyReason} />
+          )}
+          {operation?.status === 'active' && (
+            <div className="fs-qf-start">
+              <Button variant="secondary" fullWidth onPress={startShorePoint}>
+                Start a shore point: {measurementText(measurementEighths)}
+                {loadNum > 0 && `, ${loadNum.toLocaleString('en-US')} lbs`}
+              </Button>
+            </div>
           )}
         </div>
       </Sheet>

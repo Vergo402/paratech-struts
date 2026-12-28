@@ -7,7 +7,8 @@
    once here; each control keeps only its own outline-offset at its own rule. */
 .fs-eighth:focus-visible,
 .fs-ledger-toggle:focus-visible,
-.fs-sysfilter-chip:focus-visible {
+.fs-sysfilter-chip:focus-visible,
+.fs-qf-clear:focus-visible {
   outline: 2px solid var(--accent);
 }
 
@@ -49,6 +50,8 @@
 }
 .fs-meas-field-input:focus { outline: none; }
 .fs-meas-field-input::placeholder { color: var(--text-tertiary); }
+/* Sunlight inks are near black, so an empty box must look empty: no "0" hint (#577). */
+[data-theme='sunlight'] .fs-meas-field-input::placeholder { color: transparent; }
 .fs-meas-unit { font: var(--type-body); color: var(--text-secondary); }
 
 /* the eighths tap-strip — 8 cells, one row, every cell a 56pt target (#20/#38) */
@@ -282,3 +285,100 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ---- #577: count lines, grouped rows, Clear all, the one action --------------- */
+.fs-qf-counts { display: flex; flex-direction: column; gap: 2px; }
+.fs-qf-count-more { font: var(--type-body); color: var(--text-secondary); }
+.fs-qf-focus:focus,
+.fs-asp-results:focus { outline: none; } /* focus targets for code only, never a tab stop */
+
+.fs-qf-group { display: flex; flex-direction: column; gap: var(--space-2); }
+.fs-qf-group p { margin: 0; }
+.fs-qf-group-note { font: var(--type-body); color: var(--text-secondary); }
+.fs-qf-why {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: var(--stroke-width) solid var(--danger-ink);
+  border-radius: var(--radius-input);
+  font: var(--type-body);
+  color: var(--text-secondary);
+}
+.fs-qf-why-title { font: var(--type-body-medium); font-weight: 700; color: var(--text-primary); }
+.fs-qf-rows { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.fs-qf-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-card);
+  border: var(--stroke-width) solid var(--surface-stroke);
+  border-left: 4px solid var(--danger-ink);
+  border-radius: var(--radius-input);
+}
+.fs-qf-row-tile {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 34px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-badge);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  font: var(--type-mono-stat);
+  font-variant-numeric: tabular-nums;
+}
+.fs-qf-row-tile--word { font: var(--type-caption); font-weight: 700; }
+.fs-qf-row-body { flex: 1; min-width: 0; font: var(--type-caption); color: var(--text-secondary); }
+.fs-qf-row-model { font: var(--type-body-medium); font-weight: 600; color: var(--text-primary); }
+
+.fs-qf-clear {
+  align-self: center;
+  min-height: 48px;
+  padding: 0 var(--space-6);
+  background: none;
+  border: none;
+  font: var(--type-body-medium);
+  font-weight: 600;
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+/* Pinned under the results. The negative values cancel the sheet body's padding, or the
+   cards show through below the button. */
+.fs-qf-start {
+  position: sticky;
+  bottom: calc(-1 * var(--space-4));
+  margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom)); /* clears the iPhone home bar */
+  background: var(--surface-elevated);
+  border-top: var(--stroke-width) solid var(--surface-stroke);
+}
+
+/* ---- #577: Add Shore Point ----------------------------------------------------- */
+/* The Details row names what is inside: it wraps, and it is never cut off. */
+.fs-ledger-toggle--wrap { padding-block: var(--space-2); }
+.fs-ledger-toggle--wrap .fs-ledger-toggle-state { white-space: normal; overflow-wrap: anywhere; }
+.fs-asp-seed {
+  margin: 0;
+  padding: var(--space-3);
+  border: var(--stroke-width) solid var(--accent);
+  border-radius: var(--radius-input);
+  font: var(--type-body);
+  color: var(--text-primary);
+}
+.fs-asp-results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--stroke-width) solid var(--surface-stroke);
+}
+.fs-asp-results-title { margin: 0; }
+/* A destructive question over a form dims the form too, not only the page behind it. */
+.fs-modal--form ~ .fs-scrim:has(+ .fs-modal--destructive) { z-index: 300; }
