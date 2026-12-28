@@ -104,6 +104,6 @@ Alex is a USAR/FEMA firefighter and a tech-savvy power user of decades — from 
 ### ⏳ Still pending — v4.0.0 (major restructure)
 
 v4 phase status, the locked-ADR summary, the scope/interaction decisions and the original v4.0.0 backlog notes live in `.claude/rules/v4-phase-status.md` — a path-scoped rule that loads itself when you touch `src/`, `docs/v4-design/` or `.claude/audits/phase-j/`; open it first in any v4 planning session.
-Current state (2026-10-12): Phase J — gates #262 and #264 and Stage C #266 closed; open: #265 rollback plan, #263 manual, #267 merge to `main`, #268 tag v4.0.0.
+Current state (2026-12-28): Phase J — gates #262 and #264, manual #263 and Stage C #266 closed; open: #265 rollback plan, #267 merge to `main`, #268 tag v4.0.0.
 
 ## Audits — see .claude/audits/AUDIT-INDEX.md (findings ledger, round-2 deep audit, the v3.3.0 audit team roster).
