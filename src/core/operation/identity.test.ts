@@ -164,6 +164,10 @@ const WITNESSES: Record<FieldShoreEvent['type'], Witness[]> = {
   ],
   HazardMitigated: [{ why: 'already mitigated', event: { type: 'HazardMitigated', ...meta(), hazardId: 'h-mit' } }],
   HazardReopened: [{ why: 'already open', event: { type: 'HazardReopened', ...meta(), hazardId: 'h-open' } }],
+  HazardSeverityChanged: [
+    { why: 'already that severity', event: { type: 'HazardSeverityChanged', ...meta(), hazardId: 'h-open', severity: 'high' } },
+    { why: 'unknown hazard', event: { type: 'HazardSeverityChanged', ...meta(), hazardId: 'nope', severity: 'high' } },
+  ],
   ChecklistItemChecked: [{ why: 'identical attestation on record', event: { type: 'ChecklistItemChecked', ...meta(10), ...CHECK } }],
   ChecklistItemUnchecked: [{ why: 'leaf not checked', event: { type: 'ChecklistItemUnchecked', ...meta(), ...CHECK, itemId: 'other-leaf' } }],
   BriefingStarted: [{ why: 'briefing id already started', event: { type: 'BriefingStarted', ...meta(), briefingId: 'b1' } }],

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { ChecklistTab, EmptyState, Sheet, SideDrawer, useMediaQuery } from '@ui/primitives';
 import { OrgGlyphIcon } from './icons';
@@ -35,6 +35,7 @@ export function SitStat() {
   const [view, setView] = useState<WorkspaceView>('org');
   const [sheet, setSheet] = useState<WorkspaceView | null>(null);
   const [checklistOpen, setChecklistOpen] = useState(false);
+  const tabRef = useRef<HTMLButtonElement>(null);
   const [openNodeId, setOpenNodeId] = useState<string | null>(null);
 
   if (!operation) {
@@ -52,11 +53,20 @@ export function SitStat() {
   }
 
 
+  // On the deck the node panel docks beside the board, under the tab — so the tab yields.
+  const tabHidden = checklistOpen || (isDeck && openNodeId != null);
+
   // The edge tab + drawer, hosted in the flex shell so the desktop dock sits beside.
+  // The tab hides, never unmounts: the drawer returns focus to it on close (#549).
   const checklist = isIC && (
     <>
-      {!checklistOpen && <ChecklistTab onOpen={() => setChecklistOpen(true)} label="IC Command Checklist" />}
-      <SideDrawer open={checklistOpen} onClose={() => setChecklistOpen(false)} title="IC Command Checklist">
+      <ChecklistTab buttonRef={tabRef} onOpen={() => setChecklistOpen(true)} label="IC Command Checklist" hidden={tabHidden} />
+      <SideDrawer
+        open={checklistOpen}
+        onClose={() => setChecklistOpen(false)}
+        title="IC Command Checklist"
+        returnFocusTo={tabRef}
+      >
         <ICCommandChecklist instanceId={operation.id} />
       </SideDrawer>
     </>
@@ -74,7 +84,7 @@ export function SitStat() {
 
   if (isDeck) {
     return (
-      <div className="fs-cmd-shell">
+      <div className={`fs-cmd-shell${isIC && !tabHidden ? ' fs-cmd-shell--tab' : ''}`}>
         <div className="fs-cmd-deck">
           <div className="fs-cmd-deck-rail">
             <CommandRail onOpenHazards={() => setView('hazard')} />
@@ -93,7 +103,7 @@ export function SitStat() {
   // Phone / small tablet (<1024px): the rail as a stacked column; Org Chart /
   // Hazard Log open as a Sheet (the phone-floor contract) via the rail's entry rows.
   return (
-    <div className="fs-cmd-shell">
+    <div className={`fs-cmd-shell${isIC ? ' fs-cmd-shell--tab' : ''}`}>
       <div className="fs-cmd">
         <CommandRail onOpenHazards={() => setSheet('hazard')} onOpenOrg={() => setSheet('org')} />
         <EndOperationButton />

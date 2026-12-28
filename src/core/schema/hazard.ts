@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 // The ICS-208 hazard register, event-sourced like everything else (ADR-009). A
-// hazard is one entry in the open-first-by-severity list; it is logged, mitigated
-// (reversible), and reopened — never a gate (no safety-hold; Principle 10). Stored
+// hazard is one entry in the open-first-by-severity list; it is logged, re-rated,
+// mitigated (reversible), and reopened — never a gate (no safety-hold; Principle 10). Stored
 // keyed-by-id on OperationState.hazards (core/hazard/reducer.ts folds it).
 export const HazardType = z.enum([
   'structural', // collapse, void, overload, leaning wall
@@ -28,6 +28,9 @@ export const Hazard = z.object({
   // with mitigatedAt set is "mitigated"; absent ⟺ still open).
   mitigatedBy: z.string().optional(),
   mitigatedAt: z.number().int().optional(),
+  // The LAST severity change — set by HazardSeverityChanged (absent ⟺ never changed).
+  // `severity` always holds the current value; the event log holds the full history.
+  severityChange: z.object({ from: HazardSeverity, by: z.string(), at: z.number().int() }).optional(),
 });
 export type Hazard = z.infer<typeof Hazard>;
 

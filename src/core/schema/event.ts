@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ShorePoint, ShorePointStatus, ShorePointPatch, DeployedStrut, DeployedBom } from './shorepoint';
 import { OrgPosition, OrgResourceRef } from './org';
-import { Hazard } from './hazard';
+import { Hazard, HazardSeverity } from './hazard';
 
 // ADR-009 — the event log is the spine. Every mutation is one immutable, append-
 // only event; current state is a projection (core/operation/projection.ts). The
@@ -363,7 +363,7 @@ export const CommandTransferCancelled = z.object({
 
 // ── ICS-208 hazard register (#296) — granular, keyed-object, concurrent-safe.
 // Non-inventory → the store's plain-append path. A hazard is incident truth; it is
-// NEVER a gate (no safety-hold; Principle 10) — only logged, mitigated, reopened.
+// NEVER a gate (no safety-hold; Principle 10) — only logged, re-rated, mitigated, reopened.
 
 // Log a hazard. Idempotent by id: re-applying an event whose hazard.id already
 // exists no-ops (safe replay; the DivisionAdded/PositionAdded model).
@@ -386,6 +386,15 @@ export const HazardReopened = z.object({
   type: z.literal('HazardReopened'),
   ...base,
   hazardId: z.string(),
+});
+
+// Change the severity of a logged hazard (#579 A2-12). A build older than this type
+// drops the event at its schema gate and keeps showing the old severity until it updates.
+export const HazardSeverityChanged = z.object({
+  type: z.literal('HazardSeverityChanged'),
+  ...base,
+  hazardId: z.string(),
+  severity: HazardSeverity,
 });
 
 // ── Checklist attestation (#203/#204/#205, nested-checklist.md) — a leaf check is
@@ -464,6 +473,7 @@ export const FieldShoreEvent = z.discriminatedUnion('type', [
   HazardLogged,
   HazardMitigated,
   HazardReopened,
+  HazardSeverityChanged,
   ChecklistItemChecked,
   ChecklistItemUnchecked,
   BriefingStarted,

@@ -376,7 +376,8 @@ export function operationReducer(state: OperationState, event: FieldShoreEvent):
     // ICS-208 hazard register (#296) — delegated to the pure hazardReducer.
     case 'HazardLogged':
     case 'HazardMitigated':
-    case 'HazardReopened': {
+    case 'HazardReopened':
+    case 'HazardSeverityChanged': {
       const h = hazardReducer({ hazards: state.hazards }, event);
       return h.hazards === state.hazards ? state : { ...state, hazards: h.hazards };
     }

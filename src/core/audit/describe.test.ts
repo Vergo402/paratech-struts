@@ -61,6 +61,7 @@ const events: FieldShoreEvent[] = [
   { type: 'HazardLogged', id: 'e', opId, at: at(), by: 'dev1', hazard },
   { type: 'HazardMitigated', id: 'e', opId, at: at(), by: 'dev1', hazardId: 'h1' },
   { type: 'HazardReopened', id: 'e', opId, at: at(), by: 'dev1', hazardId: 'h1' },
+  { type: 'HazardSeverityChanged', id: 'e', opId, at: at(), by: 'dev1', hazardId: 'h1', severity: 'low' },
   { type: 'ChecklistItemChecked', id: 'e', opId, at: at(), by: 'dev1', checklistId: 'c', instanceId: 'op1', itemId: 'i', role: 'Safety Officer' },
   { type: 'ChecklistItemUnchecked', id: 'e', opId, at: at(), by: 'dev1', checklistId: 'c', instanceId: 'op1', itemId: 'i', role: 'Safety Officer' },
   { type: 'BriefingStarted', id: 'e', opId, at: at(), by: 'dev1', briefingId: 'b1' },
@@ -101,6 +102,7 @@ describe('describeEventLog', () => {
   it('names a hazard on mitigate/reopen via the logged hazard', () => {
     const mit = rows.find((r) => r.text.startsWith('Hazard mitigated'))!;
     expect(mit.text).toContain('A-side parapet');
+    expect(rows.find((r) => r.text === 'Hazard severity changed to low: A-side parapet')).toBeDefined();
   });
 });
 

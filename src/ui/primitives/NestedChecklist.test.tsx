@@ -59,6 +59,18 @@ describe('NestedChecklist', () => {
     expect(screen.queryByRole('checkbox', { name: /Search/ })).toBeNull();
   });
 
+  it('a heading has no checkbox; a check mark shows only when the section is complete (#579 A2-20)', () => {
+    const props = { template, onCheck: () => {}, onUncheck: () => {} };
+    const { container, rerender } = render(<NestedChecklist {...props} attestations={checkedA} />);
+    const head = () => container.querySelector('.fs-ck-section-head')!;
+    expect(head().querySelector('.fs-ck-box')).toBeNull();
+    expect(head().querySelector('.fs-ck-done')).toBeNull();
+    rerender(<NestedChecklist {...props} attestations={{ ...checkedA, b: checkedA.a! }} />);
+    expect(head().querySelector('.fs-ck-box')).toBeNull();
+    expect(head().querySelector('.fs-ck-done')).not.toBeNull();
+    expect(container.querySelectorAll('.fs-ck-leaf .fs-ck-box')).toHaveLength(2); // the leaves keep theirs
+  });
+
   it('read-only renders state but no toggle button (broadcast / archive)', () => {
     render(<NestedChecklist template={template} attestations={checkedA} onCheck={() => {}} onUncheck={() => {}} readOnly />);
     const a = screen.getByRole('checkbox', { name: /Primary search/ });

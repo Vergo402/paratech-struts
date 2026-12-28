@@ -564,6 +564,12 @@ function candidates(w: World, d: Device): Candidate[] {
   const mitigated = hazards.filter((h) => h.mitigatedAt != null);
   if (open.length)
     add(1, () => ({ kind: 'hazMit', events: [{ type: 'HazardMitigated', ...base(w, d), hazardId: rng.pick(open).id }] }));
+  if (open.length)
+    add(1, () => {
+      const h = rng.pick(open);
+      const severity = rng.pick((['low', 'medium', 'high'] as const).filter((s) => s !== h.severity));
+      return { kind: 'hazSeverity', events: [{ type: 'HazardSeverityChanged', ...base(w, d), hazardId: h.id, severity }] };
+    });
   if (mitigated.length)
     add(1, () => ({ kind: 'hazReopen', events: [{ type: 'HazardReopened', ...base(w, d), hazardId: rng.pick(mitigated).id }] }));
 

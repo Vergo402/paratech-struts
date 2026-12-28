@@ -32,10 +32,19 @@ const BASEMENT_WORD = /\b(?:basement|bsmt)[\s.:#-]*(\d{1,3})\b/gi;
  * strings and still resolve with `parseDivisionNumber` alone.
  */
 export function resolveHazardDivision(location: string | undefined | null): number | null {
-  if (!location) return null;
-  const text = location.trim();
-  if (!text) return null;
-  if (/^-?\d{1,3}$/.test(text)) return parseDivisionNumber(text);
+  const named = divisionsNamed(location);
+  return named.length === 1 ? named[0]! : null;
+}
+
+/** Every distinct Division the text names, by the rule above. The Add Hazard hint reads
+ *  it to tell "two Divisions" from "none" — both resolve to null. */
+export function divisionsNamed(location: string | undefined | null): number[] {
+  const text = location?.trim();
+  if (!text) return [];
+  if (/^-?\d{1,3}$/.test(text)) {
+    const n = parseDivisionNumber(text);
+    return n === null ? [] : [n];
+  }
 
   const found = new Set<number>();
   const collect = (re: RegExp, sign: 1 | -1) => {
@@ -49,5 +58,5 @@ export function resolveHazardDivision(location: string | undefined | null): numb
   collect(BASEMENT_COMPACT, -1);
   collect(BASEMENT_WORD, -1);
 
-  return found.size === 1 ? [...found][0]! : null;
+  return [...found];
 }

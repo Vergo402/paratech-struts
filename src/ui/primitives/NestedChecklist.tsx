@@ -34,12 +34,12 @@ function CheckMark() {
   );
 }
 
-/** The three checkbox states — each a shape, never color alone (Principle 9). */
-function Box({ state }: { state: 'checked' | 'unchecked' | 'partial' }) {
+/** A leaf's checkbox — a shape, never color alone (Principle 9). Leaves only: a box on a
+ *  section heading reads as a control, and a tap there only collapses it (#579 A2-20). */
+function Box({ checked }: { checked: boolean }) {
   return (
-    <span className={`fs-ck-box is-${state}`} aria-hidden="true">
-      {state === 'checked' && <CheckMark />}
-      {state === 'partial' && <span className="fs-ck-bar" />}
+    <span className={`fs-ck-box ${checked ? 'is-checked' : 'is-unchecked'}`} aria-hidden="true">
+      {checked && <CheckMark />}
     </span>
   );
 }
@@ -59,9 +59,9 @@ function Leaf({ node, attestations, onCheck, onUncheck, readOnly, depth }: {
   const body: ReactNode = (
     <>
       {/* empty chevron slot so a leaf's box aligns under its sibling sections'
-          boxes — without it a deeper leaf sits LEFT of its parent section. */}
+          labels — without it a deeper leaf sits LEFT of its parent section. */}
       <span className="fs-ck-chev-spacer" aria-hidden="true" />
-      <Box state={checked ? 'checked' : 'unchecked'} />
+      <Box checked={checked} />
       <span className="fs-ck-leaf-text">
         <span className="fs-ck-label">{node.label}</span>
         {checked && att && (
@@ -113,7 +113,6 @@ function Section(props: {
   const [override, setOverride] = useState<boolean | null>(null);
   const open = override ?? defaultOpen;
   const indent = { paddingLeft: `calc(${depth} * var(--space-4))` };
-  const boxState = complete ? 'checked' : checked > 0 ? 'partial' : 'unchecked';
 
   return (
     <div className="fs-ck-section">
@@ -129,8 +128,12 @@ function Section(props: {
         <svg className={`fs-ck-chev${open ? ' is-open' : ''}`} width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M6 4L10 8L6 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        <Box state={boxState} />
         <span className="fs-ck-section-label">{node.label}</span>
+        {complete && (
+          <span className="fs-ck-done" aria-hidden="true">
+            <CheckMark />
+          </span>
+        )}
         <span className="fs-ck-count" aria-hidden="true">
           {checked} / {total}
         </span>

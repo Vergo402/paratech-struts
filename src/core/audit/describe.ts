@@ -197,6 +197,8 @@ function describeOne(e: FieldShoreEvent, c: Ctx): Described {
       return { badge: 'Hazard', tone: 'danger', text: `Hazard mitigated: ${c.haz(e.hazardId)}` };
     case 'HazardReopened':
       return { badge: 'Hazard', tone: 'danger', text: `Hazard reopened: ${c.haz(e.hazardId)}` };
+    case 'HazardSeverityChanged':
+      return { badge: 'Hazard', tone: 'danger', text: `Hazard severity changed to ${e.severity}: ${c.haz(e.hazardId)}` };
     case 'ChecklistItemChecked':
       return { badge: 'Checklist', tone: 'info', text: 'Checklist item attested', detail: e.role || undefined };
     case 'ChecklistItemUnchecked':

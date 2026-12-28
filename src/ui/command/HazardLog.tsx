@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Hazard, HazardSeverity, HazardType } from '@core/hazard';
-import { openHazardsBySeverity, severityWord } from '@core/hazard';
+import { divisionsNamed, openHazardsBySeverity, severityWord } from '@core/hazard';
+import { formatDivisionShort } from '@core/operation';
 import { formulaSafe } from '@core/audit/csv';
 import { newId } from '@core/id';
 import { Badge, Button, Card, EmptyState, Sheet, TextField } from '@ui/primitives';
@@ -14,7 +15,7 @@ import { TYPE_LABEL, TYPE_OPTIONS } from './hazardLabels';
 // The ICS-208 hazard register (#394, 09-workflows/21-hazard-log.md). Make hazards
 // VISIBLE to everyone, BLOCKING to no one (Principle 10): any role adds via a
 // sheet; the list sorts by severity (open first, mitigated to the bottom); Safety
-// mitigates/reopens; the record exports as an ICS-208. No safety-hold — the SP-card
+// re-rates/mitigates/reopens; the record exports as an ICS-208. No safety-hold — the SP-card
 // badge (OperationsBoard's hazardFor → HazardBadge, #501) informs the slide-to-advance, it
 // never gates it.
 // All data plumbing (schema/events/reducer/sort/attribution) is pre-built; this is
@@ -25,6 +26,14 @@ const SEVERITY_OPTIONS = [
   { value: 'medium' as const, label: 'Medium' },
   { value: 'high' as const, label: 'High' },
 ];
+
+/** The Location hint: how to flag cards, then what the typed text will flag (#579 A2-9). */
+function locationHint(location: string): string {
+  const named = divisionsNamed(location);
+  if (named.length === 1) return `Flags ${formatDivisionShort(named[0]!)} shore-point cards.`;
+  if (named.length > 1) return 'Names more than one Division. No cards are flagged.';
+  return 'Name one Division (for example, NE corner, Div 2) to flag its shore-point cards.';
+}
 
 /** RFC-4180 cell: quote only when it must (comma, quote, newline). */
 function csvCell(v: string | number): string {
@@ -156,7 +165,7 @@ function HazardRow({
     <Card onPress={onOpen} className={`fs-haz-row${mitigated ? ' is-mitigated' : ''}`}>
       <span className="fs-haz-row-head">
         {mitigated ? (
-          <span className="fs-haz-cleared">CLEARED</span>
+          <span className="fs-haz-mitigated">MITIGATED</span>
         ) : (
           <Badge variant="severity">{severityWord(h.severity)}</Badge>
         )}
@@ -249,7 +258,7 @@ function AddHazardSheet({
             if (error) setError(null);
           }}
           placeholder="NE corner, Div 2"
-          helper="Where it is. Enter just a Division number (e.g. 2) to also flag that Division's shore-point cards."
+          helper={locationHint(location)}
           error={error ?? undefined}
         />
         <InlineSegmented label="Severity" options={SEVERITY_OPTIONS} value={severity} onChange={setSeverity} />
@@ -284,34 +293,53 @@ function HazardDetailSheet({
   const commit = useCommit();
   const getUid = useDeviceUid();
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // The severity picked in the "Change severity" step; null = that step is closed.
+  const [pick, setPick] = useState<HazardSeverity | null>(null);
+
+  const id = h?.id;
+  useEffect(() => {
+    setFailed(false);
+    setPick(null);
+  }, [id]);
 
   const mitigated = h != null && h.mitigatedAt != null;
 
-  const toggle = async () => {
+  const save = async (
+    change: { type: 'HazardMitigated' | 'HazardReopened' } | { type: 'HazardSeverityChanged'; severity: HazardSeverity },
+    said: (uid: string) => string,
+  ) => {
     if (!h || !opId || busy) return;
     setBusy(true);
+    setFailed(false);
     const uid = await getUid();
-    const res = await commit({
-      type: mitigated ? 'HazardReopened' : 'HazardMitigated',
-      id: newId(),
-      opId,
-      at: Date.now(),
-      by: uid,
-      hazardId: h.id,
-    });
+    const res = await commit({ ...change, id: newId(), opId, at: Date.now(), by: uid, hazardId: h.id });
     setBusy(false);
+    setFailed(!res.ok);
     if (res.ok) {
+      setPick(null);
       commitHaptic();
-      onAnnounce(mitigated ? 'Hazard reopened.' : `Hazard mitigated. Marked by ${who(uid)}, ${clock(Date.now())}.`);
+      onAnnounce(said(uid));
     }
   };
+
+  const toggle = () =>
+    mitigated
+      ? save({ type: 'HazardReopened' }, () => 'Hazard reopened.')
+      : save({ type: 'HazardMitigated' }, (uid) => `Hazard mitigated. Marked by ${who(uid)}, ${clock(Date.now())}.`);
+
+  const failure = failed && (
+    <span className="fs-field-msg fs-field-msg--error" role="alert">
+      Could not save. Try again.
+    </span>
+  );
 
   return (
     <Sheet open={h != null} onClose={onClose} title={h ? TYPE_LABEL[h.type] : 'Hazard'}>
       {h && (
         <div className="fs-haz-detail">
           {mitigated ? (
-            <span className="fs-haz-cleared">CLEARED · {severityWord(h.severity)}</span>
+            <span className="fs-haz-mitigated">MITIGATED · {severityWord(h.severity)}</span>
           ) : (
             <Badge variant="severity">{severityWord(h.severity)}</Badge>
           )}
@@ -320,20 +348,72 @@ function HazardDetailSheet({
           <p className="fs-haz-detail-meta">
             Reported {clock(h.reportedAt)} · {who(h.reportedBy)}
           </p>
+          {h.severityChange && (
+            <p className="fs-haz-detail-meta">
+              Severity changed from {severityWord(h.severityChange.from)} {clock(h.severityChange.at)} · {who(h.severityChange.by)}
+            </p>
+          )}
           {mitigated && (
             <p className="fs-haz-detail-meta">
               Mitigated {clock(h.mitigatedAt!)} · {who(h.mitigatedBy)}
             </p>
           )}
-          <Button
-            variant={mitigated ? 'secondary' : 'primary'}
-            size="operational"
-            fullWidth
-            onPress={() => void toggle()}
-            disabled={busy}
-          >
-            {mitigated ? 'Reopen hazard' : 'Mitigate hazard'}
-          </Button>
+          {pick !== null && !mitigated ? (
+            <div className="fs-haz-detail-edit">
+              <InlineSegmented label="New severity" options={SEVERITY_OPTIONS} value={pick} onChange={setPick} />
+              <Button
+                variant="primary"
+                size="operational"
+                fullWidth
+                onPress={() =>
+                  void save({ type: 'HazardSeverityChanged', severity: pick }, () => `Severity changed to ${severityWord(pick)}.`)
+                }
+                disabled={busy || pick === h.severity}
+                disabledReason={pick === h.severity ? 'Pick a different severity first.' : undefined}
+              >
+                Save severity
+              </Button>
+              {failure}
+              <Button
+                variant="tertiary"
+                size="operational"
+                fullWidth
+                onPress={() => {
+                  setPick(null);
+                  setFailed(false);
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          ) : (
+            <>
+              <Button
+                variant={mitigated ? 'secondary' : 'primary'}
+                size="operational"
+                fullWidth
+                onPress={() => void toggle()}
+                disabled={busy}
+              >
+                {mitigated ? 'Reopen hazard' : 'Mitigate hazard'}
+              </Button>
+              {failure}
+              {!mitigated && (
+                <Button
+                  variant="secondary"
+                  size="operational"
+                  fullWidth
+                  onPress={() => {
+                    setPick(h.severity);
+                    setFailed(false);
+                  }}
+                  disabled={busy}
+                >
+                  Change severity
+                </Button>
+              )}
+            </>
+          )}
         </div>
       )}
     </Sheet>

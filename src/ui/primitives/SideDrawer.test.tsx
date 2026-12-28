@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { useState } from 'react';
+import { StrictMode, useRef, useState } from 'react';
 import { SideDrawer } from './SideDrawer';
 import { claimOverlay, releaseOverlay } from './overlay';
 
@@ -122,5 +122,89 @@ describe('SideDrawer — desktop (docked companion)', () => {
 
     releaseOverlay(nestedClose);
     document.body.removeChild(nestedControl);
+  });
+
+  // #549 — the real order: Radix closes its overlay on capture and calls preventDefault, so
+  // the overlay's claim is already released when the dock's own listener runs.
+  it('Esc already used by an overlay that has released its claim leaves the dock open', async () => {
+    stubDesktop();
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const nestedClose = vi.fn();
+    claimOverlay(nestedClose);
+    const radix = (e: KeyboardEvent) => {
+      e.preventDefault();
+      releaseOverlay(nestedClose);
+    };
+    document.addEventListener('keydown', radix, { capture: true, once: true });
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('complementary')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('complementary')).toBeNull();
+  });
+
+  it('two docks side by side: one Esc closes only the newest', async () => {
+    stubDesktop();
+    const user = userEvent.setup();
+    function Two() {
+      const [a, setA] = useState(false);
+      const [b, setB] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setA(true)}>A</button>
+          <button type="button" onClick={() => setB(true)}>B</button>
+          <SideDrawer open={b} onClose={() => setB(false)} title="Dock B">b</SideDrawer>
+          <SideDrawer open={a} onClose={() => setA(false)} title="Dock A">a</SideDrawer>
+        </>
+      );
+    }
+    render(<Two />);
+    await user.click(screen.getByRole('button', { name: 'A' }));
+    await user.click(screen.getByRole('button', { name: 'B' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('complementary', { name: 'Dock B' })).toBeNull();
+    expect(screen.getByRole('complementary', { name: 'Dock A' })).toBeInTheDocument();
+  });
+});
+
+// #549 — an opener that is hidden (not unmounted) while the drawer is open gets focus back,
+// by Close and by Esc, in both postures.
+describe('SideDrawer — focus returns to an opener that was hidden while open', () => {
+  function HidingHarness() {
+    const [open, setOpen] = useState(false);
+    const tab = useRef<HTMLButtonElement>(null);
+    const openIt = () => {
+      setOpen(true);
+      tab.current?.blur(); // a browser blurs an element as it hides; jsdom does not
+    };
+    return (
+      <>
+        <button ref={tab} type="button" hidden={open} onClick={openIt}>
+          Tab
+        </button>
+        <SideDrawer open={open} onClose={() => setOpen(false)} title="T" returnFocusTo={tab}>
+          body
+        </SideDrawer>
+      </>
+    );
+  }
+  it.each([
+    ['phone', 'Close'],
+    ['phone', 'Esc'],
+    ['desktop', 'Close'],
+    ['desktop', 'Esc'],
+  ])('%s, %s', async (posture, how) => {
+    if (posture === 'desktop') stubDesktop();
+    const user = userEvent.setup();
+    render(
+      <StrictMode>
+        <HidingHarness />
+      </StrictMode>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Tab' }));
+    if (how === 'Esc') await user.keyboard('{Escape}');
+    else await user.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Tab' })).toHaveFocus());
   });
 });

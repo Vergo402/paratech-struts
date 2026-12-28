@@ -389,6 +389,29 @@ describe('event log — server-stamped canonical order (ADR-041, #499)', () => {
     });
   });
 
+  // #579 A2-12 — a NEW event type. The envelope takes any string `type`, so the deployed
+  // rules accept it as they are: no rules deploy goes with this client change.
+  describe('HazardSeverityChanged (new event type, no rules change)', () => {
+    const change = (id: string, receivedAt?: unknown) => ({
+      ...event(id, receivedAt),
+      type: 'HazardSeverityChanged',
+      hazardId: 'hz-1',
+      severity: 'high',
+    });
+
+    it('is accepted and stored intact', async () => {
+      await assertSucceeds(db('member1').ref(evPath('sv1')).set(change('sv1', SV)));
+      expect(await readAdmin(evPath('sv1'))).toMatchObject({ type: 'HazardSeverityChanged', hazardId: 'hz-1', severity: 'high' });
+    });
+
+    it('gets no envelope bypass: unstamped, from an outsider, or as an overwrite, it is rejected', async () => {
+      await assertFails(db('member1').ref(evPath('sv2')).set(change('sv2')));
+      await assertFails(db('outsider').ref(evPath('sv3')).set(change('sv3', SV)));
+      await assertSucceeds(db('member1').ref(evPath('sv4')).set(change('sv4', SV)));
+      await assertFails(db('member1').ref(evPath('sv4')).set({ ...change('sv4', SV), severity: 'low' }));
+    });
+  });
+
   it('a non-member, a revoked member, or an anonymous caller cannot create an event', async () => {
     await assertFails(db('outsider').ref(evPath('n1')).set(event('n1', SV)));
     await assertFails(db('revoked').ref(evPath('n2')).set(event('n2', SV)));

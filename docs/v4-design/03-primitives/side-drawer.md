@@ -41,7 +41,7 @@ The drawer specifies the *container*, not the checklist: the tree's depth, attes
 | Property | Value | Token / source |
 |---|---|---|
 | Anchored edge | A **vertical screen edge — right by default** (thumb-reachable; left is a trivial mirror — see Open questions) | — |
-| Edge tab (the affordance) | A **persistent** handle on the edge: a **checkmark-box icon + label**, ≥ 56pt, `role="button"`, showing open / closed state | [`spacing-grid.md`](../07-design-system/spacing-grid.md) touch targets; [`iconography.md`](../07-design-system/iconography.md) |
+| Edge tab (the affordance) | A **persistent** handle on the edge: a **checkmark-box icon + label**, 44 × 124pt with a vertical "Checklist" label, `role="button"`, showing open / closed state | [`spacing-grid.md`](../07-design-system/spacing-grid.md) touch targets; [`iconography.md`](../07-design-system/iconography.md) |
 | Panel width | Phone: **near-full-width** (a sliver of canvas + scrim behind). Tablet / laptop: a **companion column** (~360–420pt) inset from the edge | `--space-12` (tablet edge inset) — [`spacing-grid.md`](../07-design-system/spacing-grid.md) |
 | Height | **Full height** of the content area (top to bottom), the body scrolls inside | — |
 | Corner radius | The **two corners facing the canvas** (the inner edge); the anchored edge is flush | `--radius-sheet` (16pt) — [`spacing-grid.md`](../07-design-system/spacing-grid.md) |
@@ -80,7 +80,7 @@ A side-drawer is a **companion**: it sits beside the work and the operator keeps
 ## Universal rules
 
 1. **The tab is persistent and taught once.** A labeled checkmark-box tab lives on the screen edge; tapping toggles the drawer. Learned on day one, never relearned ([`picker.md`](picker.md) rule 7; the sheet's handle is the parallel).
-2. **The tab carries a label, never a bare nub.** A checkmark-box **icon + text** — no mystery-meat edge sliver (Principle 9; [`button.md`](button.md) icon-button rule).
+2. **The tab carries a label, never a bare nub.** A checkmark-box **icon + text** — no mystery-meat edge sliver (Principle 9; [`button.md`](button.md) icon-button rule). **The tab covers no control (2026-12-27, #579 A2-16):** the host screen keeps a strip clear for it, and the tab hides while a docked panel is open. It hides, it does not unmount, so focus can return to it (#549).
 3. **Origin animation.** The panel comes from the edge it lives on (the sheet's rule, on the x-axis) — never a fade-in from nowhere ([`motion.md`](../07-design-system/motion.md)).
 4. **Phone scrims; large screens are companions.** Phone dims the sliver behind (`--scrim`); tablet / laptop keep the canvas live beside the drawer (no scrim). The companion posture is the reason the primitive exists.
 5. **The swipe is an enhancement, never the only path.** The tab, **Esc**, and a focusable **Close** all commit the identical close (*assistive tech cannot slide* — [`accessibility.md`](../07-design-system/accessibility.md)).
@@ -103,10 +103,10 @@ A side-drawer is a **companion**: it sits beside the work and the operator keeps
 ## Accessibility floor
 
 - **Phone (scrimmed) = a `role="dialog"` + `aria-modal="true"`** surface, **labelled by its title** (`aria-labelledby`); VoiceOver / TalkBack announces **"[Title], drawer"** on open, and the canvas behind goes inert to the reader until it closes ([`accessibility.md`](../07-design-system/accessibility.md) registry).
-- **Tablet / laptop (companion) = a non-modal labelled region** (`role="complementary"`, `aria-label` the checklist name): focus moves **freely** between the live canvas and the drawer — it is **not** focus-trapped, because the canvas beside it is genuinely interactive. **Esc** still closes it and **returns focus to the tab**.
+- **Tablet / laptop (companion) = a non-modal labelled region** (`role="complementary"`, `aria-label` the checklist name): focus moves **freely** between the live canvas and the drawer — it is **not** focus-trapped, because the canvas beside it is genuinely interactive. **Esc** still closes it and **returns focus to the tab**, unless the user has moved focus to a control on the live canvas; then focus stays there. With two panels docked side by side, one Esc closes only the newest.
 - **Focus discipline.** In the modal (phone) case, focus enters on open and **cycles within** until dismissed, then **returns to the tab** (never `<body>`) — the v4 focus-trap requirement ([`accessibility.md`](../07-design-system/accessibility.md) §Focus & keyboard). In the companion case, opening moves focus into the drawer's first control but does not trap it. **Esc always closes.**
 - **Assistive tech cannot slide.** The swipe-to-edge dismiss is an **enhancement, never the only path**: the tab is a real `role="button"` with an accessible name, and a focusable **Close** control plus Esc commit the identical close ([`accessibility.md`](../07-design-system/accessibility.md)).
-- **Touch targets:** the edge tab and any in-drawer primary action ≥ 56pt (operational floor); rows ≥ 56pt; 8pt dead zone between adjacent targets ([`spacing-grid.md`](../07-design-system/spacing-grid.md)).
+- **Touch targets:** the edge tab is 44 × 124pt; any in-drawer primary action ≥ 56pt (operational floor); rows ≥ 56pt; 8pt dead zone between adjacent targets ([`spacing-grid.md`](../07-design-system/spacing-grid.md)).
 - **Reduced motion:** the drawer appears instantly (no slide, no scrim fade-in); the tab's icon + label carry the open / closed state, so nothing is lost ([`motion.md`](../07-design-system/motion.md)).
 - Per-control VoiceOver / TalkBack scripts are consolidated in [`accessibility.md`](../07-design-system/accessibility.md) §Screen-reader scripts.
 
