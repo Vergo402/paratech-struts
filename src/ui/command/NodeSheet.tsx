@@ -125,6 +125,53 @@ export function NodeSheet({
     setRenaming(false);
   };
 
+  // Command Staff and Section Chiefs are people, so the assign view leads with people and
+  // the name field; every other position keeps rigs first (#582 A2-5).
+  const peopleFirst = pos.kind === 'command-staff' || pos.kind === 'section';
+  const rigRows = roster.length > 0 && (
+    <>
+      <div className="fs-node-section">Apparatus on roster</div>
+      <ul className="fs-assign-list">
+        {roster.map((app) => {
+          const r: OrgResourceRef = { ref: 'apparatus', value: app.id, label: app.name };
+          const home = positionForResource(positions, r);
+          const onHere = has(r);
+          return (
+            <li key={app.id}>
+              <button type="button" className={`fs-assign-row${onHere ? ' is-on' : ''}`} onClick={() => toggle(r)}>
+                <span className="fs-assign-name">{app.name}</span>
+                <span className="fs-assign-meta">{onHere ? 'assigned here' : home ? `at ${home.title}` : 'unassigned'}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+  // Department members (accounts) — placing a PERSON in a position ties it to their
+  // account, so the role follows them across every device they sign into (not the
+  // tablet). A member already holding a position elsewhere shows its home.
+  const memberRows = members.length > 0 && (
+    <>
+      <div className="fs-node-section">Department members</div>
+      <ul className="fs-assign-list">
+        {members.map((m) => {
+          const r: OrgResourceRef = { ref: 'account', value: m.id, label: m.displayName };
+          const home = positionForResource(positions, r);
+          const onHere = has(r);
+          return (
+            <li key={m.id}>
+              <button type="button" className={`fs-assign-row${onHere ? ' is-on' : ''}`} onClick={() => toggle(r)}>
+                <span className="fs-assign-name">{m.displayName}</span>
+                <span className="fs-assign-meta">{onHere ? 'assigned here' : home ? `at ${home.title}` : null}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+
   const Shell = isDeck ? SideDrawer : Sheet;
   const eyebrow = `${kindLabel(pos.kind)}${level !== 'ok' ? ` · span ${span} ${level}` : ''}`;
 
@@ -137,7 +184,7 @@ export function NodeSheet({
           {/* ASSIGNED — the position's own resources, each apparatus with its live
               shore-point total. The full roster no longer inlines here (#434: a 20-rig
               department pushed Manage/history ~1000px down); it lives behind the
-              "Change or add apparatus" row as an inline sub-view. */}
+              "Assign person or apparatus" row as an inline sub-view. */}
           <div className="fs-node-section">Assigned{assigned.length ? ` · ${assigned.length}` : ''}</div>
           {assigned.length === 0 ? (
             <p className="fs-node-empty">Unassigned</p>
@@ -169,7 +216,7 @@ export function NodeSheet({
           {isIC && (
             <div className="fs-node-group">
               <button type="button" className="fs-node-grow" onClick={() => setMode('assign')}>
-                <span>Change or add apparatus</span>
+                <span>Assign person or apparatus</span>
                 <span aria-hidden="true">
                   <ChevronRightIcon />
                 </span>
@@ -266,61 +313,21 @@ export function NodeSheet({
           <button type="button" className="fs-node-back" onClick={() => setMode('menu')}>
             <BackChevronIcon /> Back
           </button>
-          {roster.length > 0 && (
-            <>
-              <div className="fs-node-section">Apparatus on roster</div>
-              <ul className="fs-assign-list">
-                {roster.map((app) => {
-                  const r: OrgResourceRef = { ref: 'apparatus', value: app.id, label: app.name };
-                  const home = positionForResource(positions, r);
-                  const onHere = has(r);
-                  return (
-                    <li key={app.id}>
-                      <button type="button" className={`fs-assign-row${onHere ? ' is-on' : ''}`} onClick={() => toggle(r)}>
-                        <span className="fs-assign-name">{app.name}</span>
-                        <span className="fs-assign-meta">{onHere ? 'assigned here' : home ? `at ${home.title}` : 'unassigned'}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
-          )}
-          {/* Department members (accounts) — placing a PERSON in a position ties it to
-              their account, so the role follows them across every device they sign into
-              (not the tablet). A member already holding a position elsewhere shows its home. */}
-          {members.length > 0 && (
-            <>
-              <div className="fs-node-section">Department members</div>
-              <ul className="fs-assign-list">
-                {members.map((m) => {
-                  const r: OrgResourceRef = { ref: 'account', value: m.id, label: m.displayName };
-                  const home = positionForResource(positions, r);
-                  const onHere = has(r);
-                  return (
-                    <li key={m.id}>
-                      <button type="button" className={`fs-assign-row${onHere ? ' is-on' : ''}`} onClick={() => toggle(r)}>
-                        <span className="fs-assign-name">{m.displayName}</span>
-                        <span className="fs-assign-meta">{onHere ? 'assigned here' : home ? `at ${home.title}` : 'signed in'}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
-          )}
+          {!peopleFirst && rigRows}
+          {memberRows}
           {/* #401 — steer the IC away from the clear/assign toggle for command
               handoff: ResourceCleared/ResourceAssigned leaves no transfer record.
               Only on the command root (no parent), where command actually transfers. */}
           {pos.parentId === null && (
             <p className="fs-node-note">To hand off command with a record, use Transfer Command.</p>
           )}
-          <div className="fs-assign-individual">
+          <div className="fs-assign-individual fs-assign-individual--spaced">
             <TextField label="Add individual" value={individual} onChange={setIndividual} placeholder="e.g. FF Lopez" size="standard" />
             <Button variant="secondary" size="standard" disabled={!individual.trim()} onPress={addIndividual}>
               Add
             </Button>
           </div>
+          {peopleFirst && rigRows}
         </>
       )}
 

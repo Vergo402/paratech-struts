@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { seedOrgState } from '@core/org';
 import type { PendingTransfer } from '@core/org';
+import type { ShorePoint } from '@core/schema';
 
 // jsdom has no matchMedia → useIsDesktop() = false → the phone rail, deterministic
 // (same documented degrade as PickerSurface.test.tsx).
@@ -12,6 +13,8 @@ const mockEmit = vi.fn();
 let pending: PendingTransfer | null = null;
 let pendingResourceCount = 0;
 let isIC = true;
+let shorePoints: ShorePoint[] = [];
+const RIGS = [{ id: 'app-r2', name: 'Rescue 2' }, { id: 'app-l3', name: 'Ladder 3' }, { id: 'app-e1', name: 'Engine 1' }];
 // N6 — mutable (not a fresh seedOrgState() per call) so a test can assign a
 // Safety Officer and have BOTH CommandRail and IncidentChips' SafetyOfficerChip
 // (rendered against the same mocked @ui/hooks) read that same position.
@@ -28,7 +31,8 @@ vi.mock('./TransferCommand', () => ({ TransferCommand: () => null }));
 vi.mock('./OpPeriod', () => ({ OpPeriodIndicator: () => null, OpRolloverCard: () => null }));
 vi.mock('@ui/hooks', () => ({
   useOperation: () => ({ id: 'op1', name: 'Test Op', location: '' }),
-  useShorePoints: () => [],
+  useShorePoints: () => shorePoints,
+  useApparatus: () => ({ roster: RIGS }),
   useOrg: () => orgPositions,
   useReadOrg: () => () => storePositions,
   useHazards: () => [],
@@ -52,6 +56,7 @@ beforeEach(() => {
   pending = null;
   pendingResourceCount = 0;
   isIC = true;
+  shorePoints = [];
   orgPositions = seedOrgState('op1', 'dev-1').positions;
   storePositions = orgPositions;
 });
@@ -276,7 +281,7 @@ describe('CommandRail — stat strip + status board (#434 Stage 2c)', () => {
     render(<CommandRail />);
     expect(screen.getByText('shore points')).toBeInTheDocument();
     expect(screen.getByText('apparatus')).toBeInTheDocument();
-    expect(screen.getByText('individuals')).toBeInTheDocument();
+    expect(screen.getByText('individual')).toBeInTheDocument(); // the IC counts (#582 A2-6)
   });
 
   it('renders the 7-status board as full-width rows with zero counts in quiet ink (data-zero)', () => {
@@ -291,8 +296,8 @@ describe('CommandRail — stat strip + status board (#434 Stage 2c)', () => {
   });
 
   it('renders the command staff as one card with IC, Ops Chief, and Safety rows', () => {
-    render(<CommandRail />);
-    expect(screen.getByText('Incident Commander')).toBeInTheDocument();
+    const { container } = render(<CommandRail />);
+    expect(container.querySelector('.fs-cmd-staff-row--ic')).toHaveTextContent('Incident Commander');
     expect(screen.getByText('Operations Section Chief')).toBeInTheDocument();
     expect(screen.getByText('Safety Officer')).toBeInTheDocument();
   });
@@ -417,5 +422,92 @@ describe('CommandRail — one person as IC and Safety Officer', () => {
     hold('safety', { ref: 'individual', value: 'FF Alvarez', label: 'FF Alvarez' });
     render(<CommandRail />);
     expect(screen.queryByText(/Also the IC/)).toBeNull();
+  });
+});
+
+// #582 — who and what the rail counts, the staff rows, and the brief on the accept card.
+describe('CommandRail — people and rigs on scene (#582 A2-6)', () => {
+  const sp = (over: Partial<ShorePoint>) => ({ id: 'sp1', status: 'strutset', ...over }) as ShorePoint;
+  const strutFrom = (source: string, inventoryId?: string) => [{ role: 'strut', source, inventoryId }] as ShorePoint['deployedBom'];
+  const put = (key: 'ic' | 'rescue' | 'shoring', r: { ref: 'account' | 'apparatus'; value: string; label: string }) => {
+    const id = defaultPositionId('op1', key);
+    orgPositions = { ...orgPositions, [id]: { ...orgPositions[id]!, assignedResources: [r] } };
+  };
+  const figures = () => [...document.querySelectorAll('.fs-statfig')].map((e) => e.textContent);
+  const rows = () => [...document.querySelectorAll('.fs-cmd-roster-row')].map((e) => [...e.children].map((c) => c.textContent).join(' | '));
+
+  it('counts and lists the IC, signed-in members, and a rig with only its struts in use', () => {
+    put('ic', { ref: 'account', value: 'acc-a', label: 'Capt. Alvarez' });
+    put('rescue', { ref: 'apparatus', value: 'app-r2', label: 'Rescue 2' });
+    put('shoring', { ref: 'account', value: 'acc-c', label: 'Lt. Chen' });
+    shorePoints = [sp({ deployedBom: strutFrom('Ladder 3', 'inv-1') }), sp({ id: 'sp2', deployedBom: strutFrom('Rescue 2', 'inv-2') })];
+    render(<CommandRail />);
+    expect(figures().slice(1)).toEqual(['2apparatus', '2individuals']);
+    expect(rows()).toEqual([
+      'Capt. Alvarez | Incident Commander',
+      'Rescue 2 | Rescue Group Supervisor',
+      'Lt. Chen | Shoring Group Supervisor',
+      'Ladder 3 | Equipment in use',
+    ]);
+  });
+
+  it('does not count a rig whose point is returned or deleted, or an off-book strut', () => {
+    shorePoints = [
+      sp({ status: 'returned', deployedBom: strutFrom('Ladder 3', 'inv-1') }),
+      sp({ id: 'sp2', deletedAt: 5, assignedResource: 'Rescue 2', deployedBom: strutFrom('Rescue 2', 'inv-2') }),
+      sp({ id: 'sp3', deployedBom: strutFrom('untracked') }),
+    ];
+    render(<CommandRail />);
+    expect(figures()[1]).toBe('0apparatus');
+    // Control: the same rig counts the moment its point is live.
+    shorePoints = [sp({ deployedBom: strutFrom('Ladder 3', 'inv-1') })];
+    render(<CommandRail />);
+    expect(screen.getByText('Ladder 3')).toBeInTheDocument();
+  });
+
+  it('a rig named on a shore point counts, with no claim beside it', () => {
+    shorePoints = [sp({ assignedResource: 'Engine 1' })];
+    render(<CommandRail />);
+    expect(figures()[1]).toBe('1apparatus');
+    expect(rows()).toContain('Engine 1 | ');
+  });
+});
+
+describe('CommandRail — staff rows open their position (#582 A2-5)', () => {
+  it('Operations Section Chief and Safety Officer are buttons that open their node', async () => {
+    const onOpenNode = vi.fn();
+    const user = userEvent.setup();
+    render(<CommandRail onOpenNode={onOpenNode} />);
+    await user.click(screen.getByRole('button', { name: /Operations Section Chief/ }));
+    await user.click(screen.getByRole('button', { name: /Safety Officer/ }));
+    expect(onOpenNode.mock.calls).toEqual([[defaultPositionId('op1', 'ops')], [defaultPositionId('op1', 'safety')]]);
+  });
+});
+
+describe('CommandRail — the transfer cards (#582 A2-14, A2-23)', () => {
+  const brief = () => screen.queryByRole('region', { name: /Command brief/ });
+  const before = (a: HTMLElement, b: HTMLElement) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it('the incoming commander gets the brief, below Accept', () => {
+    pending = { transferId: 't1', initiatedBy: 'someone-else', toResource: { ...DEVICE, value: 'dev-1' }, at: 1 };
+    render(<CommandRail />);
+    expect(before(screen.getByRole('button', { name: 'Accept command' }), brief()!)).toBe(true);
+  });
+
+  it('a coded card shows the brief only after the right code', async () => {
+    pending = { transferId: 't1', initiatedBy: 'someone-else', toResource: PERSON, at: 1, claimCode: '4729' };
+    const user = userEvent.setup();
+    render(<CommandRail />);
+    await user.click(screen.getByRole('button', { name: /Transfer pending/ }));
+    expect(brief()).toBeNull();
+    await user.type(screen.getByLabelText('Accept code'), '4729');
+    expect(brief()).toBeInTheDocument();
+  });
+
+  it('on the one-device handoff, Accept comes before Cancel transfer and there is no brief', () => {
+    pending = { transferId: 't1', initiatedBy: 'dev-1', toResource: PERSON, at: 1 };
+    render(<CommandRail />);
+    expect(before(screen.getByRole('button', { name: /Accept command/ }), screen.getByRole('button', { name: 'Cancel transfer' }))).toBe(true);
+    expect(brief()).toBeNull();
   });
 });

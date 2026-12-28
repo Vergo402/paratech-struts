@@ -7,7 +7,7 @@ import { Badge } from '@ui/primitives';
 import { STATUS_SHORT_LABEL } from '@ui/operations/cardParts';
 import { useOpenHazards, useSafetyOfficerLabel } from './IncidentChips';
 import { TYPE_LABEL } from './hazardLabels';
-import { useElapsed } from './useElapsed';
+import { formatSpan, useElapsed } from './useElapsed';
 
 // Worst-first hazards shown in full; the rest collapse to a count so the brief stays
 // on one screen above "Hand over command".
@@ -16,7 +16,8 @@ const HAZARDS_SHOWN = 3;
 // The ICS-201 briefing card (#203, the v4.0 IC Command Checklist deliverable). Six
 // live SitStat datums assembled at render time from role history + the operation —
 // no manual entry, never stored on an event (the command-transfer brief is derived
-// the same way). Read-only; it rides the checklist drawer and Transfer Command.
+// the same way). Read-only; it rides the checklist drawer, Transfer Command and the
+// incoming commander's accept card.
 // Shore points read as one count PER STATUS (workflow 22 step 3) — a single "N set"
 // counted only Secured, so a board with struts standing briefed as "0 set". Hazards
 // name severity, type and place, not only how many (Alex 2026-12-26).
@@ -26,7 +27,7 @@ export function ICS201Brief() {
   const positions = useOrg();
   const openHazards = useOpenHazards();
   const safetyName = useSafetyOfficerLabel() ?? 'Unassigned';
-  const elapsed = useElapsed(operation?.createdAt);
+  const elapsed = useElapsed(operation?.createdAt, formatSpan);
 
   if (!operation) return null;
 
@@ -47,7 +48,7 @@ export function ICS201Brief() {
       </div>
       <div className="fs-201-grid">
         {datum('Incident', operation.name)}
-        {datum('Elapsed', elapsed)}
+        {datum('Operation time', elapsed)}
         {datum('Incident Commander', currentIC(positions)?.label ?? 'Unassigned')}
         {datum('Safety Officer', safetyName)}
         {datum(

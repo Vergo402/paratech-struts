@@ -87,7 +87,7 @@ export function SitStat() {
       <div className={`fs-cmd-shell${isIC && !tabHidden ? ' fs-cmd-shell--tab' : ''}`}>
         <div className="fs-cmd-deck">
           <div className="fs-cmd-deck-rail">
-            <CommandRail onOpenHazards={() => setView('hazard')} />
+            <CommandRail onOpenHazards={() => setView('hazard')} onOpenNode={setOpenNodeId} />
             <EndOperationButton />
           </div>
           <div className="fs-cmd-deck-ws">
@@ -105,7 +105,7 @@ export function SitStat() {
   return (
     <div className={`fs-cmd-shell${isIC ? ' fs-cmd-shell--tab' : ''}`}>
       <div className="fs-cmd">
-        <CommandRail onOpenHazards={() => setSheet('hazard')} onOpenOrg={() => setSheet('org')} />
+        <CommandRail onOpenHazards={() => setSheet('hazard')} onOpenOrg={() => setSheet('org')} onOpenNode={setOpenNodeId} />
         <EndOperationButton />
 
         <Sheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet === 'hazard' ? 'Hazard Log' : 'Org Chart'}>

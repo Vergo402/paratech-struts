@@ -5,11 +5,12 @@ import type { Hazard, Hazards } from '@core/hazard';
 import type { Operation, ShorePoint, ShorePointStatus } from '@core/schema';
 import { seedOrgState } from '@core/org';
 
+let opStart = 1000;
 const mockHazards = vi.fn((): Hazards => ({}));
 const mockPoints = vi.fn((): ShorePoint[] => []);
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }));
 vi.mock('@ui/hooks', () => ({
-  useOperation: () => ({ id: 'op-1', name: 'Test Op', createdAt: 1000 }) as Operation,
+  useOperation: () => ({ id: 'op-1', name: 'Test Op', createdAt: opStart }) as Operation,
   useOrg: () => seedOrgState('op-1', 'dev-1').positions,
   useHazards: () => mockHazards(),
   useShorePoints: () => mockPoints(),
@@ -60,6 +61,13 @@ describe('ICS201Brief', () => {
     const { container } = render(<ICS201Brief />);
     expect(container.querySelectorAll('.fs-201-hazards .fs-badge')).toHaveLength(3);
     expect(screen.getByText('+2 more in the Hazard Log')).toBeInTheDocument();
+  });
+
+  it('names its clock Operation time, in the rail’s format (#582 A2-24)', () => {
+    opStart = Date.now() - (14 * 60 + 6) * 60_000;
+    render(<ICS201Brief />);
+    expect(screen.getByText('Operation time').parentElement).toHaveTextContent('Operation time14h 6m');
+    expect(screen.queryByText('Elapsed')).toBeNull();
   });
 
   it('says None with no open hazard', () => {

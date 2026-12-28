@@ -19,8 +19,10 @@ import {
   usePendingResourceCount,
 } from '@ui/hooks';
 import { useOrgCommit } from './useOrgCommit';
+import { useRigsOnScene } from './useRigsOnScene';
 import { SitStatRollup } from './SitStatRollup';
 import { TransferCommand } from './TransferCommand';
+import { ICS201Brief } from './ICS201Brief';
 import { OpPeriodIndicator, OpRolloverCard } from './OpPeriod';
 
 // SitStat scope toggle (#353): the whole-incident board (default, unchanged) vs
@@ -33,19 +35,21 @@ const SCOPE_OPTIONS = [
 
 /**
  * The Command situation rail — the six canonical datums in the user-mandated order:
- * incident name + OP/elapsed chrome, a stat strip (shore points · apparatus ·
+ * incident name + OP/period chrome, a stat strip (shore points · apparatus ·
  * individuals · conditional pending-sync), the command-staff card (IC with the one
  * gold accent + Operations Section Chief + Safety Officer as hairline rows), the
  * 7-status board card, the Hazards / Org Chart entry rows, the roster, and End
  * Operation. It IS the phone column verbatim and the desktop Deck's left rail (one
  * component, no second render path). `onOpenHazards` (both surfaces) opens the
  * Hazard Log — the Deck flips the workspace, the phone raises the Sheet;
- * `onOpenOrg` (phone only — the Deck already shows the chart) opens the org Sheet.
+ * `onOpenOrg` (phone only — the Deck already shows the chart) opens the org Sheet;
+ * `onOpenNode` opens one position's panel, straight from its staff row (#582 A2-5).
  */
 export function CommandRail({
   onOpenHazards,
   onOpenOrg,
-}: { onOpenHazards?: () => void; onOpenOrg?: () => void } = {}) {
+  onOpenNode,
+}: { onOpenHazards?: () => void; onOpenOrg?: () => void; onOpenNode?: (positionId: string) => void } = {}) {
   const operation = useOperation();
   const shorePoints = useShorePoints();
   const positions = useOrg();
@@ -92,24 +96,27 @@ export function CommandRail({
     return { m, total };
   }, [shorePoints]);
 
+  // Everyone and everything the strip counts is listed: each person on the chart — the IC
+  // and signed-in members included — and each rig on scene. Chart order, then the rigs
+  // that hold no position (their equipment is in use, or a shore point names them).
+  const rigs = useRigsOnScene();
   const resources = useMemo(() => {
-    const apparatus = new Set<string>();
-    const individuals = new Set<string>();
-    const roster: { key: string; label: string; home: string }[] = [];
-    const seen = new Set<string>();
+    const roster = new Map<string, { key: string; label: string; home: string | null; note?: string | null }>();
+    let individualCount = 0;
     for (const p of Object.values(positions)) {
       for (const r of p.assignedResources) {
-        if (r.ref === 'apparatus') apparatus.add(r.value);
-        else if (r.ref === 'individual') individuals.add(r.value);
-        else continue;
         const key = `${r.ref}:${r.value}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        roster.push({ key, label: r.label, home: p.title });
+        if (roster.has(key)) continue;
+        if (r.ref !== 'apparatus') individualCount++;
+        roster.set(key, { key, label: r.label, home: p.title });
       }
     }
-    return { apparatusCount: apparatus.size, individualCount: individuals.size, roster };
-  }, [positions]);
+    for (const { resource: r, at } of rigs) {
+      const key = `${r.ref}:${r.value}`;
+      if (!roster.has(key)) roster.set(key, { key, label: r.label, home: null, note: at });
+    }
+    return { apparatusCount: rigs.length, individualCount, roster: [...roster.values()] };
+  }, [positions, rigs]);
 
   // Org entry-row meta: how many positions exist and how many are staffed.
   const orgMeta = useMemo(() => {
@@ -122,13 +129,14 @@ export function CommandRail({
   if (!operation) return null;
 
   const ic = currentIC(positions);
-  const ops = positions[defaultPositionId(operation.id, 'ops')];
+  const opsId = defaultPositionId(operation.id, 'ops');
+  const ops = positions[opsId];
   const opsName = (ops && leaderOf(ops)?.label) ?? 'Unassigned';
   // Deliberately the FIRST Safety leader only (leaderOf), same as the chip — a
   // position can carry more than one assigned resource, but the staff row and
   // the chip both show a single name, so they must pick the same one.
   const safetyName = safetyLabel ?? 'Unassigned';
-  const ROSTER_PREVIEW = 3;
+  const ROSTER_PREVIEW = 5;
   const topHazard = openHazards[0];
 
   // Accept the pending handshake (either end — the incoming device's card or the
@@ -207,19 +215,30 @@ export function CommandRail({
             </Button>
           )}
         </div>
-        <div className="fs-cmd-staff-row">
-          <span className="fs-cmd-eyebrow">Operations Section Chief</span>
-          <span className={`fs-cmd-staff-name${ops && leaderOf(ops) ? '' : ' is-unassigned'}`}>{opsName}</span>
-        </div>
-        <div className="fs-cmd-staff-row">
-          <span className="fs-cmd-eyebrow">Safety Officer</span>
-          <span className={`fs-cmd-staff-name${safetyLabel ? '' : ' is-unassigned'}`}>{safetyName}</span>
-          {ic && isSafetyOfficer(positions, operation.id, ic) && (
-            <span className="fs-cmd-staff-flag">
-              <AlertIcon /> Also the IC. Assign a new Safety Officer.
-            </span>
-          )}
-        </div>
+        {/* Each row opens its position — the panel reads for everyone, the IC assigns there. */}
+        <button type="button" className="fs-cmd-staff-row fs-cmd-staff-row--press" onClick={() => onOpenNode?.(opsId)}>
+          <span className="fs-cmd-staff-main">
+            <span className="fs-cmd-eyebrow">Operations Section Chief</span>
+            <span className={`fs-cmd-staff-name${ops && leaderOf(ops) ? '' : ' is-unassigned'}`}>{opsName}</span>
+          </span>
+          <ChevronRightIcon />
+        </button>
+        <button
+          type="button"
+          className="fs-cmd-staff-row fs-cmd-staff-row--press"
+          onClick={() => onOpenNode?.(defaultPositionId(operation.id, 'safety'))}
+        >
+          <span className="fs-cmd-staff-main">
+            <span className="fs-cmd-eyebrow">Safety Officer</span>
+            <span className={`fs-cmd-staff-name${safetyLabel ? '' : ' is-unassigned'}`}>{safetyName}</span>
+            {ic && isSafetyOfficer(positions, operation.id, ic) && (
+              <span className="fs-cmd-staff-flag">
+                <AlertIcon /> Also the IC. Assign a new Safety Officer.
+              </span>
+            )}
+          </span>
+          <ChevronRightIcon />
+        </button>
       </Card>
 
       {/* Pending handshake states (mutually exclusive). The INITIATOR always sees the
@@ -242,9 +261,6 @@ export function CommandRail({
               <span className="fs-cmd-xfer-code-digits">{pending.claimCode}</span>
             </div>
           )}
-          <Button variant="tertiary" size="standard" onPress={() => void emit({ type: 'CommandTransferCancelled', transferId: pending.transferId })}>
-            Cancel transfer
-          </Button>
           {/* Hand-the-tablet accept (#401) — the single-device completion of ADR-021.
               Rendered only when canAccept says this device could actually accept:
               named individual/apparatus targets (any uid), never a device ref (strict
@@ -263,6 +279,10 @@ export function CommandRail({
               <span className="fs-cmd-xfer-footnote">Records the transfer — time, from, and to.</span>
             </div>
           )}
+          {/* Last, so Accept above it clears the phone's tab bar (#582 A2-23). */}
+          <Button variant="tertiary" size="standard" onPress={() => void emit({ type: 'CommandTransferCancelled', transferId: pending.transferId })}>
+            Cancel transfer
+          </Button>
         </Card>
       ) : pending && !pending.claimCode && canAccept(pending, uid ?? '', self.accountId) ? (
         <Card className="fs-cmd-xfer fs-cmd-xfer--incoming">
@@ -281,6 +301,9 @@ export function CommandRail({
               Decline
             </Button>
           </div>
+          {/* The incoming commander reads the brief here, below Accept so the action stays
+              on the first screen (#582 A2-14). */}
+          <ICS201Brief />
         </Card>
       ) : pending && pending.claimCode ? (
         !claimOpen ? (
@@ -310,14 +333,17 @@ export function CommandRail({
               }
             />
             {codeDraft === pending.claimCode ? (
-              <div className="fs-cmd-xfer-actions">
-                <Button variant="primary" size="standard" onPress={() => void acceptTransfer()}>
-                  Accept command
-                </Button>
-                <Button variant="tertiary" size="standard" onPress={() => void emit({ type: 'CommandTransferDeclined', transferId: pending.transferId })}>
-                  Decline
-                </Button>
-              </div>
+              <>
+                <div className="fs-cmd-xfer-actions">
+                  <Button variant="primary" size="standard" onPress={() => void acceptTransfer()}>
+                    Accept command
+                  </Button>
+                  <Button variant="tertiary" size="standard" onPress={() => void emit({ type: 'CommandTransferDeclined', transferId: pending.transferId })}>
+                    Decline
+                  </Button>
+                </div>
+                <ICS201Brief />
+              </>
             ) : (
               <Button variant="tertiary" size="standard" onPress={() => { setClaimOpen(false); setCodeDraft(''); }}>
                 Not me — close
@@ -444,7 +470,7 @@ export function CommandRail({
             {resources.roster.slice(0, ROSTER_PREVIEW).map((r) => (
               <div key={r.key} className="fs-cmd-roster-row">
                 <span>{r.label}</span>
-                <Badge variant="label">{r.home}</Badge>
+                {r.home ? <Badge variant="label">{r.home}</Badge> : <span className="fs-cmd-roster-note">{r.note}</span>}
               </div>
             ))}
             {resources.roster.length > ROSTER_PREVIEW && (
