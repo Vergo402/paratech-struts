@@ -46,7 +46,7 @@ import { AddShorePointModal } from './AddShorePointModal';
 import { DeleteShorePointModal } from './DeleteShorePointModal';
 import { ShorePointCard, SHORE_TYPE_LABELS, shorePointDrawerTitle } from './ShorePointCard';
 import { STATUS_SHORT_LABEL } from './cardParts';
-import { FloatingStack } from './FloatingStack';
+import { CompanionButtons, FloatingStack } from './FloatingStack';
 import { ShorePointDetail } from './ShorePointDetail';
 import { InventorySummary } from './InventorySummary';
 import { GroupedShorePoint } from './GroupedShorePoint';
@@ -1264,15 +1264,15 @@ export function OperationsBoard() {
 
   // The Operations ↔ Cutting Station scope toggle (#222 / 21-cutting-station.md) —
   // a workstation under Operations, not a sixth tab (ADR-008 / ADR-014). Rendered
-  // ONCE: inline in the header on desktop (a compact top-right switch), or as a
-  // full-width row below the header on phone.
+  // ONCE: inline in the header on desktop (a compact top-right switch), or first in
+  // the control row below the header on phone.
   const viewToggle = (
     <Segmented
       aria-label="Operations view"
       size="operational"
       options={[
         // Short scope words (accepted mockup) — "Operations | Cutting Station"
-        // overflowed the phone control row beside the layout icons + Filters.
+        // overflows the phone control row beside its three buttons.
         { value: 'board', label: 'Board' },
         {
           // Fixed label + count Badge (#432) — the count as a chip, not label text,
@@ -1304,7 +1304,7 @@ export function OperationsBoard() {
       type="button"
       ref={filtersBtnRef}
       className={`fs-ops-filters-btn${isDesktop ? '' : ' fs-ops-filters-btn--icon'}${hasActiveFilters ? ' is-active' : ''}`}
-      aria-label={hasActiveFilters ? `Filters, ${activeFilters.length} active` : 'Filters'}
+      aria-label={`${isDesktop ? 'Filters' : 'Layout and Filters'}${hasActiveFilters ? `, ${activeFilters.length} active` : ''}`}
       aria-haspopup="dialog"
       aria-expanded={filterSheetOpen}
       onClick={() => setFilterSheetOpen(true)}
@@ -1315,13 +1315,25 @@ export function OperationsBoard() {
     </button>
   );
 
+  const changeLayout = (v: BoardLayout) => {
+    setLayout(v);
+    persistPrefs({ layout: v });
+  };
+  const companions = {
+    inventoryOpen,
+    onInventory: () => setInventoryOpen((v) => !v),
+    checklistOpen: taskChecklistOpen,
+    onChecklist: () => setTaskChecklistOpen((v) => !v),
+  };
+
   return (
-    <div className="fs-ops-board">
+    <div className={`fs-ops-board${view === 'cutting' ? ' is-cutting' : ''}`}>
       <header className="fs-ops-header">
         <div className="fs-ops-titlebar">
           <h1 className="fs-ops-name">{operation.name}</h1>
-          {/* Edit sits right next to the incident name (Alex). Gated on manageOperations (#380). */}
-          {canManageOps && (
+          {/* Edit sits right next to the incident name (Alex). Gated on manageOperations (#380).
+              Not on the phone Cutting Station, where the saw's slides need the height (#580). */}
+          {canManageOps && (isDesktop || view === 'board') && (
             <button
               className="fs-ops-edit"
               type="button"
@@ -1342,8 +1354,8 @@ export function OperationsBoard() {
           )}
         </div>
         {/* The stat strip — dominant numerals + micro-labels (craft.md §2, #432) —
-            with the persona chip at its right edge: the title row's no-shrink op
-            name was collapsing the chip's value to nothing on phone. */}
+            with the IC chip at its right edge. The phone puts the incident chips on
+            this same line instead, so the first card starts higher (#580). */}
         <div className="fs-ops-metarow">
           <OpsMetaLine
             since={opSince}
@@ -1353,37 +1365,21 @@ export function OperationsBoard() {
             crews={crewCount}
             isDesktop={isDesktop}
           />
-          <HeaderPill
-            isDesktop={isDesktop}
-            icLabel={icLabel}
-            myRoleTitle={myRoleTitle}
-            onSetRole={() => setMyRoleSheetOpen(true)}
-          />
+          {isDesktop ? <HeaderPill icLabel={icLabel} /> : <IncidentChipStrip />}
         </div>
-        {/* Incident status chips (#487 Safety Officer + #490 Hazard) — their own row
-            under the meta line, visible on both the board and Cutting Station (this
-            header is shared by both views below). */}
-        <IncidentChipStrip />
+        {/* Incident status chips (#487 Safety Officer + #490 Hazard) — visible on both
+            the board and Cutting Station (this header is shared by both views below). */}
+        {isDesktop && <IncidentChipStrip />}
       </header>
 
-      {/* Phone control row (#432 — was three stacked full-width rows): the
-          Board|Cutting scope, the compact layout icons, and the Filters trigger
-          share one line. Layout + Filters only mean anything on the board. */}
+      {/* Phone control row (#432, #580): the Board|Cutting scope, the Layout & Filters
+          trigger, then Inventory and the Task Level Checklist. Only the scope means
+          anything at the Cutting Station. */}
       {!isDesktop && (
         <div className="fs-ops-controlrow">
           {viewToggle}
-          {view === 'board' && shorePoints.length > 0 && (
-            <>
-              <ViewToggle
-                value={layout}
-                onChange={(v) => {
-                  setLayout(v);
-                  persistPrefs({ layout: v });
-                }}
-              />
-              {filtersBtn}
-            </>
-          )}
+          {view === 'board' && shorePoints.length > 0 && filtersBtn}
+          {view === 'board' && <CompanionButtons {...companions} />}
         </div>
       )}
 
@@ -1471,16 +1467,10 @@ export function OperationsBoard() {
         <>
           {/* Desktop utility row (#432 — was two rows): layout icons, the Mine
               lens (#370, kept one-tap), the Filters trigger, then Inventory at the
-              far edge. Phone gets layout + Filters in the control row instead. */}
+              far edge. Phone gets both in the Layout & Filters sheet instead. */}
           {isDesktop && (
             <div className="fs-ops-utility">
-              <ViewToggle
-                value={layout}
-                onChange={(v) => {
-                  setLayout(v);
-                  persistPrefs({ layout: v });
-                }}
-              />
+              <ViewToggle value={layout} onChange={changeLayout} />
               {filtersBtn}
             </div>
           )}
@@ -1599,12 +1589,7 @@ export function OperationsBoard() {
             container-agnostic, dropped into either. */}
         {/* Task Level Checklist (#204) summon tab — the shared ADR-019 edge tab,
             hidden while its companion is open (Begin/Open Briefing is separate). */}
-        <FloatingStack
-          inventoryOpen={inventoryOpen}
-          onInventory={() => setInventoryOpen((v) => !v)}
-          checklistOpen={taskChecklistOpen}
-          onChecklist={() => setTaskChecklistOpen((v) => !v)}
-        />
+        {isDesktop && <FloatingStack {...companions} />}
         {isDesktop ? (
           <>
             <FloatingPanel
@@ -1669,6 +1654,7 @@ export function OperationsBoard() {
           onClose={() => setFilterSheetOpen(false)}
           anchor={filtersBtnRef}
           layout={layout}
+          onLayout={isDesktop ? undefined : changeLayout}
           sortMode={sortMode}
           onSortMode={(m) => { setSortMode(m); persistPrefs({ sortMode: m }); }}
           listSort={listSort}
@@ -1689,9 +1675,10 @@ export function OperationsBoard() {
           onClearAll={clearAllFilters}
           mineOn={mineOn && mineAvailable}
           mineAvailable={mineAvailable}
+          myRoleTitle={myRoleTitle}
           onMine={(on) => {
             if (on && !mineAvailable) {
-              // No declared role yet — close this surface and open declare-role.
+              // No role, or a role with no apparatus — close this surface and open declare-role.
               setFilterSheetOpen(false);
               setMyRoleSheetOpen(true);
               return;

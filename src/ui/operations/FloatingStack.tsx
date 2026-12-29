@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * FloatingStack — the movable inventory-glance + task-checklist cluster
  * (Alex, Stage 2a review): the two board companions ride ONE floating stack
  * that can be dragged anywhere and snaps to the nearest screen edge, so it
- * never has a fixed claim on content. Replaces the phone header inventory
- * icon, the desktop utility Inventory button, and the ops ChecklistTab.
+ * never has a fixed claim on content. Tablet and laptop only since #580: on the
+ * phone it sat on card controls, so its two buttons live in the control row there.
  *
  * Drag mechanics mirror the org-chart press pattern: a ≤6px pointer travel is
  * a TAP (the buttons fire normally); past it the whole stack drags. On release
@@ -57,17 +57,40 @@ function ChecklistGlyph() {
   );
 }
 
-export function FloatingStack({
-  inventoryOpen,
-  onInventory,
-  checklistOpen,
-  onChecklist,
-}: {
+export interface CompanionButtonsProps {
   inventoryOpen: boolean;
   onInventory: () => void;
   checklistOpen: boolean;
   onChecklist: () => void;
-}) {
+}
+
+/** The two companion buttons: in the floating stack, and in the phone control row (#580). */
+export function CompanionButtons({ inventoryOpen, onInventory, checklistOpen, onChecklist }: CompanionButtonsProps) {
+  return (
+    <>
+      <button
+        type="button"
+        className={`fs-stack-btn${inventoryOpen ? ' is-active' : ''}`}
+        aria-label={inventoryOpen ? 'Close inventory summary' : 'Open inventory summary'}
+        aria-pressed={inventoryOpen}
+        onClick={onInventory}
+      >
+        <InventoryGlyph />
+      </button>
+      <button
+        type="button"
+        className={`fs-stack-btn${checklistOpen ? ' is-active' : ''}`}
+        aria-label="Task Level Checklist"
+        aria-pressed={checklistOpen}
+        onClick={onChecklist}
+      >
+        <ChecklistGlyph />
+      </button>
+    </>
+  );
+}
+
+export function FloatingStack(props: CompanionButtonsProps) {
   const [pos, setPos] = useState<StackPos>(readPos);
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -163,24 +186,7 @@ export function FloatingStack({
           <circle cx="11" cy="2.5" r="1.2" />
         </svg>
       </span>
-      <button
-        type="button"
-        className={`fs-stack-btn${inventoryOpen ? ' is-active' : ''}`}
-        aria-label={inventoryOpen ? 'Close inventory summary' : 'Open inventory summary'}
-        aria-pressed={inventoryOpen}
-        onClick={onInventory}
-      >
-        <InventoryGlyph />
-      </button>
-      <button
-        type="button"
-        className={`fs-stack-btn${checklistOpen ? ' is-active' : ''}`}
-        aria-label="Task Level Checklist"
-        aria-pressed={checklistOpen}
-        onClick={onChecklist}
-      >
-        <ChecklistGlyph />
-      </button>
+      <CompanionButtons {...props} />
     </div>
   );
 }
