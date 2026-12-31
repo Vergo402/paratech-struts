@@ -433,9 +433,8 @@
 [data-theme='sunlight'] .fs-rollup-allrow .fs-rollup-cell.col-runner   { color: var(--status-runner-bg); }
 [data-theme='sunlight'] .fs-rollup-allrow .fs-rollup-cell.col-secured  { color: var(--status-secured-bg); }
 [data-theme='sunlight'] .fs-rollup-allrow .fs-rollup-cell.col-returned { color: var(--status-returned-bg); }
-/* Sunlight fallback (cont.) — org status dot, and drag-state inks
+/* Sunlight fallback (cont.) — the org drag-state inks
    are standalone -text ink too (WHITE in sunlight) → take the -bg. */
-[data-theme='sunlight'] .fs-org-node-dot { background: var(--status-secured-bg); box-shadow: 0 0 0 3px color-mix(in srgb, var(--status-secured-bg) 18%, transparent); }
 [data-theme='sunlight'] .fs-org-node.is-valid { border-color: var(--status-secured-bg); }
 [data-theme='sunlight'] .fs-org-node.is-splitting::after { border-top-color: var(--status-secured-bg); }
 [data-theme='sunlight'] .fs-org-gap.is-hot .fs-org-gap-bar { background: var(--status-secured-bg); }
@@ -833,9 +832,12 @@
   --org-gap: 22px; /* @kind size */
   /* Node card widths — fixed so every box in a tier is an even grid; named knobs so
      a retune happens once (were three raw literals). */
-  --org-node-w: 218px; /* @kind size */
-  --org-node-w-staff: 196px; /* @kind size */
-  --org-node-w-resource: 188px; /* @kind size */
+  /* 160 / 140: four reports side by side fit a 708px pane (768px tablet sheet, 1440px
+     laptop deck) with no sideways scroll, also when each has rigs stacked under it
+     (#545, #583). */
+  --org-node-w: 160px; /* @kind size */
+  --org-node-w-staff: 160px; /* @kind size */
+  --org-node-w-resource: 140px; /* @kind size */
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -844,6 +846,19 @@
 .fs-org-scroll {
   align-self: stretch;
   overflow-x: auto;
+}
+/* Scroll cue (#583): the side where more chart waits fades out (OrgChart sets these). */
+.fs-org-scroll[data-more-left] { --org-fade-l: 16px; }
+.fs-org-scroll[data-more-right] { --org-fade-r: 16px; }
+.fs-org-scroll[data-more-left],
+.fs-org-scroll[data-more-right] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--org-fade-l, 0px), #000 calc(100% - var(--org-fade-r, 0px)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--org-fade-l, 0px), #000 calc(100% - var(--org-fade-r, 0px)), transparent);
+}
+/* The sheet that holds the chart (below 1024px) is wider and taller than a list sheet. */
+.fs-sheet:has(.fs-org) {
+  max-width: 744px;
+  max-height: 88dvh;
 }
 .fs-org-tree {
   width: max-content;
@@ -856,13 +871,13 @@
   position: relative;
   display: grid;
   grid-template-columns: auto 1fr;
-  column-gap: var(--space-2);
+  column-gap: 6px;
   align-items: start;
   text-align: left;
   background: var(--surface-card);
   border: var(--stroke-width) solid var(--surface-stroke);
   border-radius: var(--radius-card);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2);
   width: var(--org-node-w);
   min-height: 64px;
   box-sizing: border-box;
@@ -876,18 +891,19 @@
   gap: 1px;
   min-width: 0;
 }
-/* status dot — assigned (secured green) vs staged (grey), on the title row */
+/* status dot — filled (ink) vs open (hollow ring), on the title row. Never a status hue:
+   green means Wood Shore Secured (DESIGN.md, the Fixed Status Rule). */
 .fs-org-node-dot {
+  box-sizing: border-box;
   width: 9px;
   height: 9px;
   margin-top: 5px;
   border-radius: 50%;
-  background: var(--status-secured-text);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--status-secured-text) 18%, transparent);
+  background: var(--text-primary);
 }
 .fs-org-node.is-unassigned .fs-org-node-dot {
-  background: var(--text-tertiary);
-  box-shadow: none;
+  background: transparent;
+  border: 2px solid var(--text-tertiary);
 }
 .fs-org-node-title {
   font: var(--type-body-medium);
@@ -926,7 +942,6 @@
   margin-top: 3px;
   font: var(--type-caption);
   color: var(--text-tertiary);
-  white-space: nowrap;
 }
 .fs-org-node-sps-n {
   font: var(--type-body-medium);
@@ -985,7 +1000,7 @@
   width: max-content;
   min-width: 100%;
   box-sizing: border-box;
-  padding: var(--space-4) var(--space-12) var(--space-6);
+  padding: var(--space-4) 4px var(--space-6);
 }
 /* the link SVG sits BEHIND the cards; pointer-events:none so it is transparent to the
    drag hit-test (elementFromPoint always finds a card/gap, never the lines). */
@@ -1021,7 +1036,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0 var(--space-2); /* sibling gap only; the connector band is added per nested level below */
+  padding: 0 4px; /* sibling gap only; the connector band is added per nested level below */
 }
 .fs-org-reports {
   position: relative;
@@ -1047,7 +1062,7 @@
   flex-direction: column;
   align-items: flex-start;
   padding-top: var(--org-gap); /* the band from the parent */
-  padding-left: var(--space-5); /* the spine gutter the SVG elbows cross */
+  padding-left: var(--space-2); /* the spine gutter the SVG elbows cross */
 }
 .fs-org-tree ul.fs-org-reports--stack > li {
   padding: var(--space-2) 0 var(--space-2) var(--space-4);
@@ -1080,25 +1095,49 @@
 /* org workspace actions (My role · full-screen) — live in the workspace header row
    on the Deck (#434 one-header-row) and above the chart inside the phone org Sheet. */
 .fs-org-head-actions {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 .fs-org-sheethead {
-  display: flex;
-  justify-content: flex-end;
   margin-bottom: var(--space-2);
 }
+.fs-org-sheethead .fs-org-head-actions {
+  justify-content: space-between;
+}
+/* My role, with the current role on it. The role shortens before anything else does. */
 .fs-org-myrole {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  text-align: left;
   border-radius: var(--radius-pill);
-  font: var(--type-caption);
-  padding: var(--space-2) var(--space-3);
+  padding: 0 var(--space-4);
+}
+.fs-org-myrole-k {
+  font: var(--type-label);
+  line-height: 1.2;
+}
+.fs-org-myrole-v {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-body-medium);
+  line-height: 1.2;
+  color: var(--text-primary);
 }
 /* Full-screen affordance — icon button matched to the My-role chip height. */
 .fs-org-fullscreen {
   flex: none;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1106,7 +1145,7 @@
   border: var(--stroke-width) solid var(--surface-stroke);
   border-radius: var(--radius-button);
   color: var(--text-secondary);
-  padding: var(--space-2);
+  padding: 0;
   cursor: pointer;
 }
 .fs-org-fullscreen:hover {
@@ -1130,9 +1169,12 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  /* The card is a drag surface, not a scroll surface — without this, the first touch
-     move hands the gesture to the browser (pan) and fires pointercancel, killing the
-     drag right after it lifts. Scroll the chart from the surrounding whitespace. */
+}
+/* A card that lifts on press-and-hold is a drag surface: without this lock, the first
+   touch move hands the gesture to the browser (pan) and fires pointercancel, killing the
+   drag right after it lifts. useOrgDragDrop scrolls the chart for a swipe on such a card.
+   Every other card (a viewer's, the IC's, a tablet card with a grip) scrolls natively. */
+.fs-org-node.is-holdable {
   touch-action: none;
 }
 
@@ -1142,7 +1184,7 @@
   top: 0;
   right: 0;
   height: 100%;
-  width: 24px;
+  width: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1161,7 +1203,7 @@
 }
 /* Leave room for the handle so it never overlaps the leader text. */
 .fs-org-node:has(.fs-org-grip) {
-  padding-right: calc(var(--space-3) + 24px);
+  padding-right: 24px;
 }
 
 /* Drag feedback — green "secured" hue for valid drops (never the gold accent, which
@@ -1259,7 +1301,7 @@
   color: var(--status-runner-text); /* subordinate = orange */
 }
 
-/* Roster strip — apparatus chips dragged onto a card to assign. */
+/* Roster strip — apparatus chips: tap to assign from a list, or drag onto a card. */
 .fs-org-roster {
   align-self: stretch;
   display: flex;
@@ -1269,18 +1311,30 @@
   padding-bottom: var(--space-3);
   border-bottom: var(--stroke-width) solid var(--surface-stroke);
 }
+/* Phone: one row that scrolls sideways, so a long roster never pushes the chart away. */
+@media (max-width: 767px) {
+  .fs-org-roster {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
 .fs-org-roster-label {
+  flex: none;
   font: var(--type-caption);
   color: var(--text-tertiary);
 }
 .fs-org-roster-chip {
   display: inline-flex;
   align-items: center;
+  flex: none;
   gap: var(--space-1);
-  font: var(--type-caption);
+  min-height: 44px;
+  max-width: 100%;
+  font: var(--type-body);
+  color: var(--text-primary);
   border-radius: var(--radius-pill);
-  padding: var(--space-1) var(--space-3);
-  cursor: grab;
+  padding: 0 var(--space-4);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -1405,6 +1459,37 @@
 }
 .fs-org--readonly .fs-org-node {
   cursor: default;
+}
+.fs-org-zoom {
+  position: absolute;
+  z-index: 2;
+  right: var(--space-3);
+  bottom: max(var(--space-6), env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface-card);
+  border: var(--stroke-width) solid var(--surface-stroke);
+  border-radius: var(--radius-button);
+}
+.fs-org-zoom button {
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  font: var(--type-body-medium);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.fs-org-zoom button + button {
+  border-top: var(--stroke-width) solid var(--surface-stroke);
+}
+.fs-org-zoom button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
 }
 .fs-org-full-close {
   position: absolute;
@@ -1861,6 +1946,20 @@
 .fs-assign-sub {
   display: block;
   font: var(--type-caption);
+  color: var(--text-tertiary);
+}
+.fs-assign-sub--on {
+  color: var(--accent);
+}
+.fs-assign-holder {
+  flex: none;
+  max-width: 45%;
+  text-align: right;
+  font: var(--type-caption);
+  color: var(--text-primary);
+}
+.fs-assign-holder.is-unassigned {
+  font-style: italic;
   color: var(--text-tertiary);
 }
 .fs-myrole-note {

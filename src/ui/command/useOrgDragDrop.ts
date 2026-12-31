@@ -7,14 +7,16 @@ import { planDrop, dropActionText, type DropConfirm } from './planDrop';
 
 // Drag-and-drop controller for the command org chart (#323). One state machine drives
 // BOTH dragging a position card and dragging a roster chip. Pickup is surface-adaptive
-// (ADR-032): a grab handle on desktop (drag starts immediately), press-and-hold OR drag
-// on the card body on phone (a quick tap still opens the node sheet). Hand-rolled Pointer
+// (ADR-032): a grab handle on desktop (drag starts immediately), press-and-hold on the
+// card body on phone. A quick tap opens the node sheet, and a swipe before the hold arms
+// scrolls the chart (#583; #367 lifted the card on that swipe). Hand-rolled Pointer
 // Events — the proven Slider/FloatingPanel idiom (setPointerCapture + touch-action) —
 // so no dnd dependency. Drag is an ADDITIVE enhancement: the node-sheet Move… buttons
 // stay the keyboard/AT path, and every drop commits the SAME core events.
 
-const HOLD_MS = 180; //     press-and-hold before a body lift (phone)
-const MOVE_BUDGET = 8; //   finger travel that turns a press into a drag (and the tap tolerance)
+const HOLD_MS = 250; //     press-and-hold before a body lift (touch) — long enough to tell a swipe from a hold
+const MOVE_BUDGET = 10; //  finger travel a press may drift before it is a swipe (and the tap tolerance)
+const CLICK_GRACE_MS = 400; // how long after a drag or swipe its trailing click is swallowed
 const ARM_MOVE = 3; //      px before an immediate (grip/chip) drag shows its ghost
 // ponytail: fixed band/speed — wire to settings only if a field user asks for it.
 const EDGE_BAND = 56; //    px from a scroller's edge where drag auto-pan begins
@@ -114,6 +116,12 @@ export function edgeStep(pos: number, lo: number, hi: number): number {
   return 0;
 }
 
+function scrollParentX(el: HTMLElement): HTMLElement | null {
+  for (let n: HTMLElement | null = el.parentElement; n; n = n.parentElement) {
+    if (/auto|scroll|overlay/.test(getComputedStyle(n).overflowX) && n.scrollWidth > n.clientWidth) return n;
+  }
+  return null;
+}
 function scrollsY(el: HTMLElement): boolean {
   const oy = getComputedStyle(el).overflowY;
   return (oy === 'auto' || oy === 'scroll' || oy === 'overlay') && el.scrollHeight > el.clientHeight;
@@ -132,10 +140,12 @@ export interface OrgDragApi {
   confirm: DropConfirm | null;
   resolveConfirm(ok: boolean): void;
   /** Start a position-card drag. `immediate` (desktop grip) lifts on first move;
-   *  otherwise (phone body) it press-and-holds, and a tap opens the node sheet. */
+   *  otherwise (phone body) it press-and-holds, a tap opens the node sheet, and a
+   *  swipe scrolls the chart. */
   startNode(e: React.PointerEvent, id: string, immediate: boolean): void;
+  /** Mouse: lifts on first move. Touch: press-and-hold, and a swipe scrolls. */
   startChip(e: React.PointerEvent, resource: OrgResourceRef): void;
-  /** True (once) right after a drag, so the node button's onClick swallows the
+  /** True right after a drag or swipe, so the node button's onClick swallows the
    *  trailing synthetic click instead of opening the sheet. */
   consumeClick(): boolean;
   roleFor(id: string): 'source' | 'valid' | 'blocked' | null;
@@ -154,6 +164,8 @@ interface PressState {
   onTap?: () => void;
   armed: boolean;
   holdTimer: number | null;
+  /** Set when the press became a swipe: the scrollers it moves + the last point. */
+  pan: { x: HTMLElement | null; y: HTMLElement | null; lastX: number; lastY: number } | null;
 }
 
 export function useOrgDragDrop(opts: {
@@ -182,7 +194,7 @@ export function useOrgDragDrop(opts: {
   const press = useRef<PressState | null>(null);
   const dragRef = useRef<OrgDrag | null>(null); // synchronous mirror for pointerup
   const rafRef = useRef<number | null>(null);
-  const suppressClick = useRef(false);
+  const suppressClickUntil = useRef(0);
   const edgeRaf = useRef<number | null>(null); //          auto-pan loop while a drag hugs an edge
   const lastPt = useRef({ x: 0, y: 0 }); //                latest pointer client coords (for the pan loop)
   const hScroller = useRef<HTMLElement | null>(null); //   horizontal scroll box (.fs-org-scroll)
@@ -196,6 +208,9 @@ export function useOrgDragDrop(opts: {
   function cleanup() {
     const st = press.current;
     if (st?.holdTimer != null) clearTimeout(st.holdTimer);
+    // A time limit, not a flag: touch often sends no trailing click, and a flag left
+    // set would swallow the next real tap.
+    if (st?.armed || st?.pan) suppressClickUntil.current = Date.now() + CLICK_GRACE_MS;
     if (st?.armed) {
       try {
         st.captureEl.releasePointerCapture(st.pointerId);
@@ -268,7 +283,6 @@ export function useOrgDragDrop(opts: {
       clearTimeout(st.holdTimer);
       st.holdTimer = null;
     }
-    suppressClick.current = true; // swallow the click that trails this gesture
     tapHaptic();
     try {
       st.captureEl.setPointerCapture(st.pointerId);
@@ -345,12 +359,19 @@ export function useOrgDragDrop(opts: {
     if (!st.armed) {
       if (st.mode === 'immediate') {
         if (Math.abs(dx) > ARM_MOVE || Math.abs(dy) > ARM_MOVE) arm(e.clientX, e.clientY);
-      } else if (Math.hypot(dx, dy) > MOVE_BUDGET) {
-        // A deliberate drag from the card body lifts it — no dead-still hold required.
-        // The card is touch-action:none, so a touch here never scrolls the chart anyway
-        // (the chart pans from surrounding whitespace). The hold timer still arms a press
-        // that never moves; a quick tap (released under MOVE_BUDGET) still opens the sheet.
-        arm(e.clientX, e.clientY);
+      } else if (st.pan || Math.hypot(dx, dy) > MOVE_BUDGET) {
+        // A swipe. The card is touch-action:none (a native pan would cancel a later
+        // drag), so the browser scrolls nothing here and we move the scrollers.
+        // shortcut: no glide after the finger lifts, add one if a field user asks.
+        if (!st.pan) {
+          if (st.holdTimer != null) clearTimeout(st.holdTimer);
+          st.holdTimer = null;
+          st.pan = { x: scrollParentX(st.captureEl), y: scrollParentY(st.captureEl), lastX: st.startX, lastY: st.startY };
+        }
+        if (st.pan.x) st.pan.x.scrollLeft -= e.clientX - st.pan.lastX;
+        if (st.pan.y) st.pan.y.scrollTop -= e.clientY - st.pan.lastY;
+        st.pan.lastX = e.clientX;
+        st.pan.lastY = e.clientY;
       }
       return;
     }
@@ -369,7 +390,7 @@ export function useOrgDragDrop(opts: {
     if (st.armed) {
       const t = dragRef.current?.target ?? null;
       if (t) void commitDrop(t, st.source);
-    } else if (st.mode === 'hold' && Math.hypot(e.clientX - st.startX, e.clientY - st.startY) < MOVE_BUDGET) {
+    } else if (st.mode === 'hold' && !st.pan && Math.hypot(e.clientX - st.startX, e.clientY - st.startY) < MOVE_BUDGET) {
       st.onTap?.();
     }
     cleanup();
@@ -419,6 +440,7 @@ export function useOrgDragDrop(opts: {
       onTap,
       armed: false,
       holdTimer: null,
+      pan: null,
     };
     press.current = st;
     window.addEventListener('pointermove', onWinMove);
@@ -440,12 +462,8 @@ export function useOrgDragDrop(opts: {
     confirm,
     resolveConfirm: (ok) => void resolveConfirm(ok),
     startNode: (e, id, immediate) => beginPress(e, { kind: 'node', id }, immediate ? 'immediate' : 'hold', () => onOpenRef.current(id)),
-    startChip: (e, resource) => beginPress(e, { kind: 'chip', resource }, 'immediate'),
-    consumeClick: () => {
-      if (!suppressClick.current) return false;
-      suppressClick.current = false;
-      return true;
-    },
+    startChip: (e, resource) => beginPress(e, { kind: 'chip', resource }, e.pointerType === 'mouse' ? 'immediate' : 'hold'),
+    consumeClick: () => Date.now() < suppressClickUntil.current,
     roleFor: (id) => {
       if (!drag) return null;
       if (drag.source.kind === 'node' && drag.source.id === id) return 'source';

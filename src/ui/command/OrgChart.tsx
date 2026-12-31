@@ -1,12 +1,13 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { OrgPositions } from '@core/schema';
 import { rootPosition } from '@core/org';
 import { Button, Modal } from '@ui/primitives';
-import { useOrg, useIsIC, useOrgShorePointCounts } from '@ui/hooks';
+import { useCommandSelf, useIsIC, useMyRole, useOrg, useOrgShorePointCounts } from '@ui/hooks';
 import { MyRoleSheet } from './MyRoleSheet';
 import { RosterStrip } from './RosterStrip';
 import { OrgDragLayer } from './OrgDragLayer';
-import { OrgConnectors, offsetWithin } from './OrgConnectors';
+import { OrgConnectors } from './OrgConnectors';
+import { orgFocusX } from './orgFocus';
 import { useOrgDragDrop } from './useOrgDragDrop';
 import { OrgFullScreen } from './OrgFullScreen';
 import { SubTree } from './OrgTree';
@@ -20,12 +21,21 @@ import { SubTree } from './OrgTree';
  */
 export function OrgWorkspaceActions() {
   const positions = useOrg();
+  const { selfKey } = useCommandSelf();
+  const myRoleId = useMyRole(selfKey ?? undefined);
+  const myRole = myRoleId ? positions[myRoleId] : undefined;
   const [myRoleOpen, setMyRoleOpen] = useState(false);
   const [fullOpen, setFullOpen] = useState(false);
   return (
     <div className="fs-org-head-actions">
       <button type="button" className="fs-org-myrole" onClick={() => setMyRoleOpen(true)}>
-        My role
+        {myRole ? (
+          <>
+            <span className="fs-org-myrole-k">My role</span> <span className="fs-org-myrole-v">{myRole.title}</span>
+          </>
+        ) : (
+          <span className="fs-org-myrole-v">Set my role</span>
+        )}
       </button>
       <button type="button" className="fs-org-fullscreen" aria-label="Full screen" onClick={() => setFullOpen(true)}>
         <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -49,9 +59,12 @@ export function OrgWorkspaceActions() {
  */
 export function OrgChart({
   onOpenNode,
+  openNodeId,
 }: {
   /** Tap a node → the node panel (owned by SitStat so the desktop dock sits beside the board). */
   onOpenNode: (id: string) => void;
+  /** The position whose panel is open, from the chart or from the rail. */
+  openNodeId: string | null;
 }) {
   const positions: OrgPositions = useOrg();
   const root = rootPosition(positions);
@@ -67,20 +80,50 @@ export function OrgChart({
   const dnd = useOrgDragDrop({ positions, isIC, containerRef, onOpenNode });
 
   const rootId = root?.id;
-  // Center-on-IC (#373): open the chart scrolled so the Incident Commander sits in the
-  // middle, not jammed at the left edge. Once, after first layout (root id is stable
-  // for an operation — we deliberately don't re-center on every structural edit).
+  // Centering: the chart opens on the IC (#373), and moves to a position when its panel
+  // opens, so a docked panel never pushes that card out of view (#583). It runs again only
+  // when the pane WIDTH changes (dock, rotation), never on a structural edit. The last
+  // target is kept, so closing the panel does not jump the chart back to the IC.
+  const focusId = useRef<string | null>(null);
   useLayoutEffect(() => {
     const scroll = scrollRef.current;
     const canvas = canvasRef.current;
     if (!scroll || !canvas || !rootId) return;
-    const raf = requestAnimationFrame(() => {
-      const rootEl = canvas.querySelector<HTMLElement>(`[data-org-node="${rootId}"]`);
-      if (!rootEl) return;
-      const { x } = offsetWithin(rootEl, canvas);
-      scroll.scrollLeft = x + rootEl.offsetWidth / 2 - scroll.clientWidth / 2;
-    });
-    return () => cancelAnimationFrame(raf);
+    if (openNodeId) focusId.current = openNodeId;
+    let width = -1;
+    const center = () => {
+      if (scroll.clientWidth === width) return;
+      width = scroll.clientWidth;
+      scroll.scrollLeft = orgFocusX(canvas, focusId.current, width) - width / 2;
+    };
+    const raf = requestAnimationFrame(center);
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(center);
+    ro?.observe(scroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro?.disconnect();
+    };
+  }, [rootId, openNodeId]);
+
+  // Scroll cue (#583): fade the side where more chart waits. Set on the element, so a
+  // scroll does not re-render the tree.
+  useEffect(() => {
+    const scroll = scrollRef.current;
+    const canvas = canvasRef.current;
+    if (!scroll || !canvas) return;
+    const mark = () => {
+      scroll.toggleAttribute('data-more-left', scroll.scrollLeft > 2);
+      scroll.toggleAttribute('data-more-right', scroll.scrollLeft + scroll.clientWidth < scroll.scrollWidth - 2);
+    };
+    mark();
+    scroll.addEventListener('scroll', mark, { passive: true });
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(mark);
+    ro?.observe(scroll);
+    ro?.observe(canvas);
+    return () => {
+      scroll.removeEventListener('scroll', mark);
+      ro?.disconnect();
+    };
   }, [rootId]);
 
   if (!root) return null;

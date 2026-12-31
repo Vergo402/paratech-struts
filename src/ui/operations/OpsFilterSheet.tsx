@@ -1,5 +1,6 @@
-import { type RefObject } from 'react';
+import { useState, type RefObject } from 'react';
 import { PickerSurface } from '@ui/primitives';
+import { MyRoleSheet } from '@ui/command';
 import { divisionLabel } from '@core/operation';
 import { ViewToggle, type BoardLayout } from './ViewToggle';
 
@@ -103,6 +104,7 @@ export function OpsFilterSheet(props: OpsFilterSheetProps) {
     hasActiveFilters, onClearAll,
     mineOn, mineAvailable, myRoleTitle, onMine,
   } = props;
+  const [roleOpen, setRoleOpen] = useState(false);
 
   const sortOptions =
     layout === 'list'
@@ -119,6 +121,7 @@ export function OpsFilterSheet(props: OpsFilterSheetProps) {
         ] as const);
 
   return (
+    <>
     <PickerSurface open={open} onClose={onClose} title={onLayout ? 'Layout & Filters' : 'Filters & sort'} anchor={anchor}>
       <div className="fs-filtsheet">
         {onLayout && (
@@ -145,6 +148,25 @@ export function OpsFilterSheet(props: OpsFilterSheetProps) {
             onSelect={() => onMine(true)}
           />
         </Section>
+        {/* Once Mine works, a tap on it only filters, so the role needs its own row (#583). */}
+        {myRoleTitle && (
+          <button
+            type="button"
+            className="fs-filtsheet-row fs-filtsheet-role"
+            onClick={() => {
+              onClose();
+              setRoleOpen(true);
+            }}
+          >
+            <span>
+              Change my role
+              <span className="fs-filtsheet-sub">Now: {myRoleTitle}</span>
+            </span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
 
         {/* Sort — spatial views (Division) order themselves, so no Sort there. */}
         {layout !== 'division' && (
@@ -218,5 +240,7 @@ export function OpsFilterSheet(props: OpsFilterSheetProps) {
         </button>
       </div>
     </PickerSurface>
+    {roleOpen && <MyRoleSheet open onClose={() => setRoleOpen(false)} />}
+    </>
   );
 }

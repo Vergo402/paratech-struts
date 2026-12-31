@@ -395,6 +395,14 @@
 .fs-filtsheet-row:focus-visible { outline-offset: -2px; }
 .fs-filtsheet-row.is-selected { color: var(--accent); }
 .fs-filtsheet-row.is-selected svg { color: var(--accent); }
+.fs-filtsheet-role {
+  width: 100%;
+  min-height: 56px;
+}
+.fs-filtsheet-role svg {
+  flex: none;
+  color: var(--text-secondary);
+}
 .fs-filtsheet-clear {
   margin-top: var(--space-2);
   min-height: 44px;

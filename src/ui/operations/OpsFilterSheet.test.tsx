@@ -2,7 +2,11 @@
 import { createRef } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { OpsFilterSheet, type OpsFilterSheetProps } from './OpsFilterSheet';
+
+// The My role sheet this surface opens has its own test (OrgChart.test.tsx).
+vi.mock('@ui/command', () => ({ MyRoleSheet: () => <p>My role sheet</p> }));
 
 function renderSheet(over: Partial<OpsFilterSheetProps>) {
   const noop = vi.fn();
@@ -60,5 +64,23 @@ describe('OpsFilterSheet: why Mine is not available', () => {
     expect(mine).toHaveTextContent('points');
     expect(mine).toHaveTextContent('You: Rescue Group Supervisor.');
     expect(mine).not.toHaveTextContent('Tap to change');
+  });
+});
+
+// #583 A2-15: with a role set and Mine available, the board had no way to change the role.
+describe('OpsFilterSheet: Change my role', () => {
+  it('a set role can be changed, also when Mine is available', async () => {
+    const onClose = vi.fn();
+    const onMine = vi.fn();
+    renderSheet({ myRoleTitle: 'Rescue Group Supervisor', mineAvailable: true, onClose, onMine });
+    await userEvent.click(screen.getByRole('button', { name: /Change my role.*Rescue Group Supervisor/ }));
+    expect(onClose).toHaveBeenCalled();
+    expect(onMine).not.toHaveBeenCalled();
+    expect(screen.getByText('My role sheet')).toBeInTheDocument();
+  });
+
+  it('no role: the Mine row asks for it, so there is no second row', () => {
+    renderSheet({});
+    expect(screen.queryByText('Change my role')).toBeNull();
   });
 });

@@ -9,7 +9,8 @@ export interface Transform {
   y: number;
 }
 
-export const MIN_SCALE = 0.4;
+export const MIN_SCALE = 0.2; // below the fit of a large chart, so Fit then zoom never jumps
+export const READABLE_SCALE = 0.92; // holder names at 11px
 export const MAX_SCALE = 4;
 export const IDENTITY: Transform = { scale: 1, x: 0, y: 0 };
 
@@ -41,4 +42,16 @@ export function fitTransform(cw: number, ch: number, vw: number, vh: number): Tr
   if (cw <= 0 || ch <= 0) return IDENTITY;
   const scale = Math.min(1, vw / cw, vh / ch);
   return { scale, x: (vw - cw * scale) / 2, y: (vh - ch * scale) / 2 };
+}
+
+/**
+ * Opening view: the whole chart when that is readable. Otherwise the readable scale,
+ * centered on `focusX` (content px — the Incident Commander and staff), below `top`
+ * (viewport px the Close button takes). Fit still shows the whole chart (#583).
+ */
+export function openTransform(cw: number, ch: number, vw: number, vh: number, focusX: number, top: number): Transform {
+  const fit = fitTransform(cw, ch, vw, vh);
+  if (fit.scale >= READABLE_SCALE) return fit;
+  const scale = READABLE_SCALE;
+  return { scale, x: vw / 2 - focusX * scale, y: Math.max(top, (vh - ch * scale) / 2) };
 }
