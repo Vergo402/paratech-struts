@@ -21,6 +21,7 @@ const mockEmit = vi.fn();
 let positions: OrgPositions;
 let apparatusRoster: Apparatus[];
 let shorePoints: ShorePoint[];
+let members: { id: string; displayName: string }[] = [];
 
 vi.mock('./useOrgCommit', () => ({ useOrgCommit: () => mockEmit }));
 // The ICS-201 brief pulls its own hook graph (SitStat) — not under test here.
@@ -28,7 +29,7 @@ vi.mock('./ICS201Brief', () => ({ ICS201Brief: () => null }));
 vi.mock('@ui/hooks', () => ({
   useOperation: () => ({ id: 'op1' }),
   useOrg: () => positions,
-  useRoster: () => [],
+  useRoster: () => members,
   useApparatus: () => ({ roster: apparatusRoster, add: vi.fn(), remove: vi.fn() }),
   useShorePoints: () => shorePoints,
 }));
@@ -81,6 +82,7 @@ function sp(overrides: Partial<ShorePoint>): ShorePoint {
 beforeEach(() => {
   mockEmit.mockReset().mockResolvedValue(undefined);
   positions = seed();
+  members = [];
   apparatusRoster = [ENGINE, BATTALION, RESCUE];
   shorePoints = [sp({ assignedResource: RESCUE.name })];
 });
@@ -205,5 +207,61 @@ describe('TransferCommand — the pick is the Safety Officer', () => {
     expect(screen.queryByText(/assign a new one/)).toBeNull();
     await user.type(screen.getByLabelText('Transfer to someone new'), 'lt. okafor');
     expect(screen.getByText(/is the Safety Officer/)).toBeInTheDocument();
+  });
+});
+
+describe('TransferCommand — order, labels and focus (#582, #546)', () => {
+  const MEMBERS = [
+    { id: 'acc-b', displayName: 'Chief Brooks' },
+    { id: 'acc-c', displayName: 'Lt. Chen' },
+  ];
+  const follows = (a: HTMLElement, b: HTMLElement) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it('lists a rig whose struts are in use, and says so', () => {
+    shorePoints = [
+      sp({ status: 'secured', deployedBom: [{ role: 'strut', source: BATTALION.name, inventoryId: 'inv-1' }] as ShorePoint['deployedBom'] }),
+    ];
+    render(<TransferCommand open onClose={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /Battalion 1/ })).toHaveTextContent('Equipment in use');
+  });
+
+  it('a member row shows their position or nothing, never "signed in"', () => {
+    members = MEMBERS;
+    const id = defaultPositionId('op1', 'rescue');
+    positions = { ...positions, [id]: { ...positions[id]!, assignedResources: [{ ref: 'account', value: 'acc-c', label: 'Lt. Chen' }] } };
+    render(<TransferCommand open onClose={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /Lt\. Chen/ })).toHaveTextContent('Rescue Group Supervisor');
+    expect(screen.getByRole('button', { name: /Chief Brooks/ })).toHaveTextContent(/^Chief Brooks$/);
+    expect(screen.queryByText(/signed in/)).toBeNull();
+  });
+
+  it('rigs lead when there are any; an empty rig section drops below the members', () => {
+    members = MEMBERS;
+    const { unmount } = render(<TransferCommand open onClose={vi.fn()} />);
+    expect(follows(screen.getByText('Apparatus on scene'), screen.getByText('Department members'))).toBe(true);
+    unmount();
+    positions = seedOrgState('op1', 'dev-1').positions;
+    shorePoints = [];
+    render(<TransferCommand open onClose={vi.fn()} />);
+    expect(follows(screen.getByText('Department members'), screen.getByText('Apparatus on scene'))).toBe(true);
+  });
+
+  it('opens on the first recipient, and never on the name field', () => {
+    const { unmount } = render(<TransferCommand open onClose={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /Engine 1/ })).toHaveFocus();
+    unmount();
+    positions = seedOrgState('op1', 'dev-1').positions;
+    shorePoints = [];
+    render(<TransferCommand open onClose={vi.fn()} />);
+    expect(screen.getByRole('dialog')).toHaveFocus();
+  });
+
+  it('the locked button says why, until someone is picked', async () => {
+    const user = userEvent.setup();
+    render(<TransferCommand open onClose={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Hand over command' })).toBeDisabled();
+    expect(screen.getByText('Pick who takes command')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Engine 1/ }));
+    expect(screen.queryByText('Pick who takes command')).toBeNull();
   });
 });

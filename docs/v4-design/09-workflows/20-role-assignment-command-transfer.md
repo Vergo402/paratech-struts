@@ -219,6 +219,11 @@ Safety Officer, open-hazard count, shore-point status counts** — pulled from t
 operation with **no manual entry** at transfer time. The doctrine-expanded ICS-201 fields (objectives
 narrative, etc.) ship v4.1; the v4.0 brief is genuinely useful, never a complete-looking blank.
 
+**The recipient list (2026-12-28, [#582](https://github.com/Vergo402/paratech-struts/issues/582)).** Rigs on scene come
+first; with none, that section moves below the department members. A member row shows the person's position or
+nothing: the app has no presence data, so it no longer says "signed in". The locked button gives its reason, "Pick who
+takes command". Focus opens on the first recipient ([#546](https://github.com/Vergo402/paratech-struts/issues/546)).
+
 ⇩ initiates → role-history "initiated" event; command stays with the outgoing IC → `[Transfer Pending]`
 
 ---
@@ -240,6 +245,8 @@ While **Pending**, command has **not** moved — the outgoing IC is still the IC
 sees a prominent **pending-acceptance** state when they open the app (a visible state, **never a push** —
 Principle 10; the verbal "you have command / I have command" happens on the radio, the app records it).
 
+- **The incoming card carries the live brief**, directly below Accept / Decline, so the action stays on the first screen
+  (2026-12-28, #582). A coded card shows it after the right code.
 - **Incoming IC taps Accept →** command **moves**; the role-history logs the **completed two-party
   handshake** (initiated-by Reyes → accepted-by Okafor, both timestamped); the gold accent underline
   follows the new IC.
@@ -248,7 +255,7 @@ Principle 10; the verbal "you have command / I have command" happens on the radi
 
 **Same-device hand-over ([#401](https://github.com/Vergo402/paratech-struts/issues/401), 2026-07-01).**
 When the incoming commander is a **named individual** (not a device ref), the outgoing IC's pending card
-*also* offers the accept — below Cancel, behind a hairline: heading **"Accepting on this device?"**,
+*also* offers the accept — above Cancel since 2026-12-28 (#582: on a phone it sat under the tab bar), behind a hairline: heading **"Accepting on this device?"**,
 sub-line **"Give the briefing, then hand this device to {name}."**, gold button **"{name}: Accept
 command"**, footnote **"Records the transfer — time, from, and to."** The verbal handshake and briefing
 still happen out loud; the tablet changes hands, and the tap records the same `CommandTransferAccepted`

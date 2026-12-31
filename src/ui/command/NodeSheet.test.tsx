@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
-import { seedOrgState } from '@core/org';
+import { seedOrgState, defaultPositionId } from '@core/org';
 import type { FieldShoreEvent } from '@core/schema';
 import { NodeSheet } from './NodeSheet';
 
@@ -21,9 +22,9 @@ vi.mock('@ui/hooks', () => ({
   useOrg: () => positions,
   useOperation: () => ({ id: 'op1', name: 'Test Op' }),
   useRoleHistory: () => ({ events: EVENTS, outcomes, deviceUid: 'dev-1' }),
-  useApparatus: () => ({ roster: [] }),
+  useApparatus: () => ({ roster: [{ id: 'app-r2', name: 'Rescue 2' }] }),
   useShorePoints: () => [],
-  useRoster: () => [],
+  useRoster: () => [{ id: 'acc-b', displayName: 'Chief Brooks' }],
 }));
 
 describe('NodeSheet — role history (#499)', () => {
@@ -34,5 +35,25 @@ describe('NodeSheet — role history (#499)', () => {
     expect(lost).toHaveClass('fs-node-hist-line--no-effect');
     expect(screen.getByText(/Command transfer accepted/)).not.toHaveClass('fs-node-hist-line--no-effect');
     expect(screen.queryByText(/initiated.*no effect/)).toBeNull();
+  });
+});
+
+describe('NodeSheet — assign a person or apparatus (#582 A2-5)', () => {
+  const order = async (key: 'ops' | 'safety' | 'rescue') => {
+    const user = userEvent.setup();
+    const { unmount } = render(<NodeSheet positionId={defaultPositionId('op1', key)} isIC onClose={() => {}} />);
+    await user.click(screen.getByRole('button', { name: 'Assign person or apparatus' }));
+    const rig = screen.getByRole('button', { name: /Rescue 2/ });
+    const spot = (e: HTMLElement) => (rig.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING ? 'after rigs' : 'before rigs');
+    const got = [spot(screen.getByRole('button', { name: /Chief Brooks/ })), spot(screen.getByLabelText('Add individual'))];
+    expect(screen.queryByText('signed in')).toBeNull();
+    unmount();
+    return got;
+  };
+
+  it('people first for the Operations Section Chief and Safety Officer; rigs first elsewhere', async () => {
+    expect(await order('ops')).toEqual(['before rigs', 'before rigs']);
+    expect(await order('safety')).toEqual(['before rigs', 'before rigs']);
+    expect(await order('rescue')).toEqual(['after rigs', 'after rigs']);
   });
 });

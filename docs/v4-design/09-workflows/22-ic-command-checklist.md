@@ -137,7 +137,8 @@ reverse of a reversible attestation, not a destructive act.
 │  ICS-201 Briefing                 │
 │──────────────────────────────────│
 │  Cascade Building Fire · OP 1     │  ← op name (live)
-│  Elapsed 02:41 · IC Capt. Reyes   │  ← elapsed + current IC (live)
+│  Operation time 2h 41m            │  ← since the operation started (live)
+│  Incident Commander · Capt. Reyes │  ← (live)
 │  Safety Officer · Lt. Cho         │  ← (live)
 │  Open hazards · 2                 │  ← count, then the worst three by
 │   HIGH Structural · Div 1, side B │     severity, type and place (live)

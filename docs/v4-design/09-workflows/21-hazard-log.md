@@ -145,7 +145,7 @@ its severity sort position.
 **Change severity (2026-12-27, [#579](https://github.com/Vergo402/paratech-struts/issues/579) A2-12).** An open
 hazard also offers **Change severity**: pick Low / Medium / High, then **Save severity**. The pick alone
 commits nothing. Saving logs `HazardSeverityChanged`; the badge, the sort order and the shore-point cards
-follow, and the detail names the last change ("Severity changed from MED 3:30 PM · …"). A mitigated hazard
+follow, and the detail names the last change ("Severity changed from MED 15:30 · …"). A mitigated hazard
 must be reopened first. A change that crosses a peer's mitigate still applies, so a raise is never lost. A
 device on a build older than this event keeps the old severity until it updates.
 

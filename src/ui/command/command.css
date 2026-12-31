@@ -82,6 +82,7 @@
 .fs-node-back:focus-visible,
 .fs-rollup-divbtn:focus-visible,
 .fs-assign-row:focus-visible,
+.fs-cmd-staff-row--press:focus-visible,
 .fs-xfer-cancel:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -101,11 +102,16 @@
    alone; amber remains the only colored state. */
 .fs-cmd-op {
   flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto; /* text · chevron — it is a button, so it looks like one */
+  column-gap: var(--space-2);
+  align-items: center;
   min-width: 6.5rem;
+  min-height: 56px;
   appearance: none;
   font: inherit;
   cursor: pointer;
-  text-align: center;
+  text-align: left;
   background: var(--surface-card);
   border: var(--stroke-width) solid var(--surface-stroke);
   border-radius: var(--radius-card);
@@ -117,6 +123,18 @@
   font: var(--type-mono);
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
+}
+.fs-cmd-op > * {
+  grid-column: 1;
+}
+.fs-cmd-op > svg {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  color: var(--text-secondary);
+}
+.fs-cmd-op-due {
+  font: var(--type-caption);
+  color: var(--status-waiting-text);
 }
 .fs-cmd-op:hover {
   border-color: color-mix(in srgb, var(--text-secondary) 55%, transparent);
@@ -224,6 +242,33 @@
 }
 .fs-cmd-staff-row:last-child {
   border-bottom: 0;
+}
+/* Operations Section Chief / Safety Officer rows open their position (#582 A2-5). */
+.fs-cmd-staff-row--press {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 56px;
+  appearance: none;
+  background: none;
+  border-width: 0 0 var(--stroke-width);
+  text-align: left;
+  cursor: pointer;
+}
+.fs-cmd-staff-row--press:active {
+  background: var(--surface-card-hover);
+}
+.fs-cmd-staff-row--press:focus-visible {
+  outline-offset: -2px; /* inside the row: the Deck's rail scrolls and would clip it */
+}
+.fs-cmd-staff-row--press > svg {
+  flex: none;
+  color: var(--text-secondary);
+}
+.fs-cmd-staff-main {
+  flex: 1;
+  min-width: 0;
 }
 .fs-cmd-staff-row--ic {
   display: flex;
@@ -410,6 +455,10 @@
   padding-top: var(--space-2);
   font: var(--type-body);
   color: var(--text-primary);
+}
+.fs-cmd-roster-note {
+  font: var(--type-caption);
+  color: var(--text-secondary);
 }
 .fs-cmd-roster-empty,
 .fs-cmd-roster-more {
@@ -602,7 +651,9 @@
 /* ===== Command Deck (desktop ≥1024px, JS-gated render) ==================== */
 .fs-cmd-deck {
   display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
+  /* 376px: the By-Division table at three-digit totals (360) plus a classic 15px scroll
+     bar, so Total is never cut (#582 A2-13). */
+  grid-template-columns: 376px minmax(0, 1fr);
   gap: var(--space-5);
   align-items: start;
   padding: var(--space-4) 0;
@@ -1444,7 +1495,7 @@
 }
 
 /* Hand-the-tablet accept (#401) — single-device completion of the ADR-021 handshake.
-   Lives inside the outgoing pending card below Cancel, behind a hairline. */
+   Lives inside the outgoing pending card above Cancel, behind a hairline. */
 .fs-cmd-xfer-handover {
   display: flex;
   flex-direction: column;
@@ -1466,11 +1517,27 @@
 }
 /* Sunlight renders the pending card as a SOLID banner fill (--status-cutting-bg
    #92400E, ADR-011 Addendum 2) — the neutral text tokens vanish on it; use the
-   banner's tuned foreground (white, 7.09:1) for the hand-over text there. */
+   banner's tuned foreground (white, 7.09:1) for the hand-over text and Cancel there. */
+[data-theme='sunlight'] .fs-cmd-xfer--pending > .fs-button--tertiary,
 [data-theme='sunlight'] .fs-cmd-xfer-handover-head,
 [data-theme='sunlight'] .fs-cmd-xfer-handover .fs-cmd-xfer-sub,
 [data-theme='sunlight'] .fs-cmd-xfer-footnote {
   color: var(--status-cutting-text);
+}
+
+/* Pressed Cancel fills light in Sunlight, so its ink goes dark for that moment. */
+[data-theme='sunlight'] .fs-cmd-xfer--pending > .fs-button--tertiary:active {
+  color: var(--text-primary);
+}
+
+/* The brief inside the accept card — a section of that card, not a card in a card. */
+.fs-cmd-xfer .fs-201 {
+  margin-top: var(--space-1);
+  padding: var(--space-3) 0 0;
+  background: none;
+  border-width: var(--stroke-width) 0 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* .fs-sr-only lives in primitives.css (promoted #434 Stage 2c). */
@@ -1495,7 +1562,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: max(var(--space-3), env(safe-area-inset-top)) var(--space-4) var(--space-3);
+  padding: max(6px, env(safe-area-inset-top)) var(--space-4) 6px; /* 44px Cancel sets the height */
   border-bottom: var(--stroke-width) solid var(--surface-stroke);
 }
 .fs-xfer-title {
@@ -1508,9 +1575,11 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  min-height: 44px;
+  margin-left: calc(-1 * var(--space-2));
   background: none;
   border: none;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
   font: var(--type-body-medium);
   color: var(--text-secondary);
   cursor: pointer;
@@ -1531,7 +1600,14 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4);
+  /* 640px reading column (#582 A2-25) — padding, not max-width, so the scroll bar stays
+     at the window edge. */
+  padding: var(--space-4) max(var(--space-4), calc((100% - 640px) / 2));
+}
+.fs-xfer-heading {
+  margin: var(--space-2) 0 0;
+  font: var(--type-headline-2);
+  color: var(--text-primary);
 }
 .fs-xfer-current {
   display: flex;
@@ -1546,8 +1622,13 @@
   margin-top: var(--space-1);
 }
 .fs-xfer-foot {
-  padding: var(--space-3) var(--space-4) max(var(--space-3), env(safe-area-inset-bottom));
+  padding: var(--space-3) max(var(--space-4), calc((100% - 640px) / 2)) max(var(--space-3), env(safe-area-inset-bottom));
   border-top: var(--stroke-width) solid var(--surface-stroke);
+}
+.fs-xfer-foot > .fs-button-reason {
+  margin-top: var(--space-2);
+  text-align: center;
+  font: var(--type-body);
 }
 .fs-xfer-foot > button {
   width: 100%;
@@ -1806,6 +1887,9 @@
   display: flex;
   gap: var(--space-2);
   align-items: flex-end;
+}
+.fs-assign-individual--spaced {
+  margin-top: var(--space-4);
 }
 .fs-assign-individual > :first-child {
   flex: 1;

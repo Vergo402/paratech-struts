@@ -63,11 +63,19 @@ The Command home shows, above the fold, **exactly these six**, seeded by v3's `r
 1. **Incident name** — the operation's name/location.
 2. **Incident Commander** — name, with the **gold accent underline** (the one place the accent marks "who is in command").
 3. **Safety Officer** — name + status, **in the persistent header** (C-6); one tap opens the [Hazard Log](32-hazard-log.md).
-4. **Personnel count** — assigned apparatus + individuals.
+4. **Personnel count** — apparatus on scene + individuals (rule below, #582).
 5. **Shore-point counts per status** — the seven v4 statuses with counts (the v3 status grid; shares the [`20-operations.md`](20-operations.md) lane labels).
-6. **Operational period + elapsed** — the OP indicator with the running clock.
+6. **Operational period** — the OP indicator: "OP 2 · Period" + the time in that period. The time since the operation started is "Operation time", in the brief.
 
 Nothing competes with these six above the fold; everything else is a tap away.
+
+**Amended 2026-12-28 per [#582](https://github.com/Vergo402/paratech-struts/issues/582) (Alex accepted the mockup):**
+
+- **Apparatus on scene** = on the org chart, OR named on a live shore point, OR with equipment deployed and not returned. The strip, the roster and the Transfer Command list share the one rule (`useRigsOnScene`). A rig with no position reads "Equipment in use".
+- **Individuals** = every person on the org chart, the IC and signed-in members included. The roster lists everyone the strip counts, five rows, then "+ N more".
+- **The Operations Section Chief and Safety Officer rows are buttons** that open that position. For Command Staff and Section Chiefs the assign view puts people first; other positions keep rigs first.
+- **Time formats on Command:** spans read "4h 22m" ("2d 3h 12m" past a day); clock times are 24-hour.
+- **The Deck's left column is 376px**, so the By-Division table never cuts Total.
 
 **Amended 2026-08-17 per #491:** Hazard chip placement — a compact hazard chip (count + worst severity + location suffix) rides at the top of Command; the chip strip (Safety Officer + hazard) appears on Operations and Cutting headers; the Hazards entry row below the fold remains.
 

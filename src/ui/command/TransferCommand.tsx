@@ -3,8 +3,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { OrgResourceRef } from '@core/schema';
 import { currentIC, isSafetyOfficer, positionForResource, sameResource } from '@core/org';
 import { Button, TextField, claimOverlay, releaseOverlay, isTopOverlay } from '@ui/primitives';
-import { useApparatus, useOperation, useOrg, useRoster, useShorePoints } from '@ui/hooks';
+import { useOperation, useOrg, useRoster } from '@ui/hooks';
 import { useOrgCommit } from './useOrgCommit';
+import { useRigsOnScene } from './useRigsOnScene';
 import { ICS201Brief } from './ICS201Brief';
 import { AlertIcon, BackChevronIcon, CheckIcon } from './icons';
 
@@ -28,11 +29,11 @@ import { AlertIcon, BackChevronIcon, CheckIcon } from './icons';
  *
  * Apparatus scoping (independent review R6, 2026-08-17): the app has no on-scene
  * telemetry, so the list must not claim more than the data supports. It is filtered
- * to rigs actually assigned to the active op — apparatus referenced by an org-chart
- * position's assignedResources, UNION apparatus named in a live shore point's
- * assignedResource — deduped by apparatus id. Idle department rigs never appear.
- * The unearned "Available" status text goes with it; the row shows the rig's
- * command-chart position when it has one, or nothing.
+ * to rigs with evidence they are working the active op (useRigsOnScene). Idle department
+ * rigs never appear. The unearned "Available" status text goes with it; the row shows the
+ * rig's command-chart position, "Equipment in use" when only its struts are out, or
+ * nothing. Members read the same way: a position or nothing, never a presence claim
+ * (#582 A2-14).
  */
 // 4 digits, crypto-random, bias-free (256 % 10 ≠ 0, so use rejection-free scaling
 // via two bytes per digit — overkill-simple: one byte, reject ≥250).
@@ -49,8 +50,6 @@ export function TransferCommand({ open, onClose }: { open: boolean; onClose: () 
   const operation = useOperation();
   const positions = useOrg();
   const roster = useRoster(true); // department members (accounts), minus me
-  const { roster: apparatusRoster } = useApparatus(); // full department roster — filtered to the op below
-  const shorePoints = useShorePoints(); // active op's shore points — the 2nd assignment signal
   const emit = useOrgCommit();
   const ic = currentIC(positions);
 
@@ -98,36 +97,13 @@ export function TransferCommand({ open, onClose }: { open: boolean; onClose: () 
     return out;
   }, [positions, ic]);
 
-  // Apparatus assigned to THIS operation (#489, scoped per R6 — no on-scene telemetry
-  // exists, so the list can't claim the whole department roster is present). A rig
-  // qualifies via either assignment signal: it holds an org-chart position, or a live
-  // shore point's assignedResource names it (@core/org's positionForShorePoint /
-  // shorePointsForResource join the same two signals elsewhere). Deduped by id. Minus
-  // the current IC, so a rig already holding command can't be handed command.
-  const assignedApparatusIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const p of Object.values(positions)) {
-      for (const r of p.assignedResources) {
-        if (r.ref === 'apparatus') ids.add(r.value);
-      }
-    }
-    const byName = new Map(apparatusRoster.map((app) => [app.name, app.id]));
-    for (const sp of shorePoints) {
-      if (sp.deletedAt != null || !sp.assignedResource) continue;
-      const id = byName.get(sp.assignedResource);
-      if (id) ids.add(id);
-    }
-    return ids;
-  }, [positions, shorePoints, apparatusRoster]);
-
+  // Rigs on scene (#489, scoped per R6) — the shared rule, so this list and the rail's
+  // count cannot disagree. Minus the current IC, so a rig already holding command can't
+  // be handed command.
+  const rigs = useRigsOnScene();
   const apparatusCandidates = useMemo(
-    () =>
-      apparatusRoster
-        .filter((app) => assignedApparatusIds.has(app.id))
-        .map((app) => ({ ref: 'apparatus' as const, value: app.id, label: app.name }))
-        .filter((r) => !(ic && sameResource(r, ic)))
-        .map((r) => ({ resource: r, at: positionForResource(positions, r)?.title ?? null })),
-    [apparatusRoster, assignedApparatusIds, positions, ic],
+    () => rigs.filter(({ resource }) => !(ic && sameResource(resource, ic))),
+    [rigs, ic],
   );
 
   // Department members as account-ref targets (the #439 roster) — hand command to a
@@ -158,6 +134,48 @@ export function TransferCommand({ open, onClose }: { open: boolean; onClose: () 
     onClose();
   };
 
+  // Rigs lead (Alex, 2026-08-05): personnel change on rigs all the time — the rig
+  // designation is the stable thing command passes to. With no rig to pick, the section
+  // moves below the people (#582 A2-25) but still says so, rather than hiding silently.
+  const rigSection = (
+    <>
+      <span className="fs-cmd-eyebrow">Apparatus on scene</span>
+      {apparatusCandidates.length === 0 ? (
+        <p className="fs-cmd-roster-empty">No apparatus assigned to this operation yet.</p>
+      ) : (
+        <ul className="fs-assign-list" aria-label="Apparatus on scene">
+          {apparatusCandidates.map(({ resource: r, at }) => {
+            const on = !typed && picked != null && sameResource(picked, r);
+            return (
+              <li key={`apparatus:${r.value}`}>
+                <button
+                  type="button"
+                  className={`fs-assign-row${on ? ' is-on' : ''}`}
+                  aria-pressed={on}
+                  onClick={() => {
+                    setName('');
+                    setPicked(r);
+                  }}
+                >
+                  <span className="fs-assign-name">{r.label}</span>
+                  <span className="fs-assign-meta">
+                    {on ? (
+                      <>
+                        <CheckIcon /> selected
+                      </>
+                    ) : (
+                      at
+                    )}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
+
   return (
     <Dialog.Root open={open} onOpenChange={(o) => !o && onClose()}>
       <Dialog.Portal>
@@ -167,6 +185,12 @@ export function TransferCommand({ open, onClose }: { open: boolean; onClose: () 
           className="fs-xfer"
           aria-label="Transfer Command"
           aria-describedby={undefined}
+          onOpenAutoFocus={(e) => {
+            // First recipient, not Cancel (#546) — and never the name field, which would
+            // raise the keyboard over the list.
+            e.preventDefault();
+            (contentRef.current?.querySelector<HTMLElement>('.fs-assign-row') ?? contentRef.current)?.focus();
+          }}
           onEscapeKeyDown={(e) => {
             if (!isTopOverlay(claimRef.current)) e.preventDefault();
           }}
@@ -193,50 +217,12 @@ export function TransferCommand({ open, onClose }: { open: boolean; onClose: () 
               <span className="fs-xfer-current-name">{ic?.label ?? 'Unassigned'}</span>
             </div>
 
-            <span className="fs-cmd-eyebrow">Transfer command to</span>
+            <h3 className="fs-xfer-heading">Transfer command to</h3>
             {candidates.length === 0 && memberCandidates.length === 0 ? (
               <p className="fs-cmd-roster-empty">No one else is assigned yet — type a name below.</p>
             ) : null}
 
-            {/* Rigs lead (Alex, 2026-08-05): personnel change on rigs all the time —
-                the rig designation is the stable thing command passes to. Scoped to the
-                op's assigned apparatus only (R6, 2026-08-17) — no on-scene telemetry
-                exists, so the section can't claim the full department roster is present;
-                it always renders (with a quiet empty line) rather than hiding silently. */}
-            <span className="fs-cmd-eyebrow">Apparatus on scene</span>
-            {apparatusCandidates.length === 0 ? (
-              <p className="fs-cmd-roster-empty">No apparatus assigned to this operation yet.</p>
-            ) : (
-              <ul className="fs-assign-list" aria-label="Apparatus on scene">
-                {apparatusCandidates.map(({ resource: r, at }) => {
-                  const on = !typed && picked != null && sameResource(picked, r);
-                  return (
-                    <li key={`apparatus:${r.value}`}>
-                      <button
-                        type="button"
-                        className={`fs-assign-row${on ? ' is-on' : ''}`}
-                        aria-pressed={on}
-                        onClick={() => {
-                          setName('');
-                          setPicked(r);
-                        }}
-                      >
-                        <span className="fs-assign-name">{r.label}</span>
-                        <span className="fs-assign-meta">
-                          {on ? (
-                            <>
-                              <CheckIcon /> selected
-                            </>
-                          ) : (
-                            at
-                          )}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+            {apparatusCandidates.length > 0 && rigSection}
 
             {candidates.length > 0 && (
               <>
@@ -279,6 +265,7 @@ export function TransferCommand({ open, onClose }: { open: boolean; onClose: () 
                 <span className="fs-cmd-eyebrow">Department members</span>
                 <ul className="fs-assign-list">
                   {memberCandidates.map((r) => {
+                    const at = positionForResource(positions, r)?.title;
                     const on = !typed && picked != null && sameResource(picked, r);
                     return (
                       <li key={`account:${r.value}`}>
@@ -293,12 +280,12 @@ export function TransferCommand({ open, onClose }: { open: boolean; onClose: () 
                         >
                           <span className="fs-assign-name">{r.label}</span>
                           <span className="fs-assign-meta">
-                            {on ? (
+                            {at}
+                            {on && (
                               <>
+                                {at && ' · '}
                                 <CheckIcon /> selected
                               </>
-                            ) : (
-                              'signed in'
                             )}
                           </span>
                         </button>
@@ -308,6 +295,8 @@ export function TransferCommand({ open, onClose }: { open: boolean; onClose: () 
                 </ul>
               </>
             )}
+
+            {apparatusCandidates.length === 0 && rigSection}
 
             <div className="fs-xfer-newname">
               <TextField
@@ -336,7 +325,13 @@ export function TransferCommand({ open, onClose }: { open: boolean; onClose: () 
                 </p>
               )}
             </div>
-            <Button variant="primary" size="standard" disabled={!toResource} onPress={transfer}>
+            <Button
+              variant="primary"
+              size="standard"
+              disabled={!toResource}
+              disabledReason="Pick who takes command"
+              onPress={transfer}
+            >
               Hand over command
             </Button>
             {toResource && (

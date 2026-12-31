@@ -4,21 +4,14 @@ import { periodStatus } from '@core/operation';
 import { newId } from '@core/id';
 import { Button, TextField } from '@ui/primitives';
 import { useCommit, useDeviceUid } from '@ui/hooks';
+import { ChevronRightIcon } from './icons';
+import { formatSpan } from './useElapsed';
 
 // Operational-period UI (#395) — the persistent-header OP clock + the boundary
 // rollover card. Period data is projected onto the operation (currentPeriod +
 // periods); periodStatus (core/operation) does the elapsed/progress/amber math.
 
-const MIN = 60_000;
 const HOUR = 3_600_000;
-
-// "4h 22m" (or "48m" under an hour). Round down — a clock never rounds time up.
-function fmtShort(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / MIN));
-  const h = Math.floor(total / 60);
-  const m = total % 60;
-  return h > 0 ? `${h}h ${m}m` : `${m}m`;
-}
 
 function activePeriod(op: Operation) {
   return op.periods.find((p) => p.number === op.currentPeriod) ?? op.periods[op.periods.length - 1];
@@ -37,10 +30,10 @@ function useNowTick(active: boolean): number {
 }
 
 /**
- * The header OP indicator — replaces the old hardcoded "OP 1 · Elapsed". Shows the
- * real period number + within-period elapsed; a thin progress bar within the planned
- * length (omitted when no planned length); a quiet amber accent in the last 30 min
- * and after the planned end (the IAP-cycle nudge, not an alarm).
+ * The header OP indicator — the real period number + the time in THIS period, always
+ * named "Period" so it never reads as the brief's "Operation time" (#582 A2-24). A thin
+ * progress bar within the planned length (omitted when no planned length); a quiet amber
+ * line in the last 30 min and after the planned end (the IAP-cycle nudge, not an alarm).
  */
 export function OpPeriodIndicator({ operation, onOpen }: { operation: Operation; onOpen: () => void }) {
   const period = activePeriod(operation);
@@ -48,12 +41,6 @@ export function OpPeriodIndicator({ operation, onOpen }: { operation: Operation;
   if (!period) return null;
   const s = periodStatus(period, now);
   const amber = s.nearEnd || s.pastEnd;
-
-  const eyebrow = !amber
-    ? 'Elapsed'
-    : s.pastEnd
-      ? 'Due now'
-      : `${fmtShort(s.remainingMs ?? 0)} left`;
 
   // The block is a button so the IC can roll over (or set the period length) any
   // time — the auto-surfacing card only appears at the boundary, but OP 1 carries no
@@ -66,14 +53,16 @@ export function OpPeriodIndicator({ operation, onOpen }: { operation: Operation;
       aria-label={`Operational period ${operation.currentPeriod} — manage`}
     >
       <span className="fs-cmd-eyebrow fs-cmd-op-eyebrow">
-        OP {operation.currentPeriod} · {eyebrow}
+        OP {operation.currentPeriod} · Period
       </span>
-      <span className="fs-cmd-clock">{fmtShort(s.elapsedMs)}</span>
+      <span className="fs-cmd-clock">{formatSpan(s.elapsedMs)}</span>
+      {amber && <span className="fs-cmd-op-due">{s.pastEnd ? 'Due now' : `${formatSpan(s.remainingMs ?? 0)} left`}</span>}
       {s.fraction != null && (
         <div className="fs-cmd-op-track" role="presentation">
           <div className="fs-cmd-op-fill" style={{ width: `${Math.round(s.fraction * 100)}%` }} />
         </div>
       )}
+      <ChevronRightIcon />
     </button>
   );
 }
