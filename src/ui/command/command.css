@@ -908,6 +908,9 @@
 .fs-org-node-title {
   font: var(--type-body-medium);
   line-height: 1.2;
+  /* One long word ("Decontamination") is wider than the card: break it, never let it
+     run under the grip. */
+  overflow-wrap: anywhere;
   color: var(--text-primary);
 }
 .fs-org-node-leader {
