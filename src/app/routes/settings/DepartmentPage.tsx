@@ -1,8 +1,7 @@
-import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Badge, Button } from '@ui/primitives';
-import { useSession, useDepartment } from '@ui/hooks';
-import { QrImage } from '@ui/dept';
+import { usePermissions, useSession, useDepartment } from '@ui/hooks';
+import { InviteCrew } from '@ui/dept';
 import { SettingsPageTitle } from './SettingsRows';
 
 /** Department — connection, the device's back-office role, and the crew invite
@@ -11,17 +10,7 @@ export function DepartmentPage() {
   const { identity } = useSession();
   const { department, role, inviteCode } = useDepartment();
   const navigate = useNavigate();
-  const [copied, setCopied] = useState(false);
-
-  async function copyInviteCode() {
-    if (!inviteCode) return;
-    try {
-      await navigator.clipboard.writeText(inviteCode);
-      setCopied(true);
-    } catch {
-      /* clipboard unavailable — the code is shown for manual copy */
-    }
-  }
+  const perms = usePermissions();
 
   return (
     <div className="flex flex-col gap-6">
@@ -32,7 +21,7 @@ export function DepartmentPage() {
             Sign in to create or join a department and sync with your crew.
           </p>
           <Button variant="primary" onPress={() => navigate({ to: '/auth' })}>
-            Sign In
+            Sign in
           </Button>
         </section>
       ) : department ? (
@@ -41,22 +30,10 @@ export function DepartmentPage() {
             <strong>{department.name}</strong>
             {role === 'admin' && <Badge variant="label">Admin</Badge>}
           </p>
-          {inviteCode && (
-            <div className="flex flex-col gap-2">
-              <span className="text-ink-tertiary" style={{ font: 'var(--type-caption)' }}>
-                Invite your crew — they scan this or type the code
-              </span>
-              <QrImage value={inviteCode} />
-              <div className="flex items-center gap-3">
-                <strong style={{ font: 'var(--type-headline-2)', letterSpacing: '0.1em' }}>
-                  {inviteCode}
-                </strong>
-                <Button variant="secondary" size="standard" onPress={copyInviteCode}>
-                  {copied ? 'Copied' : 'Copy'}
-                </Button>
-              </div>
-            </div>
-          )}
+          <InviteCrew
+            code={inviteCode}
+            onAddMember={perms.manageUsers ? () => void navigate({ to: '/users' }) : undefined}
+          />
         </section>
       ) : (
         <section className="flex flex-col gap-3">

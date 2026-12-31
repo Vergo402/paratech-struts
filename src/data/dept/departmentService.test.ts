@@ -420,6 +420,77 @@ describe('departmentService — offline join queue (Increment 4)', () => {
     expect(syncStatusStore.store.getState().pendingJoin).toBeNull(); // banner cleared
   });
 
+  // #521: with no connection an RTDB call never settles, so every step needs a time limit.
+  describe('a call that never answers', () => {
+    const never = () => new Promise<never>(() => {});
+    let reload: ReturnType<typeof vi.fn>;
+    let online: boolean;
+    beforeEach(() => {
+      online = true;
+      reload = vi.fn();
+      svc = createDepartmentService({ session: () => session, db, timeouts: { read: 20 }, online: () => online, reload });
+    });
+
+    it('no connection → queued at once, no lookup; the reconnect retry completes it', async () => {
+      online = false;
+      const r = await svc.joinByCode(CODE);
+      expect(r).toMatchObject({ ok: false, queued: true });
+      expect(getMock).not.toHaveBeenCalled();
+      expect(await intent()).toBeDefined();
+      online = true;
+      getMock.mockResolvedValue(okSnap(liveCode));
+      expect(await svc.retryPendingJoin()).toBe(true);
+      expect(session.store.getState().departmentId).toBe('dept-1');
+    });
+
+    it('a lookup past the limit → queued; when it lands late the join completes and reboots once', async () => {
+      let land!: (v: unknown) => void;
+      getMock.mockReturnValueOnce(new Promise((res) => (land = res))).mockResolvedValue(okSnap(liveCode));
+      expect(await svc.joinByCode(CODE)).toMatchObject({ ok: false, queued: true });
+      expect(session.store.getState().departmentId).toBeNull();
+      expect(reload).not.toHaveBeenCalled();
+      land(okSnap(liveCode));
+      await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+      expect(session.store.getState().departmentId).toBe('dept-1');
+      expect(await intent()).toBeUndefined();
+    });
+
+    it('a member write past the limit that lands late → the refused retry finds the active row and joins', async () => {
+      let land!: (v?: unknown) => void;
+      getMock.mockImplementation((r: { path: string }) =>
+        Promise.resolve(okSnap(r.path.includes('/members/') ? { role: 'crew-lead' } : liveCode)),
+      );
+      setMock
+        .mockReturnValueOnce(new Promise((res) => (land = res)))
+        .mockRejectedValueOnce(new Error('PERMISSION_DENIED: rules'));
+      expect(await svc.joinByCode(CODE)).toMatchObject({ ok: false, queued: true });
+      expect(await intent()).toBeDefined();
+      land();
+      await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+      expect(session.store.getState()).toMatchObject({ departmentId: 'dept-1', role: 'crew-lead' });
+    });
+
+    it('a REVOKED row stays refused', async () => {
+      getMock.mockImplementation((r: { path: string }) =>
+        Promise.resolve(okSnap(r.path.includes('/members/') ? { role: 'default', active: false } : liveCode)),
+      );
+      setMock.mockRejectedValue(new Error('PERMISSION_DENIED: rules'));
+      const r = await svc.joinByCode(CODE);
+      expect(r).toMatchObject({ ok: false });
+      if (!r.ok) expect(r.queued).toBeUndefined();
+      expect(session.store.getState().departmentId).toBeNull();
+      expect(await intent()).toBeUndefined();
+    });
+
+    it('a lookup that never answers leaves the join held, with no reboot', async () => {
+      getMock.mockImplementation(never);
+      expect(await svc.joinByCode(CODE)).toMatchObject({ ok: false, queued: true });
+      await new Promise((res) => setTimeout(res, 40));
+      expect(reload).not.toHaveBeenCalled();
+      expect(await intent()).toBeDefined();
+    });
+  });
+
   it('retryPendingJoin completes the join on reconnect → true, intent cleared', async () => {
     await db.meta.put({ key: PENDING_KEY, value: JSON.stringify({ uid: FB_UID, code: CODE, deptName: 'Hamden Fire Rescue' }) });
     getMock.mockResolvedValue(okSnap(liveCode));

@@ -36,7 +36,7 @@ function GuestSignInGate() {
               marginTop: 'var(--space-3)',
             }}
           >
-            Need a login? Ask your department&rsquo;s User Manager.
+            Need a login? Ask your department Admin.
           </p>
           <p className="text-ink-tertiary" style={{ font: 'var(--type-caption)' }}>
             New here?{' '}

@@ -23,7 +23,8 @@ export interface TextFieldProps {
   error?: string;
   /** 'password' masks the value and adds a show/hide reveal (input.md secure-text). */
   type?: 'text' | 'password';
-  inputMode?: 'text' | 'numeric' | 'decimal' | 'search';
+  /** 'email' also turns off auto-capitals, autocorrect and spellcheck. */
+  inputMode?: 'text' | 'numeric' | 'decimal' | 'search' | 'email';
   maxLength?: number;
   autoComplete?: HTMLInputAutoCompleteAttribute;
   disabled?: boolean;
@@ -79,6 +80,7 @@ export function TextField({
       value={value}
       placeholder={placeholder}
       inputMode={inputMode}
+      {...(inputMode === 'email' && { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false })}
       maxLength={maxLength}
       autoComplete={autoComplete}
       disabled={disabled}

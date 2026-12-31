@@ -2,6 +2,7 @@
 // compose primitives + reach data only through ui/hooks (invariant 3).
 export { CreateDepartmentScreen } from './CreateDepartmentScreen';
 export { JoinDepartmentScreen } from './JoinDepartmentScreen';
+export { InviteCrew } from './InviteCrew';
 export { QrImage, type QrImageProps } from './QrImage';
 export { QrScannerSheet, type QrScannerSheetProps } from './QrScannerSheet';
 export { RequireDepartment } from './RequireDepartment';

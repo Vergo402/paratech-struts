@@ -7,6 +7,6 @@
 // instant setDepartment() flipped departmentId, which tore the page down mid-create
 // (before the invite-code Sheet rendered and before the cloud writes finished). One
 // named place so the target path lives in exactly one spot.
-export function reloadIntoActiveBucket(): void {
-  window.location.assign('/operations');
+export function reloadIntoActiveBucket(path = '/operations'): void {
+  window.location.assign(path);
 }

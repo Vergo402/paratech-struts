@@ -128,7 +128,7 @@ export function AddMemberSheet({ open, onClose, roleList, roster, onCreate }: Ad
           onChange={setEmail}
           maxLength={120}
           placeholder="dkim@dept14.gov"
-          inputMode="text"
+          inputMode="email"
           autoComplete="off"
         />
         <BottomSheetPicker label="Role" options={roleOptions} value={role} onSelect={setRole} />

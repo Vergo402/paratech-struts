@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useRouter } from '@tanstack/react-router';
 import { Badge, Button, Sheet, TextField } from '@ui/primitives';
-import { useDepartment } from '@ui/hooks';
+import { useDepartment, useSession } from '@ui/hooks';
 import { QrScannerSheet } from './QrScannerSheet';
 import { reloadIntoActiveBucket } from './switchBucket';
+import { useExits } from './useExits';
 
 /**
  * JoinDepartmentScreen — the pre-shell "join an existing department" route
@@ -15,8 +16,6 @@ import { reloadIntoActiveBucket } from './switchBucket';
  * sheet; no new primitive. joinByCode is local-first and maps every failure to a
  * calm inline message (Principle 3) — never an alert().
  */
-const HOME = '/operations';
-
 // A loose completeness gate so Join enables only once a plausible code is present
 // (spec: disabled until well-formed). The authoritative format + validity check is
 // the service's job — this just avoids enabling the button on an empty field.
@@ -26,20 +25,30 @@ function looksComplete(raw: string): boolean {
 
 export function JoinDepartmentScreen() {
   const navigate = useNavigate();
+  const router = useRouter();
+  const { home, back } = useExits();
   const { joinByCode } = useDepartment();
-  const [code, setCode] = useState('');
+  const { identity } = useSession();
+  const [code, setCode] = useState(() => router.history.location.state.joinCode ?? '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   const [joined, setJoined] = useState<{ name: string; role: string } | null>(null);
   const [queued, setQueued] = useState(false); // offline: held, will auto-complete on reconnect
 
-  const canSubmit = looksComplete(code) && !busy;
+  const [needsSignIn, setNeedsSignIn] = useState(false);
+
+  // One gold button at a time (A3-27): Scan until a full code is typed, then Join.
+  const complete = looksComplete(code);
 
   async function submit(codeOverride?: string) {
     if (busy) return; // a scan can fire while a tapped Join is in flight — one at a time
     const value = codeOverride ?? code;
     setError(null);
+    if (identity.kind !== 'member') {
+      setNeedsSignIn(true);
+      return;
+    }
     setBusy(true);
     const result = await joinByCode(value);
     setBusy(false);
@@ -67,6 +76,15 @@ export function JoinDepartmentScreen() {
     }
   }
 
+  // Keep the code on THIS history entry, so Back and a finished sign-in both find it.
+  // flush: the router would merge an unflushed replace into the push.
+  function signInFirst() {
+    const { href, state } = router.history.location;
+    router.history.replace(href, { ...state, joinCode: code });
+    router.history.flush();
+    void navigate({ to: '/auth', state: { joinCode: code } });
+  }
+
   function enterApp() {
     // Switch onto the joined department's bucket, deferred to this tap so the
     // confirmation Sheet renders first (see ui/dept/switchBucket).
@@ -79,7 +97,7 @@ export function JoinDepartmentScreen() {
       style={{ minHeight: '100dvh', background: 'var(--surface-bg)' }}
     >
       <header className="flex items-center gap-3">
-        <Button variant="tertiary" size="standard" onPress={() => navigate({ to: HOME })}>
+        <Button variant="tertiary" size="standard" onPress={back}>
           Back
         </Button>
         <span className="fs-header-brand" style={{ font: 'var(--type-headline-1)' }}>
@@ -92,7 +110,11 @@ export function JoinDepartmentScreen() {
 
         <div className="flex flex-col gap-3">
           <span className="fs-field-label">Invite code</span>
-          <Button variant="primary" fullWidth onPress={() => setScanOpen(true)}>
+          <Button
+            variant={complete || needsSignIn ? 'secondary' : 'primary'}
+            fullWidth
+            onPress={() => setScanOpen(true)}
+          >
             Scan QR code
           </Button>
 
@@ -112,10 +134,11 @@ export function JoinDepartmentScreen() {
                 value={code}
                 onChange={(v) => {
                   setCode(v);
-                  if (error) setError(null);
+                  setError(null);
+                  setNeedsSignIn(false);
                 }}
                 placeholder="HAMD-4F2K"
-                error={error ?? undefined}
+                error={needsSignIn ? 'You need to sign in before you can join.' : (error ?? undefined)}
                 autoComplete="off"
               />
             </div>
@@ -125,6 +148,15 @@ export function JoinDepartmentScreen() {
               </Button>
             </div>
           </div>
+          {needsSignIn && (
+            <Button
+              variant="primary"
+              fullWidth
+              onPress={signInFirst}
+            >
+              Sign in
+            </Button>
+          )}
         </div>
 
         <p className="text-ink-tertiary" style={{ font: 'var(--type-caption)' }}>
@@ -132,30 +164,30 @@ export function JoinDepartmentScreen() {
         </p>
 
         <Button
-          variant="primary"
+          variant={needsSignIn ? 'secondary' : 'primary'}
           fullWidth
-          disabled={!canSubmit}
-          disabledReason={canSubmit ? undefined : 'Enter your invite code'}
+          disabled={!complete || busy}
+          disabledReason={complete ? undefined : 'Enter your invite code'}
           onPress={() => submit()}
         >
           {busy ? 'Joining…' : 'Join department'}
         </Button>
 
-        <Button variant="tertiary" fullWidth onPress={() => navigate({ to: HOME })}>
+        <Button variant="tertiary" fullWidth onPress={home}>
           Continue as guest
         </Button>
       </div>
 
       <QrScannerSheet open={scanOpen} onClose={() => setScanOpen(false)} onDetect={onScanned} />
 
-      <Sheet open={queued} onClose={() => navigate({ to: HOME })} title="You're offline">
+      <Sheet open={queued} onClose={home} title="You're offline">
         <div className="flex flex-col gap-5">
           <p style={{ font: 'var(--type-body-lg)' }}>We&rsquo;ll finish joining automatically when you reconnect.</p>
           <p className="text-ink-tertiary" style={{ font: 'var(--type-body)' }}>
             Keep working — your invite code is saved on this device, and you&rsquo;ll land in the
             department once it joins.
           </p>
-          <Button variant="primary" fullWidth onPress={() => navigate({ to: HOME })}>
+          <Button variant="primary" fullWidth onPress={home}>
             Got it
           </Button>
         </div>

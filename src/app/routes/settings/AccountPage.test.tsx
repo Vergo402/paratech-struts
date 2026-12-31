@@ -67,9 +67,9 @@ describe('AccountPage (workflow 06)', () => {
     asMember();
     render(<AccountPage />);
     expect(screen.getAllByText('Capt. Marchetti').length).toBeGreaterThan(0);
-    await user.click(screen.getByRole('button', { name: /Log out/ }));
-    const dialog = screen.getByRole('dialog', { name: 'Log out?' });
-    await user.click(within(dialog).getByRole('button', { name: 'Log Out' }));
+    await user.click(screen.getByRole('button', { name: /Sign out/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Sign out?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Sign out' }));
     expect(mockSignOut).toHaveBeenCalled();
   });
 

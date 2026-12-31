@@ -5,6 +5,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mockCreateDepartment = vi.fn();
 const mockNavigate = vi.fn();
+const mockRouter = {
+  history: { canGoBack: vi.fn(), back: vi.fn(), location: { state: {} as { joinCode?: string } } },
+};
 
 vi.mock('@ui/hooks', () => ({
   useDepartment: () => ({ department: null, role: null, createDepartment: mockCreateDepartment }),
@@ -12,6 +15,7 @@ vi.mock('@ui/hooks', () => ({
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useNavigate: () => mockNavigate,
+  useRouter: () => mockRouter,
 }));
 vi.mock('./switchBucket', () => ({ reloadIntoActiveBucket: vi.fn() }));
 
@@ -26,6 +30,9 @@ const OK = {
 };
 
 beforeEach(() => {
+  mockRouter.history.canGoBack.mockReset().mockReturnValue(false);
+  mockRouter.history.back.mockReset();
+  mockRouter.history.location.state = {};
   mockNavigate.mockReset();
   mockReload.mockReset();
   mockCreateDepartment.mockReset().mockResolvedValue(OK);
@@ -75,11 +82,21 @@ describe('CreateDepartmentScreen (workflow 07 — department setup)', () => {
     expect(mockReload).toHaveBeenCalled();
   });
 
-  it('Skip for now exits without creating a department', async () => {
+  it('Add member comes first and boots onto the new department at Users & roles (A3-4)', async () => {
+    const user = userEvent.setup();
+    render(<CreateDepartmentScreen />);
+    await user.type(screen.getByLabelText('Department name'), 'Hamden Fire Rescue');
+    await user.click(screen.getByRole('button', { name: 'Create department' }));
+    await user.click(await screen.findByRole('button', { name: 'Add member' }));
+    expect(mockReload).toHaveBeenCalledWith('/users');
+    expect(screen.getByText(/already has a login/)).toBeInTheDocument();
+  });
+
+  it('Skip for now opens Quick Find without creating a department', async () => {
     const user = userEvent.setup();
     render(<CreateDepartmentScreen />);
     await user.click(screen.getByRole('button', { name: 'Skip for now' }));
-    expect(mockNavigate).toHaveBeenCalledWith({ to: '/operations' });
+    expect(mockNavigate).toHaveBeenCalledWith({ to: '/quickfind' });
     expect(mockCreateDepartment).not.toHaveBeenCalled();
   });
 });

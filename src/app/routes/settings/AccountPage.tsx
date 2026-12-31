@@ -8,7 +8,7 @@ import { initialsOf } from './initials';
 
 /**
  * Account — the member profile (initials avatar, name, self-editable rank/title,
- * read-only email, role badge) plus the destructive Log Out / Delete-account flows
+ * read-only email, role badge) plus the destructive Sign out / Delete-account flows
  * (50-settings.md §Account; #321 inc3). Name + email are read-only (from sign-in);
  * Rank is the one self-editable field (SELF_EDIT_RANK rule). A guest sees the
  * forward "sign in to sync" path.
@@ -154,7 +154,7 @@ export function AccountPage() {
 
           <SettingsGroup label="Account actions">
             <SettingsRow
-              label="Log out"
+              label="Sign out"
               description="Your work on this device stays put"
               onPress={() => setConfirmOut(true)}
             />
@@ -191,7 +191,7 @@ export function AccountPage() {
       <Modal
         open={confirmOut}
         onClose={() => setConfirmOut(false)}
-        title="Log out?"
+        title="Sign out?"
         variant="destructive"
         footer={
           <>
@@ -208,7 +208,7 @@ export function AccountPage() {
                 reloadIntoActiveBucket();
               }}
             >
-              Log Out
+              Sign out
             </Button>
           </>
         }
