@@ -295,6 +295,162 @@ describe('InventoryScreen', () => {
   });
 });
 
+describe('the last unit asks before the line goes (A3-3, #585)', () => {
+  const stock = (over: Partial<StockRow> = {}): StockRow => ({ ...item('a', 'e1', 'Engine 1', 'AT 56-88'), ...over });
+  const show = (row: StockRow) => {
+    mockInventory.mockReturnValue([row]);
+    return render(<InventoryScreen />);
+  };
+  beforeEach(() => {
+    for (const f of [actions.decrement, actions.setQuantity, actions.addOne]) f.mockReset();
+    actions.remove.mockReset().mockResolvedValue(undefined);
+    mockPermissions.mockReturnValue(ADMIN_PERMISSIONS);
+    mockApparatus.mockReturnValue({ roster: [rig('e1', 'Engine 1')], add: vi.fn(), remove: vi.fn() });
+  });
+  const minus = () => screen.getByRole('button', { name: 'Decrease AT 56-88 quantity' });
+
+  it('above 1, minus takes one off with no question', async () => {
+    show(stock({ quantity: 2, available: 2 }));
+    await userEvent.click(minus());
+    expect(actions.decrement).toHaveBeenCalledWith('a');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('at 1, minus asks; Keep it has the focus and changes nothing', async () => {
+    show(stock());
+    await userEvent.click(minus());
+    const dialog = await screen.findByRole('dialog', { name: 'Remove AT 56-88 from Engine 1?' });
+    expect(within(dialog).getByRole('button', { name: 'Keep it' })).toHaveFocus();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Keep it' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(actions.remove).not.toHaveBeenCalled();
+    expect(actions.decrement).not.toHaveBeenCalled();
+  });
+
+  it('Remove it removes the line', async () => {
+    show(stock());
+    await userEvent.click(minus());
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove it' }));
+    expect(actions.remove).toHaveBeenCalledWith('a');
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('a unit deployed while the question is open: the refusal shows and the question stays', async () => {
+    actions.remove.mockRejectedValue(new Error('inventory item a has deployed units (cannot remove)'));
+    show(stock());
+    await userEvent.click(minus());
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove it' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Couldn.t remove it/);
+  });
+
+  it('the question says the live count when a peer raises it, and closes when a peer deletes the line', async () => {
+    const { rerender } = show(stock());
+    await userEvent.click(minus());
+    expect(await screen.findByRole('dialog')).toHaveTextContent('This is the last one Engine 1 owns');
+    mockInventory.mockReturnValue([stock({ quantity: 5, available: 5 })]);
+    rerender(<InventoryScreen />);
+    expect(screen.getByRole('dialog')).toHaveTextContent('Engine 1 owns 5. All 5 go off the inventory.');
+    mockInventory.mockReturnValue([]);
+    rerender(<InventoryScreen />);
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  describe('Add equipment (A3-11)', () => {
+    const openSheet = async (row: StockRow) => {
+      show(row);
+      await userEvent.click(screen.getByRole('button', { name: 'Add equipment' }));
+      const sheet = await screen.findByRole('dialog', { name: /Add equipment/ });
+      await userEvent.click(within(sheet).getByRole('radio', { name: 'Acme thread' }));
+      return sheet;
+    };
+    const type = async (sheet: HTMLElement, text: string) => {
+      const box = within(sheet).getByRole('textbox', { name: 'AT 56-88 owned' });
+      await userEvent.clear(box);
+      if (text) await userEvent.type(box, text);
+      await userEvent.tab();
+      return box;
+    };
+
+    it('a tab shows only its own system, and each extension names it', async () => {
+      const sheet = await openSheet(stock({ quantity: 2, available: 2 }));
+      expect(within(sheet).queryByText('LS 203')).toBeNull();
+      expect(within(sheet).getByRole('button', { name: 'Add one Acme thread 12″ extension' })).toBeInTheDocument();
+      expect(within(sheet).queryByRole('button', { name: /LongShore 12″/ })).toBeNull();
+    });
+
+    it('one tap on a line the rig does not own adds one', async () => {
+      const sheet = await openSheet(stock());
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Add one AT 25-36' }));
+      expect(actions.addOne).toHaveBeenCalledWith(expect.objectContaining({ type: 'strut', model: 'AT 25-36', apparatusId: 'e1' }));
+    });
+
+    it('a typed count is the owned total', async () => {
+      const sheet = await openSheet(stock({ quantity: 2, available: 2 }));
+      await type(sheet, '12');
+      expect(actions.setQuantity).toHaveBeenCalledTimes(1);
+      expect(actions.setQuantity).toHaveBeenCalledWith('a', 12);
+    });
+
+    it('a count below the deployed units stops at them and says why', async () => {
+      const sheet = await openSheet(stock({ quantity: 4, held: 2, available: 2 }));
+      await type(sheet, '1');
+      expect(actions.setQuantity).toHaveBeenCalledWith('a', 2);
+      expect(within(sheet).getByRole('alert')).toHaveTextContent('2 are deployed, so the count stays at 2 or more.');
+    });
+
+    it('an empty box keeps the old count', async () => {
+      const sheet = await openSheet(stock({ quantity: 4, available: 4 }));
+      const box = await type(sheet, '');
+      expect(box).toHaveValue('4');
+      expect(actions.setQuantity).not.toHaveBeenCalled();
+    });
+
+    it('a typed 0 asks the same question, with the full count, and the sheet stays open', async () => {
+      const sheet = await openSheet(stock({ quantity: 4, available: 4 }));
+      const box = within(sheet).getByRole('textbox', { name: 'AT 56-88 owned' });
+      await userEvent.clear(box);
+      await userEvent.type(box, '0{Enter}'); // Enter leaves the focus on nothing
+      expect(await screen.findByText('Remove AT 56-88 from Engine 1?')).toBeInTheDocument();
+      expect(screen.getByText(/Engine 1 owns 4\. All 4 go off the inventory\./)).toBeInTheDocument();
+      expect(actions.setQuantity).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByText('Keep it'));
+      expect(sheet).toBeInTheDocument();
+    });
+
+    it('duplicate rows of one line offer no typed total, only "add one"', async () => {
+      mockInventory.mockReturnValue([stock(), stock({ id: 'b', quantity: 3, available: 3 })]);
+      render(<InventoryScreen />);
+      await userEvent.click(screen.getByRole('button', { name: 'Add equipment' }));
+      await userEvent.click(await screen.findByRole('radio', { name: 'Acme thread' }));
+      expect(screen.getByRole('button', { name: 'Add one AT 56-88, 4 on rig' })).toBeInTheDocument();
+      expect(screen.queryByRole('textbox', { name: 'AT 56-88 owned' })).toBeNull();
+    });
+
+    it('lifts above an iPhone keyboard, not for a pinch zoom, and goes back down', async () => {
+      const view = Object.assign(new EventTarget(), { height: window.innerHeight, offsetTop: 0, scale: 1 });
+      vi.stubGlobal('visualViewport', view);
+      const sheet = await openSheet(stock());
+      const to = (next: Partial<typeof view>) => {
+        Object.assign(view, next);
+        view.dispatchEvent(new Event('resize'));
+      };
+      to({ height: window.innerHeight - 300 });
+      expect(sheet.style.bottom).toBe('300px');
+      to({ scale: 2 });
+      expect(sheet.style.bottom).toBe('');
+      to({ scale: 1, height: window.innerHeight });
+      expect(sheet.style.bottom).toBe('');
+      vi.unstubAllGlobals();
+    });
+
+    it('Done closes the sheet', async () => {
+      const sheet = await openSheet(stock());
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Done' }));
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+  });
+});
+
 describe('ImportExport', () => {
   it('opens the 4-step import flow from the Import button', async () => {
     const user = userEvent.setup();

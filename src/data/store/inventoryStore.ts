@@ -87,8 +87,8 @@ export interface InventoryStoreApi {
   addOne(spec: AddSpec): Promise<string>;
   /** ± up: one more physical unit. */
   incrementItem(id: string): Promise<void>;
-  /** ± down: one fewer unit; no-op when none is available (quantity − held ≤ 0); removes
-   *  the row when its last unit is dropped and nothing is held. */
+  /** ± down: one fewer unit; no-op when none is available (quantity − held ≤ 0), and at the
+   *  last unit: that would delete the row, so the screen asks first and calls removeItem. */
   decrementItem(id: string): Promise<void>;
   /** Set the physical count; floored at held; 0 removes the row. */
   setQuantity(id: string, quantity: number): Promise<void>;
@@ -309,10 +309,8 @@ export function createInventoryStore(
       if (!item) return { kind: 'noop' };
       const held = heldOf(id);
       if (item.quantity - held <= 0) return { kind: 'noop' }; // every unit is out on scene
-      if (item.quantity === 1 && held === 0) {
-        await db.inventory.delete(id); // last unit dropped, nothing held → remove the row
-        return { kind: 'removed' };
-      }
+      // The guard is here, not only on the screen: a fast second tap still sees the old count.
+      if (item.quantity <= 1) return { kind: 'noop' };
       const updated = stamped({ ...item, quantity: item.quantity - 1 });
       await db.inventory.put(updated);
       return { kind: 'updated', item: updated };

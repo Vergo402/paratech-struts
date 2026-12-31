@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Sheet, Button, TextField } from '@ui/primitives';
 import { BottomSheetPicker, type SheetPickerOption } from '@ui/picker';
 import { starterPasswordFor } from '@core/personnel';
@@ -13,6 +13,8 @@ import { KeyIcon } from './icons';
  * what they'll hand over; success swaps to a hand-over panel repeating the
  * email + starter (read it to the member in person — it isn't shown again).
  * Errors are inline (#426); the email-in-use case names the invite-code path.
+ * Closing keeps the entries (A3-10, #585): one tap above the sheet used to erase all
+ * eight fields. They go after the account is created, on Clear form, or with the page.
  */
 export interface AddMemberSheetProps {
   open: boolean;
@@ -40,8 +42,15 @@ export function AddMemberSheet({ open, onClose, roleList, roster, onCreate }: Ad
   // After a successful create: the hand-over panel (email + starter, once).
   const [created, setCreated] = useState<{ name: string; email: string; starter: string } | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
+  // Reopened with entries from before: say so, and offer Clear form.
+  const [resumed, setResumed] = useState(false);
+
+  const filled =
+    [name, email, rank, badge, phone, certifications].some((v) => v.trim() !== '') ||
+    role !== 'default' ||
+    apparatusId !== UNASSIGNED;
+
+  function clearForm() {
     setName('');
     setEmail('');
     setRole('default');
@@ -51,9 +60,20 @@ export function AddMemberSheet({ open, onClose, roleList, roster, onCreate }: Ad
     setPhone('');
     setCertifications('');
     setError(null);
-    setBusy(false);
-    setCreated(null);
-  }, [open]);
+    setResumed(false);
+  }
+
+  // On each open, during render (an effect would paint the old panel once). `busy` stays: a
+  // create that still runs must not be started a second time.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setError(null);
+      setCreated(null);
+      setResumed(filled);
+    }
+  }
 
   const starter = starterPasswordFor(name);
   const canSubmit = name.trim() !== '' && email.trim() !== '' && !busy;
@@ -84,6 +104,7 @@ export function AddMemberSheet({ open, onClose, roleList, roster, onCreate }: Ad
       return;
     }
     setCreated({ name: name.trim(), email: email.trim(), starter });
+    clearForm();
   }
 
   if (created) {
@@ -119,6 +140,15 @@ export function AddMemberSheet({ open, onClose, roleList, roster, onCreate }: Ad
       <p className="fs-um-sheet-help">
         Creates their login on the spot — no invite code needed.
       </p>
+
+      {resumed && (
+        <div className="fs-um-draft">
+          <span>Not created yet. Your entries are kept.</span>
+          <button type="button" className="fs-um-draft-clear" disabled={busy} onClick={clearForm}>
+            Clear form
+          </button>
+        </div>
+      )}
 
       <div className="fs-um-form">
         <TextField label="Name" value={name} onChange={setName} maxLength={80} placeholder="Dana Kim" autoComplete="off" />

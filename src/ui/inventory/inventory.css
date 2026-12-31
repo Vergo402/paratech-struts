@@ -440,7 +440,6 @@
 .fs-qa {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
 }
 
 .fs-qa-group {
@@ -449,16 +448,30 @@
   gap: var(--space-1);
 }
 
-.fs-qa-group-label {
-  font: var(--type-label);
-  color: var(--text-secondary);
-  margin: 0 0 var(--space-1);
+/* The tabs and Done stay on screen while the list scrolls between them. */
+.fs-qa-top,
+.fs-qa-foot {
+  position: sticky;
+  z-index: 1;
+  background: var(--surface-elevated);
 }
-
-.fs-qa-plate-grid {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+.fs-qa-top { top: 0; }
+/* -4: the sheet body's own bottom padding, so no row shows under Done. */
+.fs-qa-foot {
+  bottom: calc(-1 * var(--space-4));
+  margin-bottom: calc(-1 * var(--space-4));
+  padding: var(--space-3) 0 var(--space-4);
+}
+/* Tab widths follow their words: "Acme thread" needs more than a quarter in Sunlight. */
+.fs-qa-top .fs-segment {
+  flex: 1 1 auto;
+  padding: 0 var(--space-1);
+}
+.fs-qa-note {
+  margin: 0;
+  padding: var(--space-2) 0;
+  font: var(--type-caption);
+  color: var(--text-secondary);
 }
 
 .fs-qa-cell {
@@ -476,8 +489,52 @@
   cursor: pointer;
 }
 
-.fs-qa-cell:active {
+.fs-qa-cell:not(.fs-qa-cell--owned):active {
   background: var(--surface-card-hover);
+}
+
+.fs-qa-cell--owned {
+  flex-wrap: wrap;
+  padding-right: var(--space-2);
+  cursor: default;
+}
+
+.fs-qa-cell .fs-inv-stepper {
+  gap: var(--space-1);
+}
+
+.fs-qa-plus {
+  flex: 0 0 auto;
+  width: 56px;
+  font-size: 20px;
+  line-height: 1;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.fs-qa-num {
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: var(--stroke-width) solid var(--surface-stroke);
+  border-radius: var(--radius-button);
+  background: var(--surface-bg);
+  color: var(--text-primary);
+  font: var(--type-mono-stat);
+  font-weight: calc(600 + var(--type-weight-bump));
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.fs-qa-num:focus {
+  outline: 2px solid var(--accent);
+}
+
+.fs-qa-msg {
+  flex: 1 0 100%;
+  padding-bottom: var(--space-1);
+  font: var(--type-caption);
+  color: var(--danger-ink);
 }
 
 .fs-qa-text {

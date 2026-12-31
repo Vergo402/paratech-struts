@@ -633,7 +633,7 @@ p.fs-gate--disclaimer {
 .fs-sheet[data-state='closed'] { animation: fs-sheet-out var(--motion-exit) var(--ease-exit); }
 .fs-sheet-handle {
   flex: none;
-  min-height: 40px; /* + title row ≈ the 64pt learned grab zone at the top edge */
+  min-height: 44px; /* the handle is also the Close button; + title row ≈ the 64pt grab zone */
   display: flex;
   align-items: center;
   justify-content: center;

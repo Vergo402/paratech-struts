@@ -8,6 +8,7 @@ import { EquipmentRow } from './EquipmentRow';
 import { AddEquipmentSheet } from './AddEquipmentSheet';
 import { AddApparatusModal } from './AddApparatusModal';
 import { ImportExport } from './ImportExport';
+import { RemoveLineDialog } from './RemoveLineDialog';
 import { RemoveRigButton } from './RemoveRigButton';
 
 // The Inventory screen — apparatus-scoped stock, phone-first, composed per craft.md:
@@ -90,6 +91,16 @@ export function InventoryScreen() {
   const [selected, setSelected] = useState<string | null>(null);
   const [addEquipOpen, setAddEquipOpen] = useState(false);
   const [addApparatusOpen, setAddApparatusOpen] = useState(false);
+  // Step to 0 deletes the line, so the last unit asks first (A3-3, #585).
+  const [askRemoveId, setAskRemoveId] = useState<string | null>(null);
+  const setCount = (item: StockRow, count: number) => {
+    if (count <= 0) setAskRemoveId(item.id);
+    else void actions.setQuantity(item.id, count);
+  };
+  const stepDown = (item: StockRow) => {
+    if (item.quantity <= 1) setAskRemoveId(item.id);
+    else void actions.decrement(item.id);
+  };
 
   // The selection self-heals if the chosen rig is removed.
   const activeId = selected && rigs.some((r) => r.id === selected) ? selected : rigs[0]?.id ?? null;
@@ -207,7 +218,7 @@ export function InventoryScreen() {
                       key={i.id}
                       item={i}
                       onIncrement={actions.increment}
-                      onDecrement={actions.decrement}
+                      onDecrement={() => stepDown(i)}
                       readOnly={!canManage}
                     />
                   ))}
@@ -234,6 +245,13 @@ export function InventoryScreen() {
         apparatusName={activeRig?.name ?? ''}
         items={rigItems}
         onAdd={(spec) => actions.addOne(spec)}
+        onStepDown={stepDown}
+        onSetCount={setCount}
+      />
+      <RemoveLineDialog
+        item={items.find((i) => i.id === askRemoveId) ?? null}
+        onClose={() => setAskRemoveId(null)}
+        onRemove={actions.remove}
       />
       {addApparatusModal}
     </div>
