@@ -609,12 +609,9 @@
 }
 
 /* Pending lane bypassed (one-step deploy mode, "Utilize Pending Card" OFF, and
-   nothing forced here): the section reads dimmed with a quiet behavior note
+   nothing forced here): the section reads quiet with a behavior note
    ("skipped — one-step deploy", #16 — a state of the workflow, not a danger).
    A card forced here (out of stock) drops is-toggled-off and the lane is live. */
-.fs-lane.is-toggled-off .fs-lane-title {
-  color: var(--text-tertiary);
-}
 .fs-lane-off {
   margin-left: var(--space-2);
   font: var(--type-caption);
@@ -622,9 +619,11 @@
   white-space: nowrap;
 }
 
-/* An EMPTY lane goes quiet (#17): dimmed header, no body, the zero count badge
-   is the whole message — a sparse board no longer repeats "No shore points". */
-.fs-lane.is-quiet .fs-lane-header { opacity: 0.5; }
+/* An EMPTY lane goes quiet (#17): secondary ink, no body, the zero count badge
+   is the whole message — a sparse board no longer repeats "No shore points". Never an
+   opacity: the header is still a button, and 50% failed contrast in Light and Sunlight (#581). */
+.fs-lane.is-quiet .fs-lane-title,
+.fs-lane.is-quiet .fs-lane-off { color: var(--text-secondary); }
 
 .fs-lane-chevron {
   flex-shrink: 0;
@@ -985,6 +984,29 @@ button.fs-spc-head {
 .fs-spc-hazard--compact {
   white-space: nowrap;
 }
+/* The banner + quiet mark pair (#581): shown when all points on screen share one Division
+   with an open hazard. The banner keeps the danger pair; the mark is ink only, so an
+   Over capacity chip is the one red box on a card. */
+.fs-ops-hazbanner {
+  margin-bottom: var(--space-3);
+  padding: 10px 12px;
+  font: var(--type-body-medium);
+  font-weight: 600;
+  color: var(--danger-text);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-text);
+  border-radius: var(--radius-badge);
+}
+.fs-ops-utility > .fs-ops-hazbanner { flex: 1; min-width: 0; margin-bottom: 0; }
+.fs-spc-hazard-mark {
+  position: relative; /* holds the sr-only words inside the card */
+  font: var(--type-caption);
+  font-weight: 600;
+  color: var(--danger-text);
+  white-space: nowrap;
+}
+.fs-divtile-top > .fs-spc-hazard-mark,
+.fs-splist-top > .fs-spc-hazard-mark { margin-right: auto; }
 
 /* Persistent unrated / over-capacity flag (2026-07-02 audit #7) — a small danger
    pill on its OWN line below the header (Alex), left-aligned, never sharing the
@@ -1080,6 +1102,10 @@ button.fs-spc-head {
   line-height: 1.2;
   color: var(--text-tertiary);
 }
+/* The pending card's version turns: down when closed, up when open (#581). */
+.fs-spc-chev--toggle { transform: rotate(90deg); }
+.fs-spc-head[aria-expanded='true'] > .fs-spc-chev--toggle { transform: rotate(-90deg); }
+.fs-spc-head[aria-expanded] > .fs-spc-identity { padding-right: var(--space-5); }
 
 /* Pending block — the waiting callout (if any) + the Assign primary action. */
 .fs-spc-pending {
@@ -1945,6 +1971,9 @@ button.fs-spc-head {
     flex-direction: column;
     background: var(--surface-bg); /* the subtle well tint kept (Alex) */
   }
+  /* A 160px column has no room beside the title: the pending arrow sits at the foot of the head. */
+  .fs-spc-chev--toggle { top: auto; bottom: 2px; }
+  .fs-spc-head[aria-expanded] > .fs-spc-identity { padding-right: 0; }
   /* Header border-bottom spans the full column (prototype .ch); cards inset.
      min-height 62px normalises all 7 column headers to the same height (the
      tallest short label, "Strut Set" in Geist 600, renders at exactly 62px). */
@@ -3178,7 +3207,7 @@ button.fs-spc-head {
 .fs-inv-summary-system {
   font: var(--type-caption);
   font-weight: 600;
-  color: var(--accent);
+  color: var(--text-secondary); /* gold stays on the rig names only (#581) */
 }
 
 .fs-inv-summary-count {
@@ -3371,6 +3400,7 @@ button.fs-spc-head {
 [data-theme='sunlight'] .fs-assign-notice { color: var(--status-pending-text); }
 [data-theme='sunlight'] .fs-resolve-piece-offbook { color: var(--status-cutting-bg); }
 [data-theme='sunlight'] .fs-chooser-head { color: var(--status-cutting-bg); }
+[data-theme='sunlight'] .fs-spc-hazard-mark { color: var(--danger-bg); }
 [data-theme='sunlight'] .fs-spc-cutdone { color: var(--status-cutting-bg); }
 [data-theme='sunlight'] .fs-spc-returned { color: var(--status-returned-bg); }
 [data-theme='sunlight'] .fs-cutstation-hero { border-color: var(--status-cutting-bg); }

@@ -31,3 +31,38 @@ export function HazardBadge({
     </span>
   );
 }
+
+/**
+ * HazardMark — the quiet form, for a board whose `HazardBanner` already states the hazard:
+ * no box, but the severity WORD stays, because the banner scrolls away on the phone
+ * (#581, Alex 2026-12-31). It sits in a line that exists already, never on its own row.
+ */
+export function HazardMark({ severity }: { severity: HazardSeverity | undefined }) {
+  if (!severity) return null;
+  return (
+    <span className="fs-spc-hazard-mark">
+      <span aria-hidden="true">⚠ </span>
+      {severityWord(severity)}
+      <span className="fs-sr-only"> hazard in area</span>
+    </span>
+  );
+}
+
+/** HazardBanner — says the hazard once when all points on screen are in its Division. */
+export function HazardBanner({
+  severity,
+  division,
+  count,
+}: {
+  severity: HazardSeverity;
+  /** The display label, "Div 1". */
+  division: string;
+  count: number;
+}) {
+  return (
+    <div className="fs-ops-hazbanner">
+      <span aria-hidden="true">⚠ </span>
+      {severityWord(severity)} hazard in {division} · all {count} points shown
+    </div>
+  );
+}

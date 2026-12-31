@@ -12,7 +12,7 @@ import { PointNumberTag } from './PointNumberTag';
 import { SHORE_TYPE_LABELS, cardLocation, cardLabelType, cardValueEighths, cardValueLabel, isCutPhase } from './cardParts';
 import type { HazardSeverity } from '@core/hazard';
 import { CapacityFlag, type CapacityFlagValue } from './CapacityFlag';
-import { HazardBadge } from './HazardBadge';
+import { HazardBadge, HazardMark } from './HazardBadge';
 
 // Short display labels live in cardParts (shared by all three views); re-exported
 // here for the existing callers that import them from ShorePointCard.
@@ -197,6 +197,8 @@ export interface ShorePointCardProps {
    * board's hazardFor selector; informs the slide-to-advance, never gates it.
    */
   hazard?: HazardSeverity;
+  /** The board's banner states this hazard already: show the quiet mark, not the badge (#581). */
+  hazardQuiet?: boolean;
   /** Focus/selected styling — accent border, no scale change (design-system
    *  ShorePointCard `active`; States doctrine in the styleguide README). */
   active?: boolean;
@@ -229,6 +231,7 @@ export function ShorePointCard({
   capacityFlag: capacityFlagProp,
   removed = false,
   hazard,
+  hazardQuiet = false,
   active = false,
   caption,
   readOnly = false,
@@ -280,7 +283,7 @@ export function ShorePointCard({
   // Anatomy v2 (#432, mess-map #13): ONE composed header — the #N tab rides
   // inline with the location line, the meta pills drop BELOW it and render only
   // when present (an empty row otherwise reserved ~22px of dead card space).
-  const hasMeta = !!sp.assignedResource || !!(sp.groupIndex && sp.groupTotal) || waiting;
+  const hasMeta = !!sp.assignedResource || !!(sp.groupIndex && sp.groupTotal) || waiting || (hazardQuiet && !!hazard);
   const headContent = (
     <>
       {/* Location leads (the focus); label · type on the secondary line. */}
@@ -303,6 +306,7 @@ export function ShorePointCard({
           {/* Waiting stays an explicit amber badge — it's a pending SUB-state
               (equipment now available), not the plain status the stripe carries. */}
           {waiting ? <span className="fs-badge fs-badge--status is-waiting">Waiting</span> : null}
+          {hazardQuiet && <HazardMark severity={hazard} />}
         </span>
       )}
     </>
@@ -376,6 +380,10 @@ export function ShorePointCard({
           onClick={() => setExpanded((e) => !e)}
         >
           {headContent}
+          {/* The cue that the title opens Edit and Delete (#581): down, then up when open. */}
+          <span className="fs-spc-chev fs-spc-chev--toggle" aria-hidden="true">
+            ›
+          </span>
         </button>
       ) : deployedStrut && !removed && onOpenDetail ? (
         /* Deployed: the head IS the Quick View entry (#14 — tap-anywhere with a
@@ -397,7 +405,7 @@ export function ShorePointCard({
 
       {/* Division hazard badge (#394/#501) on its OWN line below the header, above the
           capacity flag + value shelf — the SAME badge the List row + Division tile render. */}
-      <HazardBadge severity={hazard} />
+      {!hazardQuiet && <HazardBadge severity={hazard} />}
 
       {/* Persistent unrated / over-capacity flag on its OWN line below the header
           (Alex's call) — the SAME badge the List row + Division tile render. */}
