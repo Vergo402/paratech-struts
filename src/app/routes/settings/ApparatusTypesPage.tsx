@@ -20,6 +20,8 @@ export function ApparatusTypesPage() {
   const [error, setError] = useState<string | null>(null);
   const [blocked, setBlocked] = useState<{ name: string; rigs: string[] } | null>(null);
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
+  // Its own flag: the Modal fades out after the close, and must keep the name on show.
+  const [asking, setAsking] = useState(false);
 
   // Direct-URL backstop: the nav hides this from non-admins, but guard the route too.
   if (!perms.manageSettings) {
@@ -52,8 +54,8 @@ export function ApparatusTypesPage() {
   };
 
   const confirmRemove = () => {
-    if (removing && !blockedByRigs(removing.name)) void remove(removing.id);
-    setRemoving(null);
+    if (asking && removing && !blockedByRigs(removing.name)) void remove(removing.id);
+    setAsking(false);
   };
 
   return (
@@ -89,7 +91,9 @@ export function ApparatusTypesPage() {
               size="standard"
               destructive
               onPress={() => {
-                if (!blockedByRigs(t.name)) setRemoving(t);
+                if (blockedByRigs(t.name)) return;
+                setRemoving(t);
+                setAsking(true);
               }}
             >
               Remove
@@ -134,13 +138,13 @@ export function ApparatusTypesPage() {
       </Modal>
 
       <Modal
-        open={removing != null}
-        onClose={() => setRemoving(null)}
+        open={asking}
+        onClose={() => setAsking(false)}
         title={`Remove ${removing?.name}?`}
         variant="destructive"
         footer={
           <>
-            <Button variant="secondary" onPress={() => setRemoving(null)}>
+            <Button variant="secondary" onPress={() => setAsking(false)}>
               <span data-modal-cancel>Cancel</span>
             </Button>
             <Button variant="primary" destructive onPress={confirmRemove}>

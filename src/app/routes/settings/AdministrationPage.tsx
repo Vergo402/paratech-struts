@@ -23,10 +23,17 @@ export function AdministrationPage() {
   const navigate = useNavigate();
   const [addTitleOpen, setAddTitleOpen] = useState(false);
   const [removing, setRemoving] = useState<{ id: string; title: string } | null>(null);
+  // Its own flag: the Modal fades out after the close, and must keep the name on show.
+  const [asking, setAsking] = useState(false);
+
+  const ask = (title: { id: string; title: string }) => {
+    setRemoving(title);
+    setAsking(true);
+  };
 
   const confirmRemove = () => {
-    if (removing) void removeCustomTitle(removing.id);
-    setRemoving(null);
+    if (asking && removing) void removeCustomTitle(removing.id);
+    setAsking(false);
   };
 
   return (
@@ -79,7 +86,7 @@ export function AdministrationPage() {
                   (t.members && t.members.length ? ` · ${t.members.map((m) => `${m.count} ${m.type}`).join(', ')}` : '')
                 }
                 trailing={
-                  <Button variant="tertiary" size="standard" destructive onPress={() => setRemoving(t)}>
+                  <Button variant="tertiary" size="standard" destructive onPress={() => ask(t)}>
                     Remove
                   </Button>
                 }
@@ -95,13 +102,13 @@ export function AdministrationPage() {
       <AddCustomTitleModal open={addTitleOpen} onClose={() => setAddTitleOpen(false)} onAdd={addCustomTitle} />
 
       <Modal
-        open={removing != null}
-        onClose={() => setRemoving(null)}
+        open={asking}
+        onClose={() => setAsking(false)}
         title={`Remove ${removing?.title}?`}
         variant="destructive"
         footer={
           <>
-            <Button variant="secondary" onPress={() => setRemoving(null)}>
+            <Button variant="secondary" onPress={() => setAsking(false)}>
               <span data-modal-cancel>Cancel</span>
             </Button>
             <Button variant="primary" destructive onPress={confirmRemove}>
