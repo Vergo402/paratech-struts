@@ -426,6 +426,23 @@ describe('the last unit asks before the line goes (A3-3, #585)', () => {
       expect(screen.queryByRole('textbox', { name: 'AT 56-88 owned' })).toBeNull();
     });
 
+    it('lifts above an iPhone keyboard, not for a pinch zoom, and goes back down', async () => {
+      const view = Object.assign(new EventTarget(), { height: window.innerHeight, offsetTop: 0, scale: 1 });
+      vi.stubGlobal('visualViewport', view);
+      const sheet = await openSheet(stock());
+      const to = (next: Partial<typeof view>) => {
+        Object.assign(view, next);
+        view.dispatchEvent(new Event('resize'));
+      };
+      to({ height: window.innerHeight - 300 });
+      expect(sheet.style.bottom).toBe('300px');
+      to({ scale: 2 });
+      expect(sheet.style.bottom).toBe('');
+      to({ scale: 1, height: window.innerHeight });
+      expect(sheet.style.bottom).toBe('');
+      vi.unstubAllGlobals();
+    });
+
     it('Done closes the sheet', async () => {
       const sheet = await openSheet(stock());
       await userEvent.click(within(sheet).getByRole('button', { name: 'Done' }));

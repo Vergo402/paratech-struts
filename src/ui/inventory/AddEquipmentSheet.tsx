@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { STRUTS, EXTENSIONS, BASE_PLATES } from '@core/load';
 import { Button, Segmented, Sheet } from '@ui/primitives';
 import { PlateThumb } from '@ui/picker';
@@ -159,6 +159,30 @@ export function AddEquipmentSheet({
 }: AddEquipmentSheetProps) {
   const [tab, setTab] = useState<Tab>('LongShore');
   const rootRef = useRef<HTMLDivElement>(null);
+
+  // An iPhone keyboard lies over a bottom sheet: it hid the number and Done. Lift the sheet by
+  // the hidden height, and bring the number back into view. (A pinch zoom also shrinks the
+  // visual viewport; scale tells the two apart.)
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!open || !view) return;
+    const lift = () => {
+      const sheet = rootRef.current?.closest<HTMLElement>('[role="dialog"]');
+      if (!sheet) return;
+      const hidden = view.scale > 1.01 ? 0 : Math.round(window.innerHeight - view.height - view.offsetTop);
+      sheet.style.bottom = hidden > 0 ? `${hidden}px` : '';
+      sheet.style.maxHeight = hidden > 0 ? `min(60vh, ${Math.round(view.height)}px)` : '';
+      const field = document.activeElement;
+      if (hidden > 0 && field instanceof HTMLInputElement && sheet.contains(field)) field.scrollIntoView({ block: 'center' });
+    };
+    view.addEventListener('resize', lift);
+    view.addEventListener('scroll', lift);
+    return () => {
+      view.removeEventListener('resize', lift);
+      view.removeEventListener('scroll', lift);
+    };
+  }, [open]);
+
   const base = { apparatus: apparatusName, apparatusId };
   const edit = {
     onStepDown,
