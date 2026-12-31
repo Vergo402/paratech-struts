@@ -281,6 +281,19 @@ describe('ShorePointCard', () => {
     ).toBeTruthy();
   });
 
+  it('pending: an arrow on the title shows that it opens Edit and Delete (#581)', async () => {
+    const { container, rerender } = render(<ShorePointCard shorePoint={makeSP({ status: 'pending' })} />);
+    const head = container.querySelector('button.fs-spc-head')!;
+    expect(head.querySelector('.fs-spc-chev--toggle')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    await userEvent.click(head.querySelector('.fs-spc-chev--toggle')!);
+    expect(head).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+    // The archive card does not open, so it must not show the cue.
+    rerender(<ShorePointCard shorePoint={makeSP({ status: 'pending' })} readOnly />);
+    expect(container.querySelector('.fs-spc-chev--toggle')).toBeNull();
+  });
+
   it('hazard: no badge when the prop is omitted', () => {
     const { container } = render(
       <ShorePointCard

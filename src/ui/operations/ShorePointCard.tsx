@@ -380,6 +380,10 @@ export function ShorePointCard({
           onClick={() => setExpanded((e) => !e)}
         >
           {headContent}
+          {/* The cue that the title opens Edit and Delete (#581): down, then up when open. */}
+          <span className="fs-spc-chev fs-spc-chev--toggle" aria-hidden="true">
+            ›
+          </span>
         </button>
       ) : deployedStrut && !removed && onOpenDetail ? (
         /* Deployed: the head IS the Quick View entry (#14 — tap-anywhere with a
