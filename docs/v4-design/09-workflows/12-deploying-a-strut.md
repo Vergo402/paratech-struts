@@ -92,7 +92,8 @@ still want to try different deductions or check alternate apparatus.
 │                                     │
 │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │  ← drag handle
 │  Assign Equipment                   │
-│  Div 1 · Area A · T-Shore · 48-1/2" │  ← SP context header
+│  #6 · Foxtrot · T-Shore             │  ← SP name (number · label · type; POST n/N if grouped)
+│  Div 1 · Area A · 48-1/2" opening   │  ← SP location + opening
 │  ─────────────────────────────────  │
 │  ┌─────────────────────────────┐    │
 │  │ GOLD — LONGSHORE            │    │
@@ -169,10 +170,30 @@ The sheet dismisses. The SP card moves from the Pending Equipment lane to the Eq
   (local-first); propagates to other devices on next sync.
 - ⇩ commits → `[InProcess]`
 
-**For grouped SPs (T-Shore ×3):** deploying one member does **not** advance the others. Each
-grouped card has its own Assign Equipment button; each deploys and advances to Equipment Assigned
-independently. The group badge (`N/total`) persists; the pre-cutting group-advance behavior (all
+**For grouped SPs (Double-T, 3-Post):** deploying one member does **not** advance the others by
+itself. Each grouped card has its own Assign Equipment button, and each deploys and advances to
+Equipment Assigned independently. After the first Deploy, the sheet can offer the same strut for the
+others (Step 3-S). The group badge (`N/total`) persists; the pre-cutting group-advance behavior (all
 members advance together via slide) begins once all members have left Pending Equipment.
+
+---
+
+### Step 3-S — Same strut for the other posts (Double-T, 3-Post)
+
+Ruled by Alex 2026-12-27 ([#578](https://github.com/Vergo402/paratech-struts/issues/578), A1-12). After
+one post deploys, the sheet stays open and asks **"Deploy the same to Posts 2 and 3?"**, with the kit
+and its rig listed for each post. **Deploy Posts 2 and 3** commits one `EquipmentDeployed` per post
+([ADR-033](../11-decisions/ADR-033-sourced-bill-of-materials.md)). **Not now, leave them
+Pending**, X and Esc leave the other posts in Pending Equipment.
+
+- **All or nothing:** the offer shows only when stock covers every other post. Struts, plates and
+  extensions are counted post by post from one working copy of stock. If stock is short, the sheet
+  closes as it does for a single post.
+- **Which posts:** Pending posts of the same group with the same opening, load, wood and plates.
+- **Never** after an unrated-zone or over-capacity acknowledgment (that acknowledgment was for one
+  post), and never after **Review sources**.
+- **Stock changes while the offer is open:** the offer is withdrawn, and a **Close** button remains.
+- **Double tap:** the offer ignores taps for its first 600 ms, so a second tap on Deploy cannot accept it.
 
 ---
 
@@ -186,6 +207,8 @@ deployment, it is **inventory-consequential** and follows the confirm-modal rule
 ┌─────────────────────────────────────┐
 │  Return LS 203 to inventory?        │  ← modal confirm
 │─────────────────────────────────────│
+│  #6 · Foxtrot · T-Shore             │  ← SP name, as in the Assign sheet
+│  Div 1 · Area A · 48-1/2" opening   │
 │  Stepping back will un-deploy this  │
 │  strut and return it to Rescue 2's  │
 │  available count.                   │
