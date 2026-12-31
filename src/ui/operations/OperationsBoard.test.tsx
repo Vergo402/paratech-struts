@@ -1360,6 +1360,42 @@ describe('OperationsBoard', () => {
     expect(tile('c2').querySelector(BADGE)).toBeNull();
   });
 
+  it('#581: one Division on screen with an open hazard gets ONE banner and quiet marks; any other mix keeps the badges', async () => {
+    const user = userEvent.setup();
+    mockOperation.mockReturnValue({ ...ACTIVE_OP, divisions: [1, 2] });
+    mockHazards.mockReturnValue({
+      h1: { id: 'h1', type: 'structural' as const, location: 'Div 1', severity: 'high' as const, reportedBy: 'dev', reportedAt: 1 },
+      h2: { id: 'h2', type: 'structural' as const, location: 'Div 2', severity: 'high' as const, reportedBy: 'dev', reportedAt: 1 },
+    });
+    const count = (sel: string) => document.querySelectorAll(sel).length;
+    const div1 = [makeSP('a', 'pending', '1'), makeSP('b', 'pending', '1')];
+    mockShorePoints.mockReturnValue(div1);
+    const { rerender } = render(<OperationsBoard />);
+    for (const name of ['Status', 'List', 'Division'] as const) {
+      await pickLayout(user, name);
+      expect(document.querySelector('.fs-ops-hazbanner')?.textContent, name).toBe('\u26A0 HIGH hazard in Div 1 · all 2 points shown');
+      expect(count('.fs-ops-hazbanner'), name).toBe(1);
+      expect(count('.fs-spc-hazard'), name).toBe(0);
+      const marks = [...document.querySelectorAll('.fs-spc-hazard-mark')].map((m) => m.textContent);
+      // The visible word stays, and a screen reader still gets the full phrase.
+      expect(marks, name).toEqual(['\u26A0 HIGH hazard in area', '\u26A0 HIGH hazard in area']);
+    }
+    await pickLayout(user, 'Status');
+
+    // The SAME severity in two Divisions is two hazards; two buildings are two places; one point needs no banner.
+    for (const [why, points] of [
+      ['two Divisions', [...div1, makeSP('c', 'pending', '2')]],
+      ['two buildings', [div1[0]!, { ...div1[1]!, building: 'B' }]],
+      ['one point', [div1[0]!]],
+    ] as const) {
+      mockShorePoints.mockReturnValue([...points]);
+      rerender(<OperationsBoard />);
+      expect(count('.fs-ops-hazbanner'), why).toBe(0);
+      expect(count('.fs-spc-hazard-mark'), why).toBe(0);
+      expect(count('.fs-spc-hazard'), why).toBe(points.length);
+    }
+  });
+
   it('the layout switch is three options with visible words, named apart from the scope control (#580)', async () => {
     const user = userEvent.setup();
     mockOperation.mockReturnValue(ACTIVE_OP);

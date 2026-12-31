@@ -5,7 +5,7 @@ import { MeasurementValue } from '@ui/primitives';
 import { cardLocation, cardLabelType, cardValueEighths, cardValueLabel, groupDisplayStatus } from './cardParts';
 import { CapacityFlag, type CapacityFlagValue } from './CapacityFlag';
 import { CutTooSmallFlag } from './CutTooSmallFlag';
-import { HazardBadge } from './HazardBadge';
+import { HazardBadge, HazardMark } from './HazardBadge';
 
 /**
  * ShorePointListRow — the List-view row, at the unified card anatomy (Alex
@@ -25,6 +25,7 @@ export function ShorePointListRow({
   members,
   flag,
   hazard,
+  hazardQuiet = false,
   onOpen,
 }: {
   sp: ShorePoint;
@@ -40,6 +41,8 @@ export function ShorePointListRow({
   flag: CapacityFlagValue;
   /** Highest open-hazard severity in the point's Division (#501) — the board's ONE hazardFor selector. */
   hazard: HazardSeverity | undefined;
+  /** The board's banner states this hazard already: show the quiet mark, not the badge (#581). */
+  hazardQuiet?: boolean;
   onOpen: (sp: ShorePoint) => void;
 }) {
   const model = bomModelLabel(sp);
@@ -58,6 +61,7 @@ export function ShorePointListRow({
     >
       <span className="fs-splist-top">
         <span className="fs-splist-seq">{sp.seq != null ? `#${sp.seq}` : ''}</span>
+        {hazardQuiet && <HazardMark severity={hazard} />}
         {sp.assignedResource ? <span className="fs-splist-appar">{sp.assignedResource}</span> : null}
       </span>
       <span className="fs-splist-loc">
@@ -71,7 +75,7 @@ export function ShorePointListRow({
         {' '}
         <span className="fs-splist-sfx">{cardValueLabel(status)}</span>
       </span>
-      <HazardBadge severity={hazard} compact />
+      {!hazardQuiet && <HazardBadge severity={hazard} compact />}
       <CapacityFlag flag={flag} />
       <CutTooSmallFlag members={legs} />
     </button>

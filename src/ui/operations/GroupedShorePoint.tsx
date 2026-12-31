@@ -50,6 +50,7 @@ export interface GroupedShorePointProps {
   /** Highest open-hazard severity in the group's Division (#394) — one location
    *  per group, so the same badge rides every member card. */
   hazard?: ShorePointCardProps['hazard'];
+  hazardQuiet?: ShorePointCardProps['hazardQuiet'];
   /** #441 — Capture-location; the board fans one fix to every member (one square per group). */
   onCaptureLocation?: ShorePointCardProps['onCaptureLocation'];
 }
@@ -84,6 +85,7 @@ export function GroupedShorePoint({
   advanceDisabledReasonFor,
   capacityFlagOf,
   hazard,
+  hazardQuiet,
   onCaptureLocation,
 }: GroupedShorePointProps) {
   const isDesktop = useIsDesktop();
@@ -164,6 +166,7 @@ export function GroupedShorePoint({
         advanceDisabledReason={advanceDisabledReasonFor?.(member)}
         capacityFlag={capacityFlagOf?.(member)}
         hazard={hazard}
+        hazardQuiet={hazardQuiet}
         onCaptureLocation={onCaptureLocation}
         // The member's own group badge ("2 / 3") rides the card header already.
         key={`spc-${member.id}-${fallbackIndex}`}

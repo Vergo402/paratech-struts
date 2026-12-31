@@ -977,6 +977,29 @@ button.fs-spc-head {
 .fs-spc-hazard--compact {
   white-space: nowrap;
 }
+/* The banner + quiet mark pair (#581): shown when all points on screen share one Division
+   with an open hazard. The banner keeps the danger pair; the mark is ink only, so an
+   Over capacity chip is the one red box on a card. */
+.fs-ops-hazbanner {
+  margin-bottom: var(--space-3);
+  padding: 10px 12px;
+  font: var(--type-body-medium);
+  font-weight: 600;
+  color: var(--danger-text);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-text);
+  border-radius: var(--radius-badge);
+}
+.fs-ops-utility > .fs-ops-hazbanner { flex: 1; min-width: 0; margin-bottom: 0; }
+.fs-spc-hazard-mark {
+  position: relative; /* holds the sr-only words inside the card */
+  font: var(--type-caption);
+  font-weight: 600;
+  color: var(--danger-text);
+  white-space: nowrap;
+}
+.fs-divtile-top > .fs-spc-hazard-mark,
+.fs-splist-top > .fs-spc-hazard-mark { margin-right: auto; }
 
 /* Persistent unrated / over-capacity flag (2026-07-02 audit #7) — a small danger
    pill on its OWN line below the header (Alex), left-aligned, never sharing the
@@ -3363,6 +3386,7 @@ button.fs-spc-head {
 [data-theme='sunlight'] .fs-assign-notice { color: var(--status-pending-text); }
 [data-theme='sunlight'] .fs-resolve-piece-offbook { color: var(--status-cutting-bg); }
 [data-theme='sunlight'] .fs-chooser-head { color: var(--status-cutting-bg); }
+[data-theme='sunlight'] .fs-spc-hazard-mark { color: var(--danger-bg); }
 [data-theme='sunlight'] .fs-spc-cutdone { color: var(--status-cutting-bg); }
 [data-theme='sunlight'] .fs-spc-returned { color: var(--status-returned-bg); }
 [data-theme='sunlight'] .fs-cutstation-hero { border-color: var(--status-cutting-bg); }

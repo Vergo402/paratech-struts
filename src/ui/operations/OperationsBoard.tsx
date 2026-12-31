@@ -62,6 +62,7 @@ import { PastOperationView } from './PastOperationView';
 import { ViewToggle, type BoardLayout } from './ViewToggle';
 import { DivisionView, type LaneItem } from './DivisionView';
 import { ShorePointListRow } from './ShorePointListRow';
+import { HazardBanner } from './HazardBadge';
 import type { CapacityFlagValue } from './CapacityFlag';
 import { HeaderPill, OpsMetaLine } from './OpsHeaderMeta';
 import { IncidentChipStrip } from '@ui/command';
@@ -189,6 +190,8 @@ interface ItemCallbacks {
   /** Highest open-hazard severity in the point's Division (#394/#501) — ONE selector so the
    *  badge cannot drift between Board, List, Division, Quick View. */
   hazardFor: (sp: ShorePoint) => HazardSeverity | undefined;
+  /** The banner states the hazard, so each item shows the quiet mark (#581). */
+  hazardQuiet: boolean;
 }
 
 // Short status labels for the List dividers, Board lane headers, and Division
@@ -236,6 +239,7 @@ function LaneItems({ items, ...cb }: { items: LaneItem[] } & ItemCallbacks) {
                 advanceDisabledReasonFor={cb.advanceDisabledReasonFor}
                 capacityFlagOf={cb.capacityFlagOf}
                 hazard={cb.hazardFor(item.members[0]!)}
+                hazardQuiet={cb.hazardQuiet}
                 onCaptureLocation={cb.onCaptureLocation}
               />
             </CardBoundary>
@@ -263,6 +267,7 @@ function LaneItems({ items, ...cb }: { items: LaneItem[] } & ItemCallbacks) {
                 advanceDisabledReason={cb.advanceDisabledReasonFor(item.sp)}
                 capacityFlag={cb.capacityFlagOf(item.sp)}
                 hazard={cb.hazardFor(item.sp)}
+                hazardQuiet={cb.hazardQuiet}
                 onCaptureLocation={cb.onCaptureLocation}
               />
             </CardBoundary>
@@ -1174,6 +1179,20 @@ export function OperationsBoard() {
     };
   }, [hazards]);
 
+  // The banner replaces the red badges only when they tell nothing apart: two or more
+  // points on screen, all in ONE Division of one building, with an open hazard (#581).
+  // Any other mix keeps the full badges, because there they say WHICH points.
+  const sharedHazard = useMemo(() => {
+    const first = visiblePoints[0];
+    const severity = first && visiblePoints.length > 1 ? hazardFor(first) : undefined;
+    if (!first || !severity) return null;
+    const n = parseDivisionNumber(first.division);
+    const same = visiblePoints.every(
+      (sp) => parseDivisionNumber(sp.division) === n && (sp.building ?? '') === (first.building ?? ''),
+    );
+    return same ? { severity, division: divisionLabel(first.division), count: visiblePoints.length } : null;
+  }, [visiblePoints, hazardFor]);
+
   // One <Lane> with its full prop set — rendered flat (desktop, STATUS_ORDER) or
   // wrapped in phase groups (phone, PHASE_GROUPS). DRYs the two lane layouts.
   const renderLane = (status: ShorePointStatus) => (
@@ -1198,6 +1217,7 @@ export function OperationsBoard() {
       activeStackId={scrollToId}
       capacityFlagOf={capacityFlagOf}
       hazardFor={hazardFor}
+      hazardQuiet={!!sharedHazard}
       onCaptureLocation={handleCaptureLocation}
     />
   );
@@ -1472,6 +1492,7 @@ export function OperationsBoard() {
             <div className="fs-ops-utility">
               <ViewToggle value={layout} onChange={changeLayout} />
               {filtersBtn}
+              {sharedHazard && <HazardBanner {...sharedHazard} />}
             </div>
           )}
 
@@ -1499,11 +1520,13 @@ export function OperationsBoard() {
         </>
       )}
 
+      {!isDesktop && sharedHazard && <HazardBanner {...sharedHazard} />}
+
       {layout === 'division' ? (
         divisionBands.length === 0 ? (
           boardEmpty
         ) : (
-          <DivisionView bands={divisionBands} onOpenDetail={openDetail} flagOf={capacityFlagOf} hazardFor={hazardFor} />
+          <DivisionView bands={divisionBands} onOpenDetail={openDetail} flagOf={capacityFlagOf} hazardFor={hazardFor} hazardQuiet={!!sharedHazard} />
         )
       ) : layout === 'lanes' ? (
         <div className="fs-ops-lanes">
@@ -1539,14 +1562,14 @@ export function OperationsBoard() {
                 </div>,
                 ...inStatus.map((it) => {
                   const rep = laneItemRep(it);
-                  return <ShorePointListRow key={rep.sp.id} sp={rep.sp} count={rep.count} flag={capacityFlagOf(rep.sp)} hazard={hazardFor(rep.sp)} members={it.kind === 'group' ? it.members : undefined} onOpen={openDetail} />;
+                  return <ShorePointListRow key={rep.sp.id} sp={rep.sp} count={rep.count} flag={capacityFlagOf(rep.sp)} hazard={hazardFor(rep.sp)} hazardQuiet={!!sharedHazard} members={it.kind === 'group' ? it.members : undefined} onOpen={openDetail} />;
                 }),
               ];
             })
           ) : (
             listItems.map((it) => {
               const rep = laneItemRep(it);
-              return <ShorePointListRow key={rep.sp.id} sp={rep.sp} count={rep.count} flag={capacityFlagOf(rep.sp)} hazard={hazardFor(rep.sp)} members={it.kind === 'group' ? it.members : undefined} onOpen={openDetail} />;
+              return <ShorePointListRow key={rep.sp.id} sp={rep.sp} count={rep.count} flag={capacityFlagOf(rep.sp)} hazard={hazardFor(rep.sp)} hazardQuiet={!!sharedHazard} members={it.kind === 'group' ? it.members : undefined} onOpen={openDetail} />;
             })
           )}
         </div>
