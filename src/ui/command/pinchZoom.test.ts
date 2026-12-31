@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { zoomAt, panBy, clampScale, fitTransform, IDENTITY, MIN_SCALE, MAX_SCALE } from './pinchZoom';
+import { zoomAt, panBy, clampScale, fitTransform, openTransform, IDENTITY, MIN_SCALE, MAX_SCALE, READABLE_SCALE } from './pinchZoom';
 
 describe('pinchZoom', () => {
   it('keeps the focal point fixed across a zoom', () => {
@@ -29,5 +29,16 @@ describe('pinchZoom', () => {
 
   it('pans by a screen delta', () => {
     expect(panBy({ scale: 2, x: 10, y: 5 }, 3, -4)).toEqual({ scale: 2, x: 13, y: 1 });
+  });
+
+  it('opens a too-wide chart at a readable scale, on the focus point, clear of Close', () => {
+    const t = openTransform(700, 500, 390, 844, 300, 64);
+    expect(t.scale).toBe(READABLE_SCALE);
+    expect(t.x + t.scale * 300).toBeCloseTo(195); // the focus is mid-screen
+    expect(openTransform(700, 2000, 390, 844, 300, 64).y).toBe(64); // tall chart starts below Close
+  });
+
+  it('opens a chart that fits as a plain fit', () => {
+    expect(openTransform(700, 500, 1440, 900, 300, 64)).toEqual(fitTransform(700, 500, 1440, 900));
   });
 });

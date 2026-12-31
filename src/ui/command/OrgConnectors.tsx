@@ -92,7 +92,9 @@ function compute(canvas: HTMLElement): { segs: Seg[]; w: number; h: number } {
       for (const b of boxes) segs.push({ d: `M${b.mx} ${busY}V${b.t}` });
     }
   }
-  return { segs, w: canvas.scrollWidth, h: canvas.scrollHeight };
+  // offset, not scroll, size: the svg is inside the canvas, so scrollWidth would keep the
+  // svg's own old width and the chart could never get narrower again (#583).
+  return { segs, w: canvas.offsetWidth, h: canvas.offsetHeight };
 }
 
 /**

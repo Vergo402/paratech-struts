@@ -74,6 +74,7 @@ function OrgNode({
   const cls = [
     'fs-org-node',
     interactive ? 'fs-org-node--press' : '',
+    canDrag && !dnd.desktop ? 'is-holdable' : '',
     isRoot ? 'is-ic' : '',
     leader ? 'is-filled' : 'is-unassigned',
     isResource ? 'is-resource' : '',

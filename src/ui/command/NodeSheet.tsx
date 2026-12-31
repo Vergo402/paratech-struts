@@ -54,6 +54,10 @@ function describe(e: FieldShoreEvent, forId: string): string {
   }
 }
 
+/** Where the panel docks beside the chart. Below this the dock leaves the chart a strip
+ *  too thin to use (#583), so the panel is a bottom Sheet. */
+export const NODE_DOCK_QUERY = '(min-width: 1400px)';
+
 type Mode = 'menu' | 'move' | 'add' | 'assign';
 
 /**
@@ -63,11 +67,11 @@ type Mode = 'menu' | 'move' | 'add' | 'assign';
  * history. Add / Move open as inline sub-views WITHIN the same panel (the "zero flow
  * between actions" fix — no more stacked sheets). Reads for everyone; the IC edits.
  *
- * Surface-adaptive (ADR-019 / ADR-032): on the desktop Command Deck (≥1024px) it is the
+ * Surface-adaptive (ADR-019 / ADR-032): from NODE_DOCK_QUERY (≥1400px) it is the
  * SideDrawer's docked, non-modal companion column — the board stays live beside it; below
  * that it is a bottom Sheet (the phone floor, matching the org-in-a-Sheet layout). We key
- * off the DECK breakpoint (1024), not the SideDrawer's own 768, so the 768–1024 band
- * (org still in a Sheet) gets a bottom sheet, never an orphaned dock.
+ * off our own breakpoint, not the SideDrawer's 768, so a chart that is in a Sheet or in a
+ * narrow deck pane gets a bottom sheet, never an orphaned dock.
  *
  * Removing a POPULATED position stays a Modal confirm (ADR-016) — the one destructive
  * step that is NOT inlined.
@@ -88,7 +92,7 @@ export function NodeSheet({
   const { roster } = useApparatus();
   const members = useRoster(false); // department members (accounts) — assignable to any position
   const shorePoints = useShorePoints();
-  const isDeck = useMediaQuery('(min-width: 1024px)');
+  const docks = useMediaQuery(NODE_DOCK_QUERY);
   const [mode, setMode] = useState<Mode>('menu');
   const [removeOpen, setRemoveOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -172,7 +176,7 @@ export function NodeSheet({
     </>
   );
 
-  const Shell = isDeck ? SideDrawer : Sheet;
+  const Shell = docks ? SideDrawer : Sheet;
   const eyebrow = `${kindLabel(pos.kind)}${level !== 'ok' ? ` · span ${span} ${level}` : ''}`;
 
   return (

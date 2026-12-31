@@ -21,10 +21,12 @@ export function CommandWorkspace({
   view,
   onView,
   onOpenNode,
+  openNodeId,
 }: {
   view: WorkspaceView;
   onView: (v: WorkspaceView) => void;
   onOpenNode: (id: string) => void;
+  openNodeId: string | null;
 }) {
   return (
     <div className="fs-cmd-ws">
@@ -33,7 +35,7 @@ export function CommandWorkspace({
         {view === 'org' && <OrgWorkspaceActions />}
       </div>
       <div className="fs-cmd-ws-body">
-        {view === 'org' ? <OrgChart onOpenNode={onOpenNode} /> : <HazardLog />}
+        {view === 'org' ? <OrgChart onOpenNode={onOpenNode} openNodeId={openNodeId} /> : <HazardLog />}
       </div>
     </div>
   );

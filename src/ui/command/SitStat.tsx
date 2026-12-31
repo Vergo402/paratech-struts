@@ -7,7 +7,7 @@ import { CommandRail } from './CommandRail';
 import { CommandWorkspace, type WorkspaceView } from './CommandWorkspace';
 import { EndOperationButton } from './EndOperationButton';
 import { OrgChart, OrgWorkspaceActions } from './OrgChart';
-import { NodeSheet } from './NodeSheet';
+import { NodeSheet, NODE_DOCK_QUERY } from './NodeSheet';
 import { HazardLog } from './HazardLog';
 import { ICCommandChecklist } from './ICCommandChecklist';
 import './command.css';
@@ -32,6 +32,7 @@ export function SitStat() {
   const isIC = useIsIC();
   const navigate = useNavigate();
   const isDeck = useMediaQuery('(min-width: 1024px)');
+  const nodeDocks = useMediaQuery(NODE_DOCK_QUERY);
   const [view, setView] = useState<WorkspaceView>('org');
   const [sheet, setSheet] = useState<WorkspaceView | null>(null);
   const [checklistOpen, setChecklistOpen] = useState(false);
@@ -53,8 +54,8 @@ export function SitStat() {
   }
 
 
-  // On the deck the node panel docks beside the board, under the tab — so the tab yields.
-  const tabHidden = checklistOpen || (isDeck && openNodeId != null);
+  // A docked node panel sits beside the board, under the tab — so the tab yields.
+  const tabHidden = checklistOpen || (nodeDocks && openNodeId != null);
 
   // The edge tab + drawer, hosted in the flex shell so the desktop dock sits beside.
   // The tab hides, never unmounts: the drawer returns focus to it on close (#549).
@@ -74,8 +75,8 @@ export function SitStat() {
 
   // The node panel is hosted at the shell level (NOT inside the chart) so its desktop
   // posture — the SideDrawer's docked companion column — sits BESIDE the board (the
-  // .fs-cmd-shell flex row hosts the dock), exactly like the checklist. Below the deck
-  // breakpoint it is a bottom Sheet (NodeSheet picks the surface). #374.
+  // .fs-cmd-shell flex row hosts the dock), exactly like the checklist. Below the dock
+  // breakpoint (NODE_DOCK_QUERY) it is a bottom Sheet (NodeSheet picks the surface). #374.
   const nodePanel = openNodeId != null && (
     // key by id → a fresh instance per node so its mode / rename / assign draft never
     // leaks when the IC taps a different position without closing the panel first.
@@ -91,7 +92,7 @@ export function SitStat() {
             <EndOperationButton />
           </div>
           <div className="fs-cmd-deck-ws">
-            <CommandWorkspace view={view} onView={setView} onOpenNode={setOpenNodeId} />
+            <CommandWorkspace view={view} onView={setView} onOpenNode={setOpenNodeId} openNodeId={openNodeId} />
           </div>
         </div>
         {checklist}
@@ -116,7 +117,7 @@ export function SitStat() {
               <div className="fs-org-sheethead">
                 <OrgWorkspaceActions />
               </div>
-              <OrgChart onOpenNode={setOpenNodeId} />
+              <OrgChart onOpenNode={setOpenNodeId} openNodeId={openNodeId} />
             </>
           )}
         </Sheet>

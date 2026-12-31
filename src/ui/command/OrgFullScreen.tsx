@@ -6,14 +6,21 @@ import { claimOverlay, releaseOverlay, isTopOverlay } from '@ui/primitives';
 import { useOrgShorePointCounts } from '@ui/hooks';
 import { SubTree, READ_ONLY_DND } from './OrgTree';
 import { OrgConnectors } from './OrgConnectors';
-import { zoomAt, panBy, fitTransform, IDENTITY, type Transform } from './pinchZoom';
+import { orgFocusX } from './orgFocus';
+import { zoomAt, panBy, fitTransform, openTransform, IDENTITY, type Transform } from './pinchZoom';
 
 const NOOP = () => {};
+const ZOOM_STEP = 1.25;
+const CLOSE_CLEARANCE = 64; // px the Close button takes at the top
+
+// Keep a press on the floating controls from the sheet's document-level
+// pointer-down-outside listener (which would dismiss it). The click still fires.
+const stopPress = (e: React.PointerEvent) => e.stopPropagation();
 
 /**
- * Full-screen org chart (phone) — opens over the Command sheet so the IC can read the
- * whole command picture when it's too wide for the cramped sheet. Pinch to zoom, drag
- * to pan; the chart is READ-ONLY here (no tap-to-open, no drag-to-reparent) so the
+ * Full-screen org chart — opens over the Command surface so the IC can read the command
+ * picture when it's too wide for the pane. Opens at a readable size on the IC (#583).
+ * Pinch or use the + / − / Fit buttons to zoom, drag to pan; the chart is READ-ONLY here (no tap-to-open, no drag-to-reparent) so the
  * pan/zoom gesture never collides with node interactions — editing stays in the inline
  * chart. Radix Dialog supplies the focus trap, Esc, inert background, and focus return;
  * the overlay claim (mirroring Modal/Sheet) stacks it above the sheet it opened from.
@@ -52,7 +59,7 @@ export function OrgFullScreen({ positions, open, onClose }: { positions: OrgPosi
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ dist: number; midX: number; midY: number } | null>(null);
 
-  // Fit the whole chart on open. The Radix dialog content isn't laid out in the same
+  // Place the chart on open (openTransform). The Radix dialog content isn't laid out in the same
   // synchronous pass, so defer the measure — retry until the canvas reports a size
   // (offsetWidth/Height are the pre-transform layout size), capped so a never-measured
   // canvas can't spin. setTimeout (not rAF) so it still fires when the tab is hidden.
@@ -72,11 +79,21 @@ export function OrgFullScreen({ positions, open, onClose }: { positions: OrgPosi
         timer = window.setTimeout(fit, 16);
         return;
       }
-      setBoth(fitTransform(canvas.offsetWidth, canvas.offsetHeight, r.width, r.height));
+      setBoth(openTransform(canvas.offsetWidth, canvas.offsetHeight, r.width, r.height, orgFocusX(canvas), CLOSE_CLEARANCE));
     };
     timer = window.setTimeout(fit, 0);
     return () => clearTimeout(timer);
   }, [open]);
+
+  const zoomBy = (factor: number) => {
+    const r = viewportRef.current!.getBoundingClientRect();
+    setBoth(zoomAt(tRef.current, factor, r.width / 2, r.height / 2));
+  };
+  const fitAll = () => {
+    const r = viewportRef.current!.getBoundingClientRect();
+    const canvas = canvasRef.current!;
+    setBoth(fitTransform(canvas.offsetWidth, canvas.offsetHeight, r.width, r.height));
+  };
 
   const xy = (e: React.PointerEvent) => {
     const r = viewportRef.current!.getBoundingClientRect();
@@ -186,16 +203,28 @@ export function OrgFullScreen({ positions, open, onClose }: { positions: OrgPosi
               type="button"
               className="fs-org-full-close"
               aria-label="Close full screen"
-              // Keep the pointerdown from reaching the sheet's document-level
-              // pointer-down-outside listener (which would dismiss it). The click
-              // still fires, so Dialog.Close closes only this overlay.
-              onPointerDown={(e) => e.stopPropagation()}
+              onPointerDown={stopPress}
             >
               <svg width="22" height="22" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                 <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
               </svg>
             </button>
           </Dialog.Close>
+          <div className="fs-org-zoom" role="group" aria-label="Zoom" onPointerDown={stopPress}>
+            <button type="button" aria-label="Zoom in" onClick={() => zoomBy(ZOOM_STEP)}>
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M10 4V16M4 10H16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </button>
+            <button type="button" aria-label="Zoom out" onClick={() => zoomBy(1 / ZOOM_STEP)}>
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M4 10H16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </button>
+            <button type="button" aria-label="Fit whole chart" onClick={fitAll}>
+              Fit
+            </button>
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
