@@ -106,6 +106,36 @@ describe('AuditLogScreen', () => {
     expect(screen.getByRole('button', { name: 'Clear filter' })).toBeInTheDocument();
   });
 
+  it('the filter finds the shown name and the shown time (A3-17, #559)', async () => {
+    const user = userEvent.setup();
+    const t = (h: number, m: number) => new Date(2026, 0, 5, h, m).getTime();
+    mockEventLog.mockReturnValue({
+      events: EVENTS.map((e, i) => ({ ...e, at: t(9, 20 + i), by: i === 1 ? 'peer' : 'dev1' })),
+      outcomes: new Map(),
+      deviceUid: 'dev1',
+    });
+    render(<AuditLogScreen />);
+    const box = screen.getByLabelText('Filter the log');
+    const rows = () => document.querySelectorAll('.fs-al-row').length;
+    expect(rows()).toBe(3);
+    for (const [q, n] of [['You', 2], ['a device', 1], ['9:21', 1], ['9:2', 3], ['you 09:22', 1], ['11:', 0]] as const) {
+      await user.clear(box);
+      await user.type(box, q);
+      expect([q, rows()]).toEqual([q, n]);
+    }
+    // the time as the row prints it, with a plain space typed before AM/PM
+    const shown = new Date(t(9, 21)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    await user.clear(box);
+    await user.type(box, shown.replace(/\s/g, ' '));
+    expect(rows()).toBe(1);
+  });
+
+  it('a status badge carries its own status class; the others are neutral (A3-15)', () => {
+    render(<AuditLogScreen />);
+    expect(screen.getByText('Status')).toHaveClass('fs-al-badge--status', 'is-cutting');
+    expect(screen.getByText('Shore point')).toHaveClass('fs-al-badge--neutral');
+  });
+
   it('a row expands its before→after detail inline', async () => {
     const user = userEvent.setup();
     mockAccess.mockReturnValue({ opId: 'op1', opName: 'Maple St', canIncident: true, canAdministrative: false, loading: false });

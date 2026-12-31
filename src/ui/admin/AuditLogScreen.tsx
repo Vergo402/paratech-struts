@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { InlineSegmented } from '@ui/picker';
 import { EmptyState } from '@ui/primitives';
@@ -38,6 +38,8 @@ function DownloadIcon() {
 function fmtTime(at: number): string {
   return new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
+// Some browsers put a narrow no-break space before AM/PM; a typed space must still match.
+const plain = (s: string) => s.replace(/\s+/g, ' ').toLowerCase();
 function fmtFull(at: number): string {
   return new Date(at).toLocaleString();
 }
@@ -83,14 +85,21 @@ export function AuditLogScreen() {
     }).slice().reverse();
   }, [audit.entries, um.members, roles]);
 
-  const whoLabel = (r: AuditRow): string => r.actor ?? (r.by === incident.deviceUid ? 'You' : 'A device');
+  const { deviceUid } = incident;
+  const whoLabel = useCallback(
+    (r: AuditRow): string => r.actor ?? (r.by === deviceUid ? 'You' : 'A device'),
+    [deviceUid],
+  );
 
   const rows = activeFace === 'incident' ? incidentRows : auditRows;
-  const q = search.trim().toLowerCase();
+  const q = plain(search.trim());
   const filtered = useMemo(() => {
     if (!q) return rows;
-    return rows.filter((r) => `${r.text} ${r.detail ?? ''} ${r.actor ?? ''} ${r.badge}`.toLowerCase().includes(q));
-  }, [rows, q]);
+    // The name and the time exactly as the row shows them (A3-17, #559).
+    return rows.filter((r) =>
+      plain(`${r.text} ${r.detail ?? ''} ${r.badge} ${whoLabel(r)} ${fmtTime(r.at)}`).includes(q),
+    );
+  }, [rows, q, whoLabel]);
 
   // Scope grouping: 'all' = the flat newest-first list; 'action'/'person'/'period'
   // cluster under a group header (stable sort by key, newest-first within). 'period'
@@ -116,8 +125,7 @@ export function AuditLogScreen() {
       out.push({ row: r });
     }
     return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filtered, scope, incident.deviceUid, periods]);
+  }, [filtered, scope, whoLabel, periods]);
 
   if (!access.loading && allowed.length === 0) {
     return (
@@ -254,7 +262,7 @@ function AuditRowItem({ row, who, expanded, onToggle }: { row: AuditRow; who: st
     >
       <span className="fs-al-row-top">
         <span className={row.noEffect ? 'fs-al-row-text fs-al-row-text--no-effect' : 'fs-al-row-text'}>{row.text}</span>
-        <span className={`fs-al-badge fs-al-badge--${row.tone}`}>{row.badge}</span>
+        <span className={`fs-al-badge fs-al-badge--${row.tone}${row.status ? ` is-${row.status}` : ''}`}>{row.badge}</span>
       </span>
       <span className="fs-al-row-meta">
         {who} · {fmtTime(row.at)}

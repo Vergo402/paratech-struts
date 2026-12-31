@@ -90,6 +90,9 @@ export interface OperationStoreApi {
   /** Stamp the cloud receipt time on a known event (provisional → received). Returns true
    *  when that event's operation had to re-fold its received tier from scratch. */
   markReceived(id: string, receivedAt: number, opts?: IngestOptions): Promise<boolean>;
+  /** Counts the changes to the log. `store` is silent for an event that leaves the active op
+   *  as it was (a lost race), so a reader of the whole log follows this one (#559). */
+  revision: StoreApi<{ n: number }>;
   /** This device's own events that ended up with no effect (the losing branch). */
   overridden: StoreApi<OverriddenState>;
   /** This device's own events the department server refused for good and the sync layer
@@ -324,6 +327,7 @@ export function createOperationStore(opts: {
 
   const log = createEventLog();
   const store = createStore<OperationState>(() => log.active());
+  const revision = createStore<{ n: number }>(() => ({ n: 0 }));
   const overridden = createStore<OverriddenState>(() => ({ events: [] }));
   const rejected = createStore<OverriddenState>(() => ({ events: [] }));
 
@@ -368,6 +372,7 @@ export function createOperationStore(opts: {
     const next = log.active();
     if (next !== store.getState()) store.setState(next, true);
     inventory.setHeld(log.held());
+    revision.setState((r) => ({ n: r.n + 1 }));
   }
 
   /** Durable copy of the overridden ids (best-effort; the in-memory list is the hot state). */
@@ -596,6 +601,7 @@ export function createOperationStore(opts: {
     ingestRemote: (events, o) => serialize(() => doIngestRemote(events, o)),
     markReceived: (id, receivedAt, o) => serialize(() => doMarkReceived(id, receivedAt, o)),
     quarantine: (events, reason) => serialize(() => doQuarantine(events, reason)),
+    revision,
     overridden,
     rejected,
     acknowledgeOverridden() {
@@ -620,6 +626,7 @@ export function createOperationStore(opts: {
       log.rebuild(rows);
       store.setState(log.active(), true);
       inventory.setHeld(log.held());
+      revision.setState((r) => ({ n: r.n + 1 }));
       // The unacknowledged "had no effect" list survives a reload: restore the ids that are
       // still in the log and still read no-effect (a later arrival may have restored one).
       try {

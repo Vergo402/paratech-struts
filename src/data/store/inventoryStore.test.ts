@@ -80,10 +80,12 @@ describe('inventory store (direct-Dexie stock mutators)', () => {
     expect(get('a')).toMatchObject({ quantity: 1, available: -1 });
   });
 
-  it('decrement removes the row when the last unit is dropped and nothing is held', async () => {
-    await seed([strut({ id: 'a', type: 'plate', model: undefined, system: undefined, plateId: 'rigid6', quantity: 1 })]);
+  it('decrement never deletes the row: the last unit stays until removeItem (A3-3, #585)', async () => {
+    await seed([strut({ id: 'a', quantity: 1 })]);
     await inv.decrementItem('a');
-    expect(get('a')).toBeUndefined();
+    expect(get('a')).toMatchObject({ quantity: 1 });
+    expect((await db.inventory.get('a'))!.quantity).toBe(1);
+    await inv.removeItem('a');
     expect(await db.inventory.get('a')).toBeUndefined();
   });
 
@@ -324,11 +326,11 @@ describe('inventory store (direct-Dexie stock mutators)', () => {
     });
   });
 
-  it('decrement double-tap at the removal boundary: one removes, the other no-ops (no throw)', async () => {
-    await seed([strut({ id: 'a', type: 'plate', model: undefined, system: undefined, plateId: 'rigid6', quantity: 1 })]);
+  it('a fast double tap from 2 stops at 1: the second tap must not delete the line (A3-3)', async () => {
+    await seed([strut({ id: 'a', quantity: 2 })]);
     const results = await Promise.allSettled([inv.decrementItem('a'), inv.decrementItem('a')]);
     expect(results.every((r) => r.status === 'fulfilled')).toBe(true);
-    expect(get('a')).toBeUndefined();
+    expect(get('a')).toMatchObject({ quantity: 1 });
   });
 });
 

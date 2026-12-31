@@ -233,6 +233,49 @@ describe('UserManagerScreen', () => {
     expect(screen.getByText('kim123!')).toBeInTheDocument();
   });
 
+  it('Add member: closing keeps the entries, Clear form empties them (A3-10, #585)', async () => {
+    const user = userEvent.setup();
+    render(<UserManagerScreen />);
+    const openSheet = async () => {
+      await user.click(screen.getByRole('button', { name: '+ Add member' }));
+      await screen.findByText('Add member', { selector: 'h2' });
+    };
+    const closeSheet = async () => {
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    };
+    await openSheet();
+    await user.type(screen.getByLabelText('Name'), 'Dana Kim');
+    await user.type(screen.getByLabelText('Badge / ID'), '217');
+    expect(screen.queryByText(/Your entries are kept/)).toBeNull(); // only on a reopened form
+    await closeSheet();
+    await openSheet();
+    expect(screen.getByLabelText('Name')).toHaveValue('Dana Kim');
+    expect(screen.getByLabelText('Badge / ID')).toHaveValue('217');
+    expect(screen.getByText(/Not created yet. Your entries are kept/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear form' }));
+    expect(screen.getByLabelText('Name')).toHaveValue('');
+    expect(screen.queryByText(/Your entries are kept/)).toBeNull();
+    await closeSheet();
+    await openSheet();
+    expect(screen.queryByRole('button', { name: 'Clear form' })).toBeNull(); // nothing to clear
+  });
+
+  it('Add member: after a create the next form is empty', async () => {
+    const user = userEvent.setup();
+    render(<UserManagerScreen />);
+    await user.click(screen.getByRole('button', { name: '+ Add member' }));
+    await user.type(await screen.findByLabelText('Name'), 'Dana Kim');
+    await user.type(screen.getByLabelText('Email — their sign-in'), 'dkim@fd.example');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    await screen.findByText('Account created', { selector: 'h2' });
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user.click(screen.getByRole('button', { name: '+ Add member' }));
+    expect(await screen.findByLabelText('Name')).toHaveValue('');
+    expect(screen.queryByText(/Your entries are kept/)).toBeNull();
+  });
+
   it('Add member: email-in-use failure stays on the form with the invite-code copy', async () => {
     const user = userEvent.setup();
     actions.provisionMember.mockResolvedValueOnce({

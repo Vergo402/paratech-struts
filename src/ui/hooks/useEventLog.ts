@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useStore } from 'zustand';
 import type { FieldShoreEvent } from '@core/schema';
 import { operationStore } from '@data/store';
 import { useDeviceUid } from './useDeviceUid';
@@ -6,8 +8,9 @@ import { NO_OUTCOMES, type EventOutcome } from './outcomes';
 
 // The Audit Log Incident-view read (#211) — the cold path over the retained event log
 // for ONE operation, the useRoleHistory/useShorePointHistory pattern. Refetched on open
-// (staleTime 0). Also resolves the device uid so the screen can render "who" as this
-// device vs another (`by` is a per-device uid, never shown raw).
+// (staleTime 0) and on every change to the log while it is open (#559). Also resolves the
+// device uid so the screen can render "who" as this device vs another (`by` is a per-device
+// uid, never shown raw).
 
 export interface EventLog {
   events: FieldShoreEvent[];
@@ -30,6 +33,11 @@ export function useEventLog(opId: string | null): EventLog {
     enabled: opId != null,
     staleTime: 0,
   });
+  const { refetch } = events;
+  const revision = useStore(operationStore.revision, (r) => r.n);
+  useEffect(() => {
+    if (opId != null) void refetch();
+  }, [revision, opId, refetch]);
   const uid = useQuery<string>({ queryKey: ['device-uid'], queryFn: () => getUid(), staleTime: Infinity });
   return { events: events.data?.events ?? [], outcomes: events.data?.outcomes ?? NO_OUTCOMES, deviceUid: uid.data };
 }

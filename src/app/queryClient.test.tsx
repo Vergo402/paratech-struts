@@ -32,6 +32,7 @@ vi.mock('@data/store', async () => {
       readArchive: m.readArchive,
       readOperation: m.readOperation,
       outcomes: () => new Map(),
+      revision: createStore(() => ({ n: 0 })),
     },
     sessionStore: { store: createStore(() => m.sessionState) },
   };

@@ -99,6 +99,23 @@ describe('describeEventLog', () => {
     expect(status.actor).toBe('Rescue 2');
   });
 
+  it('only a status row takes a status color, and only an open hazard is red (A3-15, #585)', () => {
+    const by = (start: string) => rows.find((r) => r.text.startsWith(start))!;
+    expect(rows.find((r) => r.badge === 'Status')).toMatchObject({ tone: 'status', status: 'cutting' });
+    for (const t of ['Hazard logged', 'Hazard reopened', 'Hazard severity']) expect(by(t).tone).toBe('danger');
+    expect(by('Hazard mitigated').tone).toBe('neutral');
+    const others = rows.filter((r) => r.badge !== 'Status' && r.badge !== 'Hazard');
+    expect(others.length).toBeGreaterThan(20);
+    expect(others.filter((r) => r.tone !== 'neutral')).toEqual([]);
+  });
+
+  it('a change with no effect is neutral: the point never got that status', () => {
+    const e = events.find((x) => x.type === 'ShorePointStatusChanged')!;
+    const [row] = describeEventLog([e], opId, new Map([[e.id, 'no-effect']]));
+    expect(row).toMatchObject({ badge: 'Status', tone: 'neutral', noEffect: true });
+    expect(row!.status).toBeUndefined();
+  });
+
   it('names a hazard on mitigate/reopen via the logged hazard', () => {
     const mit = rows.find((r) => r.text.startsWith('Hazard mitigated'))!;
     expect(mit.text).toContain('A-side parapet');
@@ -130,9 +147,39 @@ describe('describeAuditLog', () => {
     expect(rows[0]!.text).toBe('T. Okafor assigned role: Logistics Chief');
     expect(rows[0]!.actor).toBe('Alex');
     expect(rows[1]!.text).toContain('access revoked');
-    expect(rows[1]!.tone).toBe('danger');
     expect(rows[3]!.text).toContain('Logistics Chief');
     expect(rows[5]!.text).toContain('2 reassigned');
+  });
+
+  it('never shows a raw id or type (#557)', () => {
+    const e = (type: string, x: Partial<AuditEntry> = {}): AuditEntry => ({ id: type, type, at: 1, by: 'd', ...x });
+    const text = (list: AuditEntry[]) => describeAuditLog(list).map((r) => r.text);
+    // the role is gone from the roles map: its last name comes from the trail
+    expect(
+      text([
+        e('roleCreated', { roleId: 'r-7f3a', roleName: 'Logistics' }),
+        e('roleAssigned', { roleId: 'r-7f3a' }),
+        e('roleEdited', { roleId: 'r-7f3a', roleName: 'Logistics Chief' }),
+        e('roleDeleted', { roleId: 'r-7f3a', reassigned: 1 }),
+      ]),
+    ).toEqual([
+      'Role “Logistics” created',
+      'a member assigned role: Logistics Chief',
+      'Role “Logistics Chief” updated',
+      'Role “Logistics Chief” deleted (1 reassigned to Default)',
+    ]);
+    // no name anywhere: "deleted" only when the trail says so; built-in roles always have a name
+    expect(text([e('roleAssigned', { roleId: 'r1' }), e('roleDeleted', { roleId: 'r1' })])).toEqual([
+      'a member assigned role: a deleted role',
+      'Role deleted',
+    ]);
+    expect(text([e('roleAssigned', { roleId: 'r1' })])).toEqual(['a member assigned role: a role']);
+    expect(text([e('roleAssigned', { roleId: 'default' })])).toEqual(['a member assigned role: Default']);
+    expect(text([e('inviteCodeRegenerated'), e('inviteCodeRevoked'), e('somethingNew')])).toEqual([
+      'Invite code regenerated',
+      'Invite code revoked',
+      'Admin action recorded',
+    ]);
   });
 
   it('degrades to "a member" when no name is supplied', () => {
