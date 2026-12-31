@@ -53,7 +53,10 @@ vi.mock('@ui/hooks', async () => {
     PERSONNEL_HEADERS: personnel.PERSONNEL_HEADERS,
   };
 });
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }));
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => vi.fn(),
+  useRouter: () => ({ history: { canGoBack: () => false, back: vi.fn() } }),
+}));
 
 const ROLES: Record<string, Role> = {
   admin: { id: 'admin', name: 'Admin', builtIn: true, permissions: ADMIN_PERMISSIONS },

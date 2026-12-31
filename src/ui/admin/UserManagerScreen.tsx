@@ -17,7 +17,8 @@ import { permissionSummary } from './permissionSummary';
 import { MemberEditSheet } from './MemberEditSheet';
 import { AddMemberSheet } from './AddMemberSheet';
 import { PersonnelImportFlow } from './PersonnelImportFlow';
-import { BackIcon, LockIcon, KeyIcon } from './icons';
+import { BackHead } from './BackHead';
+import { LockIcon, KeyIcon } from './icons';
 import { RoleEditorSheet } from './RoleEditorSheet';
 import './admin.css';
 
@@ -119,7 +120,7 @@ export function UserManagerScreen() {
   }, [members, ownUid]);
 
   // Direct-URL backstop: the Settings gateway hides this from non-admins, but guard the
-  // route too (someone typing /users, or a role downgraded mid-session).
+  // route too (someone typing the address, or a role downgraded mid-session).
   if (!perms.manageUsers) {
     return (
       <div className="fs-um">
@@ -127,7 +128,7 @@ export function UserManagerScreen() {
           variant="upstream-blocked"
           headline="Admin access only"
           reason="Managing users and roles needs the “Manage users & roles” permission."
-          action={{ label: 'Back to Settings', onPress: () => navigate({ to: '/settings/account' }) }}
+          action={{ label: 'Back to Settings', onPress: () => navigate({ to: '/settings' }) }}
         />
       </div>
     );
@@ -144,12 +145,7 @@ export function UserManagerScreen() {
 
   return (
     <div className="fs-um">
-      <div className="fs-um-head">
-        <button type="button" className="fs-um-back" aria-label="Back to Settings" onClick={() => navigate({ to: '/settings/account' })}>
-          <BackIcon />
-        </button>
-        <h1 className="fs-um-title">Users &amp; roles</h1>
-      </div>
+      <BackHead title="Users & roles" parent="/settings/administration" />
 
       <InlineSegmented label="View" options={FACE_OPTIONS} value={face} onChange={setFace} />
 

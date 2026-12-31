@@ -1,12 +1,12 @@
-import type { ReactNode } from 'react';
-import { Badge, Button, Card, Modal } from '@ui/primitives';
+import { useNavigate } from '@tanstack/react-router';
+import { Button, Card, Modal } from '@ui/primitives';
 import { useDepartment } from '@ui/hooks';
 import { LESSON_QUICK_FIND } from './tours';
 
 /**
  * ChecklistHub — the getting-started home (a form Modal: a focused panel that
  * scrolls). Professional, no gamification: a plain progress count, tappable
- * lessons, and disabled "coming soon" rows for the screens still being built.
+ * lessons, and rows that open the other screens.
  * Closing it (Done / Esc) marks the tour seen; it stays replayable from Settings.
  */
 function CheckMark({ done }: { done: boolean }) {
@@ -34,24 +34,25 @@ function Row({
   title,
   desc,
   onPress,
-  trailing,
-  muted,
 }: {
-  done: boolean;
+  /** Leave out for a row that is not a task: it gets a chevron and no check circle. */
+  done?: boolean;
   title: string;
   desc: string;
   onPress?: () => void;
-  trailing?: ReactNode;
-  muted?: boolean;
 }) {
   return (
-    <Card className={`fs-ob-row${muted ? ' fs-ob-row--muted' : ''}`} onPress={onPress}>
-      <CheckMark done={done} />
+    <Card className="fs-ob-row" onPress={onPress}>
+      {done !== undefined && <CheckMark done={done} />}
       <span className="fs-ob-row-text">
         <span className="fs-ob-row-title">{title}</span>
         <span className="fs-ob-row-desc">{desc}</span>
       </span>
-      {trailing}
+      {done === undefined && (
+        <svg className="fs-ob-row-chev" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      )}
     </Card>
   );
 }
@@ -64,10 +65,17 @@ export interface ChecklistHubProps {
 
 export function ChecklistHub({ doneLessons, onStartLesson, onClose }: ChecklistHubProps) {
   const { department } = useDepartment();
+  const navigate = useNavigate();
   const quickFindDone = doneLessons.includes(LESSON_QUICK_FIND);
   const deptDone = department != null;
 
-  // Progress counts only the trackable starter tasks (coming-soon excluded).
+  // Close first: the host stays mounted across tabs and would cover the screen.
+  const openScreen = (to: string) => {
+    onClose();
+    void navigate({ to });
+  };
+
+  // Progress counts only the starter tasks, not the rows that open a screen.
   const tracked = [quickFindDone, deptDone];
   const completed = tracked.filter(Boolean).length;
   const total = tracked.length;
@@ -107,10 +115,10 @@ export function ChecklistHub({ doneLessons, onStartLesson, onClose }: ChecklistH
           desc={deptDone ? (department?.name ?? 'Department set') : 'Create or join one to sync your work.'}
         />
 
-        <h3 className="fs-ob-soon-head">Coming soon</h3>
-        <Row done={false} title="Operations" desc="Track shore points cradle to grave." muted trailing={<Badge variant="label">Coming soon</Badge>} />
-        <Row done={false} title="Inventory" desc="Manage struts across your rigs." muted trailing={<Badge variant="label">Coming soon</Badge>} />
-        <Row done={false} title="Command" desc="Run the ICS board and org chart." muted trailing={<Badge variant="label">Coming soon</Badge>} />
+        <h3 className="fs-ob-screens-head">Go to a screen</h3>
+        <Row title="Operations" desc="Track shore points cradle to grave." onPress={() => openScreen('/operations')} />
+        <Row title="Inventory" desc="Manage struts across your rigs." onPress={() => openScreen('/inventory')} />
+        <Row title="Command" desc="Run the ICS board and org chart." onPress={() => openScreen('/command')} />
       </div>
     </Modal>
   );

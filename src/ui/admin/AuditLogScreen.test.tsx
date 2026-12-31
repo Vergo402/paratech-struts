@@ -38,7 +38,10 @@ vi.mock('@ui/hooks', () => ({
   useUserManager: () => mockUserManager(),
   useRoles: () => mockRoles(),
 }));
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }));
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => vi.fn(),
+  useRouter: () => ({ history: { canGoBack: () => false, back: vi.fn() } }),
+}));
 vi.mock('@ui/util/download', () => ({ download: vi.fn() }));
 
 describe('AuditLogScreen', () => {

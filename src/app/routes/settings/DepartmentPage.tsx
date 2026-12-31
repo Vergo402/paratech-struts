@@ -32,7 +32,7 @@ export function DepartmentPage() {
           </p>
           <InviteCrew
             code={inviteCode}
-            onAddMember={perms.manageUsers ? () => void navigate({ to: '/users' }) : undefined}
+            onAddMember={perms.manageUsers ? () => void navigate({ to: '/settings/administration/users' }) : undefined}
           />
         </section>
       ) : (

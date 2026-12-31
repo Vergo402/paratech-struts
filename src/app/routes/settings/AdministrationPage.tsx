@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { Button, Toggle } from '@ui/primitives';
-import { useDepartment, usePermissions, useAuditAccess, useCustomTitles, useDeptPolicies } from '@ui/hooks';
+import { Button, Modal } from '@ui/primitives';
+import { useDepartment, usePermissions, useAuditAccess, useCustomTitles } from '@ui/hooks';
 import { AddCustomTitleModal } from '@ui/command/AddCustomTitleModal';
 import { ChecklistEditor } from '@ui/settings/ChecklistEditor';
 import { kindLabel } from '@core/org';
@@ -12,16 +12,22 @@ import { SettingsGroup, SettingsRow, SettingsNote, SettingsPageTitle } from './S
  * + §Department config), composed per craft.md Stage 1b: gateways and actions are
  * quiet card rows; the page's one gold element is the Add-custom-title row. Each
  * block keeps its own gate (the page is only in the nav when the viewer holds one
- * of these entitlements). The after-action policy toggle keeps its control state.
+ * of these entitlements). The after-action email policy has no row until the app can send
+ * the email (#495); the stored preference stays.
  */
 export function AdministrationPage() {
   const { department } = useDepartment();
   const perms = usePermissions();
   const audit = useAuditAccess();
   const { titles: customTitles, add: addCustomTitle, remove: removeCustomTitle } = useCustomTitles();
-  const { afterActionEmail, setAfterActionEmail } = useDeptPolicies();
   const navigate = useNavigate();
   const [addTitleOpen, setAddTitleOpen] = useState(false);
+  const [removing, setRemoving] = useState<{ id: string; title: string } | null>(null);
+
+  const confirmRemove = () => {
+    if (removing) void removeCustomTitle(removing.id);
+    setRemoving(null);
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -36,7 +42,7 @@ export function AdministrationPage() {
             <SettingsRow
               label="Users & roles"
               description="Invite members, set what each role can do"
-              onPress={() => navigate({ to: '/users' })}
+              onPress={() => navigate({ to: '/settings/administration/users' })}
             />
           )}
           {/* #429 — the gateway honors BOTH entitlement axes: the Incident view
@@ -51,7 +57,7 @@ export function AdministrationPage() {
                 : 'Requires Incident Commander or Operations assignment in an active operation, or user-management permission'
             }
             disabled={!(audit.canIncident || audit.canAdministrative)}
-            onPress={() => navigate({ to: '/audit-log' })}
+            onPress={() => navigate({ to: '/settings/administration/audit-log' })}
           />
         </SettingsGroup>
       )}
@@ -73,7 +79,7 @@ export function AdministrationPage() {
                   (t.members && t.members.length ? ` · ${t.members.map((m) => `${m.count} ${m.type}`).join(', ')}` : '')
                 }
                 trailing={
-                  <Button variant="tertiary" size="standard" destructive onPress={() => void removeCustomTitle(t.id)}>
+                  <Button variant="tertiary" size="standard" destructive onPress={() => setRemoving(t)}>
                     Remove
                   </Button>
                 }
@@ -86,32 +92,29 @@ export function AdministrationPage() {
 
       {department && perms.manageSettings && <ChecklistEditor />}
 
-      {perms.manageSettings && (
-        <section className="fs-set-section" aria-label="Department policies">
-          <h2 className="fs-set-section-label">Department policies</h2>
-          <div className="fs-set-card fs-set-card--pad">
-            <Toggle
-              size="standard"
-              label="Send after-action record by email"
-              helper={
-                <>
-                  When an incident closes, email the assembled after-action record to the Incident
-                  Commander and Operations Section Chief. On by default; your department can switch it
-                  off.
-                  <br />
-                  <span className="text-ink-tertiary">
-                    Email delivery turns on in a later release &mdash; this saves your preference now.
-                  </span>
-                </>
-              }
-              checked={afterActionEmail}
-              onChange={(next) => void setAfterActionEmail(next)}
-            />
-          </div>
-        </section>
-      )}
-
       <AddCustomTitleModal open={addTitleOpen} onClose={() => setAddTitleOpen(false)} onAdd={addCustomTitle} />
+
+      <Modal
+        open={removing != null}
+        onClose={() => setRemoving(null)}
+        title={`Remove ${removing?.title}?`}
+        variant="destructive"
+        footer={
+          <>
+            <Button variant="secondary" onPress={() => setRemoving(null)}>
+              <span data-modal-cancel>Cancel</span>
+            </Button>
+            <Button variant="primary" destructive onPress={confirmRemove}>
+              Remove title
+            </Button>
+          </>
+        }
+      >
+        <p>
+          It goes off your department&rsquo;s title list for everyone. Positions already on an org
+          chart keep the title.
+        </p>
+      </Modal>
     </div>
   );
 }
