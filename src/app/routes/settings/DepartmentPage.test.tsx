@@ -75,7 +75,7 @@ describe('DepartmentPage (workflow 07)', () => {
     mockManageUsers.mockReturnValue(true);
     render(<DepartmentPage />);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Add member' }));
-    expect(mockNavigate).toHaveBeenCalledWith({ to: '/users' });
+    expect(mockNavigate).toHaveBeenCalledWith({ to: '/settings/administration/users' });
   });
 
   it('a member with a department copies the invite code', async () => {

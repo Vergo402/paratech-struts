@@ -8,10 +8,9 @@ import { SettingsGroup, SettingsRow, SettingsPageTitle } from './SettingsRows';
 
 /** Help & reference — the guided tour, lessons, and the user guide (50-settings.md
  *  §Help/§Reference), composed per craft.md Stage 1b: one gold primary (Replay the
- *  tour), everything else quiet card rows. The role-focus choice renders as two
- *  selection rows (check marks the current focus) instead of a segmented control. */
+ *  tour), everything else quiet card rows. */
 export function HelpReferencePage() {
-  const { roleFocus, replayTour, startLesson, setRoleFocus } = useOnboarding();
+  const { replayTour, startLesson } = useOnboarding();
   const navigate = useNavigate();
   const [feedbackOpen, setFeedbackOpen] = useState(false);
 
@@ -33,27 +32,13 @@ export function HelpReferencePage() {
           description="Sizing a strut, step by step"
           onPress={() => void startLesson(LESSON_QUICK_FIND)}
         />
-        <SettingsRow
-          label="Field — measure and shore"
-          description="Guided experience for your role on scene"
-          trailing={roleFocus === 'field' ? 'check' : null}
-          pressed={roleFocus === 'field'}
-          onPress={() => void setRoleFocus('field')}
-        />
-        <SettingsRow
-          label="Command — IC and org"
-          description="Guided experience for running the board"
-          trailing={roleFocus === 'command' ? 'check' : null}
-          pressed={roleFocus === 'command'}
-          onPress={() => void setRoleFocus('command')}
-        />
       </SettingsGroup>
 
       <SettingsGroup label="Get help">
         <SettingsRow
           label="Open user guide"
           description="The full manual, works offline"
-          onPress={() => navigate({ to: '/help' })}
+          onPress={() => navigate({ to: '/settings/help/guide' })}
         />
         <SettingsRow
           label="Send feedback"

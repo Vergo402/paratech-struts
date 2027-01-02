@@ -7,7 +7,8 @@ import { SETTINGS_PAGES } from './settingsPages';
  * desktop SideNav (the accepted settings_sidenav_account_landing mock). Rendered
  * by SideNav only when the active route is under /settings, so the rail stays a
  * flat 5-tab list everywhere else. Owns the permission hooks so SideNav stays
- * data-light; `exact` highlighting marks just the active sub-page.
+ * data-light. A page below a sub-page (Users & roles, Audit log, User guide) keeps its
+ * parent lit, so the match is by path prefix.
  */
 export function SettingsRailNav() {
   const perms = usePermissions();
@@ -22,7 +23,7 @@ export function SettingsRailNav() {
           to={p.to}
           className="fs-rail-sublink"
           activeProps={{ 'aria-current': 'page', className: 'fs-rail-sublink fs-rail-sublink--active' }}
-          activeOptions={{ exact: true }}
+          activeOptions={{ exact: false }}
         >
           {p.icon}
           <span>{p.label}</span>

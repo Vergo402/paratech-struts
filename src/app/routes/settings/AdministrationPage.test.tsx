@@ -3,19 +3,21 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const mockSetAfterActionEmail = vi.fn();
+const mockRemoveTitle = vi.fn();
 const mockUsePermissions = vi.fn();
-const mockUseDeptPolicies = vi.fn();
 const mockUseAuditAccess = vi.fn();
 
 vi.mock('@ui/hooks', () => ({
   useDepartment: () => ({ department: { id: 'd1', name: 'Hamden' } }),
   usePermissions: () => mockUsePermissions(),
   useAuditAccess: () => mockUseAuditAccess(),
-  useCustomTitles: () => ({ titles: [], add: vi.fn(), remove: vi.fn() }),
-  useDeptPolicies: () => mockUseDeptPolicies(),
+  useCustomTitles: () => ({
+    titles: [{ id: 'ct-1', title: 'Tunneling Group Supervisor', kind: 'group' }],
+    add: vi.fn(),
+    remove: mockRemoveTitle,
+  }),
 }));
-// Heavy children pull their own @data hooks — stub them; this test is about the policy toggle.
+// Heavy children pull their own @data hooks — stub them.
 vi.mock('@ui/settings/ChecklistEditor', () => ({ ChecklistEditor: () => null }));
 vi.mock('@ui/command/AddCustomTitleModal', () => ({ AddCustomTitleModal: () => null }));
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
@@ -38,26 +40,38 @@ const PERMS = (over: Record<string, boolean>) => ({
 });
 
 beforeEach(() => {
-  mockSetAfterActionEmail.mockReset();
+  mockRemoveTitle.mockReset();
   mockUsePermissions.mockReturnValue(PERMS({ manageSettings: true }));
   mockUseAuditAccess.mockReturnValue({ canIncident: false, canAdministrative: false });
-  mockUseDeptPolicies.mockReturnValue({ afterActionEmail: true, setAfterActionEmail: mockSetAfterActionEmail });
 });
 
-describe('AdministrationPage — after-action policy toggle (#305)', () => {
-  it('shows the toggle ON and flips it off through the seam', async () => {
+describe('AdministrationPage — after-action email (#495, A3-19)', () => {
+  it('shows no email switch to an Admin until the app can send the email', () => {
+    render(<AdministrationPage />);
+    expect(screen.getByText('Custom ICS titles')).toBeInTheDocument(); // the Admin sections render
+    expect(screen.queryByText(/after-action/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Department policies')).not.toBeInTheDocument();
+  });
+});
+
+describe('AdministrationPage — remove a custom title (A3-14)', () => {
+  it('asks first, and Cancel keeps the title', async () => {
     const user = userEvent.setup();
     render(<AdministrationPage />);
-    const toggle = screen.getByRole('switch', { name: /after-action record by email/i });
-    expect(toggle).toBeChecked();
-    await user.click(toggle);
-    expect(mockSetAfterActionEmail).toHaveBeenCalledWith(false);
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(screen.getByRole('dialog', { name: 'Remove Tunneling Group Supervisor?' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(mockRemoveTitle).not.toHaveBeenCalled();
   });
 
-  it('hides Department policies from a member without manageSettings', () => {
-    mockUsePermissions.mockReturnValue(PERMS({}));
+  it('removes the title on confirm', async () => {
+    const user = userEvent.setup();
     render(<AdministrationPage />);
-    expect(screen.queryByText('Department policies')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    await user.click(screen.getByRole('button', { name: 'Remove title' }));
+    expect(mockRemoveTitle.mock.calls).toEqual([['ct-1']]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
 

@@ -14,6 +14,10 @@ const TITLES: Record<string, string> = {
   '/command': 'Command',
   '/settings': 'Settings',
   '/gallery': 'Gallery',
+  // Pages below a Settings page. They are not in SETTINGS_PAGES, which makes nav rows.
+  '/settings/administration/users': 'Users & roles',
+  '/settings/administration/audit-log': 'Audit log',
+  '/settings/help/guide': 'User guide',
 };
 
 /** Chrome owns the title on phone (craft.md §6) — including nested pages. Settings

@@ -82,9 +82,6 @@
   width: 100%;
   text-align: left;
 }
-.fs-ob-row--muted {
-  opacity: 0.6;
-}
 .fs-ob-row-text {
   display: flex;
   flex-direction: column;
@@ -109,7 +106,17 @@
 .fs-ob-check.is-done {
   color: var(--accent);
 }
-.fs-ob-soon-head {
+.fs-ob-row-chev {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--text-tertiary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fs-ob-screens-head {
   font: var(--type-caption);
   text-transform: uppercase;
   letter-spacing: 0.04em;

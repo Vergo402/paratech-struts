@@ -19,6 +19,9 @@ export function ApparatusTypesPage() {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [blocked, setBlocked] = useState<{ name: string; rigs: string[] } | null>(null);
+  const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
+  // Its own flag: the Modal fades out after the close, and must keep the name on show.
+  const [asking, setAsking] = useState(false);
 
   // Direct-URL backstop: the nav hides this from non-admins, but guard the route too.
   if (!perms.manageSettings) {
@@ -27,7 +30,7 @@ export function ApparatusTypesPage() {
         variant="upstream-blocked"
         headline="Admin access only"
         reason="Editing apparatus types needs the “Manage department settings” permission."
-        action={{ label: 'Back to Settings', onPress: () => navigate({ to: '/settings/account' }) }}
+        action={{ label: 'Back to Settings', onPress: () => navigate({ to: '/settings' }) }}
       />
     );
   }
@@ -42,13 +45,17 @@ export function ApparatusTypesPage() {
     }
   };
 
-  const tryRemove = (id: string, name: string) => {
+  // Runs at the tap and again at the confirm: another device can give a rig this type
+  // while the question is open.
+  const blockedByRigs = (name: string): boolean => {
     const rigs = roster.filter((r) => r.type === name).map((r) => r.name);
-    if (rigs.length > 0) {
-      setBlocked({ name, rigs });
-      return;
-    }
-    void remove(id);
+    if (rigs.length > 0) setBlocked({ name, rigs });
+    return rigs.length > 0;
+  };
+
+  const confirmRemove = () => {
+    if (asking && removing && !blockedByRigs(removing.name)) void remove(removing.id);
+    setAsking(false);
   };
 
   return (
@@ -79,7 +86,16 @@ export function ApparatusTypesPage() {
             style={{ padding: 'var(--space-2) 0', borderBottom: 'var(--stroke-width) solid var(--surface-stroke)' }}
           >
             <span style={{ font: 'var(--type-body-medium)' }}>{t.name}</span>
-            <Button variant="tertiary" size="standard" destructive onPress={() => tryRemove(t.id, t.name)}>
+            <Button
+              variant="tertiary"
+              size="standard"
+              destructive
+              onPress={() => {
+                if (blockedByRigs(t.name)) return;
+                setRemoving(t);
+                setAsking(true);
+              }}
+            >
               Remove
             </Button>
           </li>
@@ -118,6 +134,27 @@ export function ApparatusTypesPage() {
           <strong>{blocked?.name}</strong> is still assigned to{' '}
           {blocked?.rigs.length === 1 ? 'a rig' : `${blocked?.rigs.length} rigs`}:{' '}
           {blocked?.rigs.join(', ')}. Change those rigs to another type first, then remove it.
+        </p>
+      </Modal>
+
+      <Modal
+        open={asking}
+        onClose={() => setAsking(false)}
+        title={`Remove ${removing?.name}?`}
+        variant="destructive"
+        footer={
+          <>
+            <Button variant="secondary" onPress={() => setAsking(false)}>
+              <span data-modal-cancel>Cancel</span>
+            </Button>
+            <Button variant="primary" destructive onPress={confirmRemove}>
+              Remove type
+            </Button>
+          </>
+        }
+      >
+        <p>
+          No rig uses this type. It goes off your department&rsquo;s list for everyone.
         </p>
       </Modal>
     </div>

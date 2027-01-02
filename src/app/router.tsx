@@ -144,13 +144,36 @@ const routeTree = rootRoute.addChildren([
     ]),
     // The Admin-gated User Manager (#381) — reached from the Settings Administration gateway.
     // RequireDepartment gates the dept; the screen itself backstops the manageUsers permission
-    // (a direct /users nav by a non-admin shows the access-only state).
-    createRoute({ getParentRoute: () => shellRoute, path: '/users', component: () => <RequireDepartment><UserManagerScreen /></RequireDepartment> }),
+    // (a direct visit by a non-admin shows the access-only state).
+    createRoute({ getParentRoute: () => shellRoute, path: '/settings/administration/users', component: () => <RequireDepartment><UserManagerScreen /></RequireDepartment> }),
     // The Audit Log (#211) — reached from the Settings Administration gateway. RequireDepartment
     // gates the dept; the screen itself backstops the per-view gates (Incident = IC/Operations
     // position; Administrative = manageUsers) and shows the command-record state to neither.
-    createRoute({ getParentRoute: () => shellRoute, path: '/audit-log', component: () => <RequireDepartment><AuditLogScreen /></RequireDepartment> }),
-    createRoute({ getParentRoute: () => shellRoute, path: '/help', component: HelpRoute }),
+    createRoute({ getParentRoute: () => shellRoute, path: '/settings/administration/audit-log', component: () => <RequireDepartment><AuditLogScreen /></RequireDepartment> }),
+    // The user guide sits outside the settingsRoute gate: a guest can read it.
+    createRoute({ getParentRoute: () => shellRoute, path: '/settings/help/guide', component: HelpRoute }),
+    // The addresses of these three pages before #586. Saved links and installed apps use them.
+    createRoute({
+      getParentRoute: () => shellRoute,
+      path: '/users',
+      beforeLoad: () => {
+        throw redirect({ to: '/settings/administration/users' });
+      },
+    }),
+    createRoute({
+      getParentRoute: () => shellRoute,
+      path: '/audit-log',
+      beforeLoad: () => {
+        throw redirect({ to: '/settings/administration/audit-log' });
+      },
+    }),
+    createRoute({
+      getParentRoute: () => shellRoute,
+      path: '/help',
+      beforeLoad: () => {
+        throw redirect({ to: '/settings/help/guide' });
+      },
+    }),
     // Dev-only: registered exclusively in dev builds — prod's route tree simply
     // lacks /gallery (→ the not-found state) and Rollup drops the lazy chunk.
     ...(import.meta.env.DEV

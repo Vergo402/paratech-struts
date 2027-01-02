@@ -1,14 +1,9 @@
-/* /help — themed prose for the rendered user manual. Token-driven so all four
+/* The user guide — themed prose for the rendered user manual. Token-driven so all four
    themes carry; intentionally plain (a reference doc, not a marketing page). */
 .fs-help {
   display: flex;
   flex-direction: column;
   gap: var(--space-4, 16px);
-}
-.fs-help-head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2, 8px);
 }
 .fs-help-doc {
   font: var(--type-body, 400 15px/1.55 sans-serif);
@@ -20,27 +15,53 @@
 .fs-help-doc h3 {
   color: var(--text-primary);
   margin: var(--space-5, 20px) 0 var(--space-2, 8px);
+  font-weight: 700;
   line-height: 1.25;
 }
 .fs-help-doc h1 {
   font-size: 1.5rem;
 }
 .fs-help-doc h2 {
+  margin-top: 32px;
   font-size: 1.25rem;
 }
 .fs-help-doc h3 {
+  margin-top: 24px;
   font-size: 1.05rem;
 }
 .fs-help-doc p,
 .fs-help-doc li {
   color: var(--text-secondary);
 }
+.fs-help-doc p {
+  margin: 0 0 var(--space-3, 12px);
+}
 .fs-help-doc ul,
 .fs-help-doc ol {
-  padding-left: var(--space-5, 20px);
+  margin: 0 0 var(--space-4, 16px);
+  padding-left: 28px; /* room for a two-digit step number */
   display: flex;
   flex-direction: column;
-  gap: var(--space-1, 4px);
+  gap: var(--space-2, 8px);
+}
+.fs-help-doc ul {
+  list-style: disc;
+}
+.fs-help-doc ol {
+  list-style: decimal;
+}
+.fs-help-doc ol > li::marker {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+.fs-help-doc ul:has(> li > .fs-help-toc) {
+  gap: 0;
+}
+.fs-help-toc {
+  display: block;
+  padding: 12px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .fs-help-doc a {
   color: var(--accent);

@@ -118,7 +118,7 @@ export function AccountPage() {
               onChange={setRankDraft}
               maxLength={80}
               placeholder="e.g. Captain, Rescue Specialist"
-              helper="Shown next to your name on the roster and audit log. You can change this anytime."
+              helper="Shown with your name in Users & roles. You can change this anytime."
               error={rankError ?? undefined}
             />
             {rankDirty && (

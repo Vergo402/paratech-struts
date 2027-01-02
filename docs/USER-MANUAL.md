@@ -82,8 +82,6 @@ You cannot create your own account. Your department's **User Manager** creates i
 
 The first time you reach the app after your account is created, a short intro appears. Tap **Next** through it, then tap **Get started**. A **Getting started** list follows. Tap **Done** to close it. **Skip** closes both the intro and the list. You can replay them from **Settings**, then **Help & reference**.
 
-On the **Getting started** list, the rows for Operations, Inventory and Command say **Coming soon**. Ignore that label. Those tabs already work.
-
 To sign in later:
 
 - Tap **Sign In**, type your email and password, then tap **Sign In**.

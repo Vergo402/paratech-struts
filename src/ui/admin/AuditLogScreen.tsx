@@ -6,7 +6,8 @@ import { useAuditAccess, useAuditTrail, useEventLog, useRoles, useUserManager } 
 import { describeAuditLog, describeEventLog, auditRowsToCsv, type AuditRow } from '@core/audit';
 import { periodOf, projectOperationById } from '@core/operation';
 import { download } from '@ui/util/download';
-import { BackIcon, LockIcon } from './icons';
+import { BackHead } from './BackHead';
+import { LockIcon } from './icons';
 import './admin.css';
 
 // Audit Log (#211) — the read-only, queryable view of the two append-only trails: the
@@ -134,7 +135,7 @@ export function AuditLogScreen() {
           variant="upstream-blocked"
           headline="Command record"
           reason="The audit log is for the Incident Commander, the Operations Section Chief, or a department admin."
-          action={{ label: 'Back to Settings', onPress: () => navigate({ to: '/settings/account' }) }}
+          action={{ label: 'Back to Settings', onPress: () => navigate({ to: '/settings' }) }}
         />
       </div>
     );
@@ -157,17 +158,13 @@ export function AuditLogScreen() {
 
   return (
     <div className="fs-um">
-      <div className="fs-um-head">
-        <button type="button" className="fs-um-back" aria-label="Back to Settings" onClick={() => navigate({ to: '/settings/account' })}>
-          <BackIcon />
-        </button>
-        <h1 className="fs-um-title">Audit log</h1>
+      <BackHead title="Audit log" parent="/settings/administration">
         {activeFace && filtered.length > 0 && (
           <button type="button" className="fs-al-export" onClick={onExport} aria-label="Export this view as CSV">
             <DownloadIcon /> CSV
           </button>
         )}
-      </div>
+      </BackHead>
 
       {allowed.length === 2 && (
         <InlineSegmented

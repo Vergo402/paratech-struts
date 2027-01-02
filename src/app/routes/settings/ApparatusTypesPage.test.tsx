@@ -72,11 +72,27 @@ describe('ApparatusTypesPage (50-settings §5)', () => {
     expect(screen.getByRole('dialog', { name: 'Type is in use' })).toHaveTextContent('Tender 7');
   });
 
-  it('removes an unused custom type', async () => {
+  it('asks before it removes an unused custom type (A3-14)', async () => {
     const user = userEvent.setup();
     render(<ApparatusTypesPage />);
     await user.click(screen.getByRole('button', { name: 'Remove' }));
-    expect(mockRemove).toHaveBeenCalledWith('at-1');
+    expect(screen.getByRole('dialog', { name: 'Remove Water Tender?' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(mockRemove).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    await user.click(screen.getByRole('button', { name: 'Remove type' }));
+    expect(mockRemove.mock.calls).toEqual([['at-1']]);
+  });
+
+  it('blocks the remove when a rig takes the type while the question is open', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<ApparatusTypesPage />);
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    mockUseApparatus.mockReturnValue({ roster: [{ id: 'r1', name: 'Tender 7', type: 'Water Tender' }] });
+    rerender(<ApparatusTypesPage />);
+    await user.click(screen.getByRole('button', { name: 'Remove type' }));
+    expect(mockRemove).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Type is in use' })).toHaveTextContent('Tender 7');
   });
 
   it('shows an admin-only backstop to a non-manageSettings member', () => {
